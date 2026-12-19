@@ -28,16 +28,22 @@ BALL = 5
 TOP_Y = 18
 BOTTOM_Y = LH - 18 - PADDLE_H
 START_SPEED = 2.2          # pixels per frame
-SPEED_UP = 1.07            # 7% faster on every hit
-MAX_SPEED = 6.0
 MAX_ANGLE = math.radians(60)
-# Computer levels: (how fast its paddle moves, how far off it may aim).
-# Slower and worse aim = easier to beat.
+PLAYER_SPEED = 6.0         # how fast your paddle glides to your finger or mouse
+# Computer levels:
+#   ai_speed - how fast the computer's paddle moves
+#   aim      - how far off it may aim (bigger = more misses)
+#   predict  - does it work out where the ball will land?
+#   tricky   - how often it aims shots away from you (0 = never, 1 = always)
+#   max      - top speed of the ball
+#   speed_up - how much faster the ball gets on every hit
 LEVELS = {
-    "EASY": (1.15, 28),
-    "MEDIUM": (1.6, 22),
-    "HARD": (2.4, 10),
+    "EASY":   dict(ai_speed=2.6, aim=12, predict=False, tricky=0.2, max=5.5, speed_up=1.07),
+    "MEDIUM": dict(ai_speed=3.0, aim=12, predict=True, tricky=0.5, max=6.5, speed_up=1.08),
+    "HARD":   dict(ai_speed=4.4, aim=5, predict=True, tricky=0.9, max=7.5, speed_up=1.10),
 }
+TWO_PLAYER = dict(ai_speed=3.0, aim=12, predict=True, tricky=0.5, max=6.5, speed_up=1.08)
+MAX_SPEED = max(v["max"] for v in LEVELS.values())
 KEY_SPEED = 3.5
 SERVE_TIME = 1.6           # seconds before the ball starts moving
 
@@ -238,6 +244,7 @@ class Paddle:
         self.x = (LW - PADDLE_W) / 2
         self.score = 0
         self.err = 0.0
+        self.target = None     # where a finger or mouse wants the paddle
 
     @property
     def center(self):
@@ -245,6 +252,13 @@ class Paddle:
 
     def move_to(self, cx):
         self.x = clamp(cx - PADDLE_W / 2, 0, LW - PADDLE_W)
+        self.target = None
+
+    def glide(self, dt):
+        if self.target is None:
+            return
+        step = PLAYER_SPEED * dt
+        self.nudge(clamp(self.target - self.center, -step, step))
 
     def nudge(self, dx):
         self.x = clamp(self.x + dx, 0, LW - PADDLE_W)
@@ -271,7 +285,7 @@ class App:
         self.state = "menu"
         self.mode = 1
         self.level = "MEDIUM"
-        self.ai_speed, self.ai_aim = LEVELS[self.level]
+        self.apply_level()
         self.bottom_ai = False      # used by the automatic tests
         self.t = 0.0                # seconds spent in the current state
         self.clock_s = 0.0          # seconds since the game started
@@ -322,7 +336,7 @@ class App:
         self.mode = mode
         if level is not None:
             self.level = level
-        self.ai_speed, self.ai_aim = LEVELS[self.level]
+        self.apply_level()
         self.bottom.score = self.top.score = 0
         self.bottom.move_to(LW / 2)
         self.top.move_to(LW / 2)
@@ -410,6 +424,15 @@ class App:
         elif self.state == "level" and key in (pygame.K_3, pygame.K_h):
             self.start(1, "HARD")
 
+    def apply_level(self):
+        cfg = LEVELS[self.level] if self.mode == 1 else TWO_PLAYER
+        self.ai_speed = cfg["ai_speed"]
+        self.ai_aim = cfg["aim"]
+        self.ai_predict = cfg["predict"]
+        self.ai_tricky = cfg["tricky"]
+        self.max_speed = cfg["max"]
+        self.speed_up = cfg["speed_up"]
+
     def choose_level(self):
         self.set_state("level")
         self.sounds.play("click")
@@ -458,7 +481,7 @@ class App:
 
     def steer(self, side, x):
         paddle = self.bottom if side == "bottom" else self.top
-        paddle.move_to(x)
+        paddle.target = x
 
     def pause(self):
         self.paused_from = self.state
@@ -501,6 +524,10 @@ class App:
             return
 
         self.keyboard(dt)
+        if not self.bottom_ai:
+            self.bottom.glide(dt)
+        if self.mode == 2:
+            self.top.glide(dt)
         if self.mode == 1:
             self.ai(self.top, dt, coming=self.vy < 0)
         if self.bottom_ai:
@@ -526,18 +553,40 @@ class App:
         left_right = keys[pygame.K_RIGHT] - keys[pygame.K_LEFT]
         a_d = keys[pygame.K_d] - keys[pygame.K_a]
         if self.mode == 1:
-            self.bottom.nudge((left_right + a_d) * KEY_SPEED * dt)
-        else:
+            left_right += a_d
+            a_d = 0
+        if left_right:
+            self.bottom.target = None
             self.bottom.nudge(left_right * KEY_SPEED * dt)
+        if a_d:
+            self.top.target = None
             self.top.nudge(a_d * KEY_SPEED * dt)
 
     def ai(self, paddle, dt, coming):
         if coming and self.state == "play":
-            target = self.bx + BALL / 2 + paddle.err
+            if self.ai_predict:
+                target = self.landing_x(paddle) + paddle.err
+            else:
+                target = self.bx + BALL / 2 + paddle.err
         else:
             target = LW / 2
         step = self.ai_speed * dt
         paddle.nudge(clamp(target - paddle.center, -step, step))
+
+    def landing_x(self, paddle):
+        """Where the ball will be when it reaches this paddle (counting wall bounces)."""
+        if paddle is self.top:
+            dist = self.by - (paddle.y + PADDLE_H)
+        else:
+            dist = (paddle.y - BALL) - self.by
+        if self.vy == 0 or dist < 0:
+            return self.bx + BALL / 2
+        x = self.bx + self.vx * dist / abs(self.vy)
+        width = LW - BALL
+        x %= 2 * width
+        if x > width:
+            x = 2 * width - x
+        return x + BALL / 2
 
     def move_ball(self, dt):
         self.trail.append((self.bx, self.by))
@@ -576,7 +625,7 @@ class App:
         off = clamp(off, -1.0, 1.0)
         if abs(off) < 0.08:
             off += random.uniform(-0.15, 0.15)
-        self.speed = min(self.speed * SPEED_UP, MAX_SPEED)
+        self.speed = min(self.speed * self.speed_up, self.max_speed)
         self.top_speed = max(self.top_speed, self.speed)
         angle = off * MAX_ANGLE
         self.vx = self.speed * math.sin(angle)
@@ -586,6 +635,11 @@ class App:
         # the other paddle's computer brain aims a little differently each time
         other = self.top if paddle is self.bottom else self.bottom
         other.err = random.uniform(-self.ai_aim, self.ai_aim)
+        if random.random() < self.ai_tricky:
+            # Tricky shot: hit the ball with the edge of the paddle so it
+            # flies off at a steep angle, away from where the player is.
+            away = -1 if paddle.center < LW / 2 else 1
+            other.err = away * random.uniform(11, 17) + random.uniform(-1, 1) * self.ai_aim / 2
         level = int((self.speed - START_SPEED) / (MAX_SPEED - START_SPEED) * 5.99)
         self.sounds.play("paddle%d" % clamp(level, 0, 5))
         self.sparks(self.bx + BALL / 2, self.by + BALL / 2, paddle.color, 8)
