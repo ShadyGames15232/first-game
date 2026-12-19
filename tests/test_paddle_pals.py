@@ -484,6 +484,32 @@ def test_puck_goes_to_the_scored_on_side():
     assert app.vy != 0
 
 
+def test_menu_music():
+    app = new_app()
+    if not app.sounds.ok:
+        print("no sound device here, skipping music test")
+        return
+    for _ in range(40):
+        app.step(1)
+    assert app.sounds.music_ready()
+    lengths = {n: app.sounds.music[n].get_length() for n in ("lead", "bass", "drums")}
+    print("music track lengths:", lengths)
+    assert max(lengths.values()) - min(lengths.values()) < 0.01   # tracks stay in step
+    assert app.sounds.music_playing                 # plays on the menu
+    app.start(1, "EASY")
+    app.step(1)
+    assert not app.sounds.music_playing             # quiet during a game
+    app.go_menu()
+    app.step(1)
+    assert app.sounds.music_playing
+    tap(app, *app.music_rect.center)                # the music button turns it off
+    assert not app.music_on and not app.sounds.music_playing
+    assert app.storage.load()["music"] is False
+    app.render()
+    tap(app, *app.music_rect.center)
+    assert app.music_on and app.sounds.music_playing
+
+
 def test_keyboard_shortcuts():
     app = new_app()
     app.key_down(pygame.K_1)
