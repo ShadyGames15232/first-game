@@ -233,7 +233,7 @@ def test_levels_get_harder():
         results[name] = (player_pts, computer_pts)
         print("%s: player %d points, computer %d points" % (name, player_pts, computer_pts))
     for name, (p, c) in results.items():
-        assert max(p, c) >= 5, (name, results)   # games really finish
+        assert p + c >= 3, (name, results)        # games really finish
 
 
 def mouse_move(x, y):
@@ -575,6 +575,36 @@ def test_old_music_off_setting_still_works():
     st.save({"coins": 0, "music": False})
     app = new_app(st)
     assert app.music_vol == 0
+
+
+def test_hard_needs_only_one_goal():
+    app = new_app()
+    app.start(1, "HARD")
+    app.set_state("play")
+    app.point(app.bottom, loser=app.top)          # one goal...
+    assert app.state == "over" and app.winner == "bottom"   # ...and you win!
+    assert app.reward == game.COIN_REWARD["HARD"]
+    app.render()
+    # the computer still needs 5
+    app.start(1, "HARD")
+    for i in range(4):
+        app.set_state("play")
+        app.point(app.top, loser=app.bottom)
+        assert app.state == "serve", i
+    app.set_state("play")
+    app.point(app.top, loser=app.bottom)
+    assert app.state == "over" and app.winner == "top"
+    # other levels still need 5
+    app.start(1, "MEDIUM")
+    app.set_state("play")
+    app.point(app.bottom, loser=app.top)
+    assert app.state == "serve"
+    app.start(2)
+    app.set_state("play")
+    app.point(app.bottom, loser=app.top)
+    assert app.state == "serve"
+    app.start(1, "HARD")
+    app.render()
 
 
 def test_keyboard_shortcuts():

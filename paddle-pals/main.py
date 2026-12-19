@@ -1338,6 +1338,12 @@ class App:
         if side and self.state in ("serve", "play"):
             self.steer(side, x, y, finger)
 
+    def goal_target(self, paddle):
+        """How many goals this side needs to win. On Hard you only need 1!"""
+        if self.mode == 1 and self.level == "HARD" and paddle is self.bottom:
+            return 1
+        return WIN_SCORE
+
     def song(self):
         """Which song should be playing now (None = quiet)."""
         if self.music_vol <= 0:
@@ -1652,7 +1658,7 @@ class App:
     def point(self, scorer, loser):
         scorer.score += 1
         self.sparks(self.bx + BALL / 2, clamp(self.by, 4, LH - 4), scorer.color, 18)
-        if scorer.score >= WIN_SCORE:
+        if scorer.score >= self.goal_target(scorer):
             self.winner = "bottom" if scorer is self.bottom else "top"
             self.pointers.clear()
             self.set_state("over")
@@ -1816,6 +1822,8 @@ class App:
                 draw_text(c, "YOU", 2, BLUE, LW // 2, BOTTOM_Y - 40)
                 draw_text(c, "DRAG TO MOVE", 1, WHITE, LW // 2, BOTTOM_Y - 26)
                 draw_text(c, "COMPUTER", 2, PINK, LW // 2, TOP_Y + 30)
+                if self.goal_target(self.bottom) == 1:
+                    draw_text(c, "SCORE ONCE TO WIN!", 2, YELLOW, LW // 2, LH // 2 - 56)
             else:
                 draw_text(c, "PLAYER 1", 2, BLUE, LW // 2, BOTTOM_Y - 40)
                 draw_text(c, "DRAG TO MOVE", 1, WHITE, LW // 2, BOTTOM_Y - 26)
@@ -2010,7 +2018,10 @@ class App:
         draw_text(c, "COMPUTER IS", 1, WHITE, LW // 2, 90)
         for b in self.level_buttons:
             b.draw(c)
-            draw_text(c, MAP_NAMES[b.label], 1, GREY, LW // 2, b.rect.bottom + 7)
+            caption = MAP_NAMES[b.label]
+            if b.label == "HARD":
+                caption += " - SCORE 1 TO WIN"
+            draw_text(c, caption, 1, GREY, LW // 2, b.rect.bottom + 7)
         self.back_button.draw(c)
 
     def render(self):
