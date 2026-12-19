@@ -27,7 +27,7 @@ FPS = 60
 WIN_SCORE = 5
 
 MALLET_R = 11              # air hockey paddle size (radius)
-BALL = 5
+BALL = 16                  # puck size (it is drawn from 9x9 pixel art, doubled)
 TOP_Y = 30                 # where each paddle starts
 BOTTOM_Y = LH - 30
 FINGER_GAP = 14            # paddle sits a little above your finger so you can see it
@@ -487,7 +487,7 @@ def pixel_art(rows, scale, alpha=255):
     return _puck_art[key]
 
 
-def draw_puck(surf, x, y, pid, scale=1, alpha=255, shadow=True):
+def draw_puck(surf, x, y, pid, scale=2, alpha=255, shadow=True):
     art = pixel_art(PUCK_BY_ID[pid]["art"], scale, alpha)
     r = art.get_rect(center=(int(round(x)), int(round(y))))
     if shadow and alpha == 255:
@@ -612,6 +612,9 @@ class Sounds:
     def __init__(self):
         self.ok = False
         self.bank = {}
+        self.music = {}
+        self.music_todo = []
+        self.music_playing = False
         try:
             if not pygame.mixer.get_init():
                 pygame.mixer.init()
@@ -1659,11 +1662,6 @@ class App:
         self.top.draw(c)
         self.bottom.draw(c)
         if self.state in ("play", "paused", "serve"):
-            trail_col = PUCK_BY_ID[self.puck]["trail"][0]
-            for i, (tx, ty) in enumerate(self.trail):
-                f = 0.3 + i * 0.15
-                col = tuple(int(v * f) for v in trail_col)
-                c.fill(col, (int(tx) + 1, int(ty) + 1, BALL - 2, BALL - 2))
             ghosting = (self.power() == "ghost" and self.clock_s < self.ghost_until)
             draw_puck(c, self.bx + BALL / 2, self.by + BALL / 2, self.puck,
                       alpha=70 if ghosting else 255)
