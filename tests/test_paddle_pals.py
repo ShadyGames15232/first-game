@@ -249,6 +249,13 @@ def test_level_backgrounds_and_screenshots():
         app.render()
         bg = game.background(name)
         assert bg.get_size() == (game.LW, game.LH)
+        assert len(app.animals) >= 4
+        x0 = app.animals[0][1]
+        for _ in range(30):
+            app.step(1)
+        assert app.animals[0][1] != x0, "animals should move"
+        for animal in app.animals:
+            game.sprite(animal[0], animal[3] < 0)
         if shots:
             pygame.image.save(app.screen, os.path.join(shots, "%s.png" % name.lower()))
 

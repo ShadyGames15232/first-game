@@ -217,6 +217,126 @@ def make_space():
     return s
 
 
+# Pixel animals. Each letter is a colour, "." is see-through.
+# They are drawn facing right and flipped when they walk left.
+ANIMAL_COLORS = {
+    "w": (245, 245, 245), "p": (255, 150, 190), "k": (20, 16, 30),
+    "r": (230, 50, 50), "o": (255, 150, 60), "y": (255, 220, 90),
+    "g": (90, 190, 90), "G": (40, 120, 60), "h": (150, 210, 120),
+    "u": (170, 110, 230), "b": (150, 210, 255), "B": (70, 120, 200),
+    "c": (200, 200, 220), "n": (140, 90, 50),
+}
+SPRITES = {
+    "bunny": [
+        ".w.w....",
+        ".w.w....",
+        ".www....",
+        "wkwww...",
+        "pwwwwww.",
+        ".wwwwwww",
+        "..wwwww.",
+        "..w..w..",
+    ],
+    "ladybug": [
+        "..kk...",
+        ".rkrr..",
+        "krrkrrk",
+        ".rrrkr.",
+        "..rrr..",
+    ],
+    "butterfly": [
+        "uu...uu",
+        "uuu.uuu",
+        "uppkppu",
+        ".uukuu.",
+        "uu.k.uu",
+        "u.....u",
+    ],
+    "snail": [
+        "....nnn..",
+        "...nyynn.",
+        "k..nynyn.",
+        "yy.nyyn..",
+        "yyyyyyyy.",
+    ],
+    "fish": [
+        "..ooo...o",
+        ".ooooo.oo",
+        "okoooooo.",
+        ".ooooo.oo",
+        "..ooo...o",
+    ],
+    "turtle": [
+        "..GGG....",
+        ".GgGgG.hh",
+        "GgGgGgGhk",
+        ".GGGGG.h.",
+        ".h...h...",
+    ],
+    "octopus": [
+        ".uuu.",
+        "uuuuu",
+        "ukuku",
+        "uuuuu",
+        "u.u.u",
+        "u.u.u",
+    ],
+    "space cat": [
+        ".bbbbbbb.",
+        "b.o...o.b",
+        "b.ooooo.b",
+        "b.kokok.b",
+        "b.ooooo.b",
+        ".bbbbbbb.",
+        "..ccccc..",
+        "..c...c..",
+    ],
+    "space whale": [
+        "......bb...",
+        "..BBBBBBB.B",
+        ".BkBBBBBBBB",
+        "BBBBBBBBB.B",
+        ".wwwwwww...",
+    ],
+    "space dog": [
+        ".bbbbbbb.",
+        "b.nn.nn.b",
+        "b.nwwwn.b",
+        "b.nkwkn.b",
+        "b..wkw..b",
+        ".bbbbbbb.",
+        "..ccccc..",
+        "..c...c..",
+    ],
+}
+# For each level: (animal, height on screen, speed). Speed < 0 walks left.
+LEVEL_ANIMALS = {
+    "EASY": [("bunny", 52, 0.22), ("butterfly", 118, -0.35), ("ladybug", 200, 0.15),
+             ("snail", 236, -0.08), ("bunny", 274, -0.18)],
+    "MEDIUM": [("fish", 50, 0.3), ("turtle", 110, -0.15), ("octopus", 205, 0.12),
+               ("fish", 240, -0.4), ("turtle", 280, 0.18)],
+    "HARD": [("space cat", 55, 0.18), ("space whale", 120, -0.12), ("space dog", 210, -0.2),
+             ("space cat", 262, 0.1)],
+}
+_sprites = {}
+
+
+def sprite(name, facing_left):
+    key = (name, facing_left)
+    if key not in _sprites:
+        rows = SPRITES[name]
+        surf = pygame.Surface((len(rows[0]) * 2, len(rows) * 2), pygame.SRCALPHA)
+        for y, row in enumerate(rows):
+            for x, ch in enumerate(row):
+                if ch != ".":
+                    surf.fill(ANIMAL_COLORS[ch], (x * 2, y * 2, 2, 2))
+        if facing_left:
+            surf = pygame.transform.flip(surf, True, False)
+        surf.set_alpha(175)      # a bit faded so the ball stands out
+        _sprites[key] = surf
+    return _sprites[key]
+
+
 def background(level):
     if level not in _backgrounds:
         maker = {"EASY": make_meadow, "MEDIUM": make_ocean, "HARD": make_space}[level]
@@ -429,6 +549,8 @@ class App:
         self.pointers.clear()
         self.particles.clear()
         self.reset_ball(random.choice((-1, 1)))
+        self.animals = [[name, random.uniform(0, LW), y, speed, random.uniform(0, 6)]
+                        for name, y, speed in LEVEL_ANIMALS[self.level]]
         self.set_state("serve")
         self.sounds.play("click")
 
@@ -596,6 +718,13 @@ class App:
             return
         self.t += secs
         self.update_particles(dt)
+        for a in getattr(self, "animals", ()):
+            a[1] += a[3] * dt
+            a[4] += dt / 20
+            if a[1] > LW + 12:
+                a[1] = -30
+            elif a[1] < -30:
+                a[1] = LW + 12
 
         if self.state in ("menu", "level"):
             self.update_demo(dt)
@@ -783,6 +912,9 @@ class App:
             c.fill(BG_BOTTOM)
         elif self.mode == 1:
             c.blit(background(self.level), (0, 0))
+            for name, x, y, speed, phase in getattr(self, "animals", ()):
+                bob = int(round(math.sin(phase) * 2))
+                c.blit(sprite(name, speed < 0), (int(x), y + bob))
         else:
             c.fill(BG_TOP, (0, 0, LW, half))
             c.fill(BG_BOTTOM, (0, half, LW, LH - half))
