@@ -290,15 +290,15 @@ def test_air_hockey_bounces():
     for _ in range(20):
         app.move_ball(1)
     assert app.vx > 0 and app.vy < 0, (app.vx, app.vy)
-    # a paddle moving up into the ball hits it harder
-    slow = app.speed
+    # a paddle swung into the ball does NOT make it extra fast
     m.move_to(90, 260)
     m.vx, m.vy = 0.0, -5.0
     app.bx, app.by = 90 - game.BALL / 2, 248.0 - game.BALL / 2
     app.vx, app.vy = 0.0, 1.0
     app.speed = game.START_SPEED
     app.collide(m)
-    assert app.speed > slow or app.speed > game.START_SPEED * 1.5, app.speed
+    assert abs(app.speed - game.START_SPEED * app.speed_up) < 0.01, app.speed
+    assert app.vy < 0
 
 
 def test_keyboard_shortcuts():
