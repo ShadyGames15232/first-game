@@ -820,6 +820,43 @@ def test_old_saves_get_the_octo_puck():
     app.render()
 
 
+def test_octo_taunts_after_five_losses():
+    app = new_app()
+    app.story = [{"hero": "emily", "chapter": 1, "stage": 6, "done": False, "octo_losses": 0},
+                 None, None]
+    app.story_slot = 0
+
+    def lose():
+        app.start(1, opp="octo")
+        app.set_state("play")
+        app.top.score = game.STORY_WIN - 1
+        app.point(app.top, loser=app.bottom)
+
+    for n in range(1, 5):
+        lose()
+        assert not app.taunt, n
+    lose()
+    assert app.taunt and app.story[0]["octo_losses"] == 5
+    for _ in range(40):
+        app.step(1)
+    app.render()
+    lose()
+    assert not app.taunt                       # not every single time
+    # beating him resets it
+    app.start(1, opp="octo")
+    app.set_state("play")
+    app.bottom.score = game.STORY_WIN - 1
+    app.point(app.bottom, loser=app.top)
+    assert app.story[0]["octo_losses"] == 0 and not app.taunt
+    # other people never taunt
+    app.start(1, opp="robert")
+    for _ in range(5):
+        app.set_state("play")
+        app.top.score = game.STORY_WIN - 1
+        app.point(app.top, loser=app.bottom)
+        assert not app.taunt
+
+
 def test_keyboard_shortcuts():
     app = new_app()
     app.key_down(pygame.K_1)
