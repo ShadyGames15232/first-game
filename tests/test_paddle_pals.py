@@ -114,15 +114,44 @@ def test_pause_and_double_tap_guard():
     assert app.state == "menu"
 
 
+class PretendKid:
+    """Plays the bottom paddle like a person: guesses where the puck will
+    land, is a bit off each time, and reacts a fifth of a second late."""
+
+    def __init__(self, error=9):
+        import random as rnd
+        self.rnd = rnd
+        self.error = error
+        self.seen = []
+        self.guess_err = 0.0
+        self.last_vy = 0.0
+
+    def play(self, app):
+        if app.vx == 0 and app.vy == 0 and app.by > game.LH / 2:
+            # the puck is waiting on our side: walk into it to serve
+            app.steer("bottom", app.bx + game.BALL / 2, app.by + game.BALL / 2)
+            return
+        if app.vy > 0 and self.last_vy <= 0:
+            self.guess_err = self.rnd.gauss(0, self.error)
+        self.last_vy = app.vy
+        if app.vy > 0:
+            self.seen.append(app.landing_x(app.bottom) + self.guess_err)
+        else:
+            self.seen.append(game.LW / 2)
+        if len(self.seen) > 12:
+            app.steer("bottom", self.seen.pop(0), game.BOTTOM_Y)
+
+
 def test_full_game_to_five():
     for mode in (1, 2):
         app = new_app()
         app.start(mode)
-        app.bottom_ai = True
         if mode == 2:
             app.mode = 1  # let the computer play the top too
+        kid = PretendKid()
         frames = 0
         while app.state != "over" and frames < 60 * 60 * 20:
+            kid.play(app)
             app.step(1)
             if frames % 7 == 0:
                 app.render()
