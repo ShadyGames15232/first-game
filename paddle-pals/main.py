@@ -863,9 +863,12 @@ class App:
 
     # ---------- setup ----------
     def reset_ball(self, direction):
+        """Put the puck, sitting still, in the middle of one player's side.
+        direction 1 = the bottom player's side, -1 = the top player's side."""
         self.bx = LW / 2 - BALL / 2
-        self.by = LH / 2 - BALL / 2
+        self.by = (LH * 0.75 if direction > 0 else LH * 0.25) - BALL / 2
         self.vx = self.vy = 0.0
+        self.still_time = 0.0
         self.speed = START_SPEED
         self.serve_dir = direction
         self.trail = []
@@ -898,9 +901,9 @@ class App:
         self.t = 0.0
 
     def launch(self):
-        angle = random.uniform(-0.5, 0.5)
-        self.vx = self.speed * math.sin(angle)
-        self.vy = self.speed * math.cos(angle) * self.serve_dir
+        # The puck stays still: whoever's side it is on hits it to start.
+        self.vx = self.vy = 0.0
+        self.still_time = 0.0
         self.top.err = random.uniform(-self.ai_aim, self.ai_aim)
         self.bottom.err = random.uniform(-self.ai_aim, self.ai_aim)
         self.set_state("play")
@@ -1208,6 +1211,13 @@ class App:
                 self.launch()
             return
 
+        if self.vx == 0 and self.vy == 0:
+            # nobody has hit the puck yet: after 3 seconds it slides off by itself
+            self.still_time = getattr(self, "still_time", 0.0) + secs
+            if self.still_time > 3.0:
+                away = -1 if self.by + BALL / 2 > LH / 2 else 1
+                self.vx = random.uniform(-0.6, 0.6)
+                self.vy = away * START_SPEED
         self.move_ball(dt)
 
     def keyboard(self, dt):
@@ -1238,6 +1248,8 @@ class App:
         goal = -1 if paddle.top_side else 1        # which way its own goal is
         bxc, byc = self.bx + BALL / 2, self.by + BALL / 2
         aim = paddle.err * 0.55
+        if self.vx == 0 and self.vy == 0:
+            aim = clamp(aim, -4, 4)        # serving a still puck: hit it near the middle
         if self.state != "play":
             tx, ty = LW / 2, paddle.home_y
         elif (byc - LH / 2) * goal > 0 and (coming or abs(self.vy) < 1.2):
@@ -1336,9 +1348,9 @@ class App:
             self.vx -= 2 * dot * nx
             self.vy -= 2 * dot * ny
         elif paddle.vx * nx + paddle.vy * ny > 0:
-            # the paddle pushed into the ball from behind: send it the
-            # direction it was pushed, at the same speed
-            speed = math.hypot(self.vx, self.vy)
+            # the paddle pushed into the ball (or hit the still puck): send it
+            # the direction it was pushed
+            speed = max(math.hypot(self.vx, self.vy), START_SPEED)
             self.vx, self.vy = nx * speed, ny * speed
         else:
             return                       # already moving apart
@@ -1390,8 +1402,11 @@ class App:
                 self.confetti()
         else:
             self.sounds.play("score")
-            # serve towards the player who just missed
+            # the player who got scored on gets the puck on their side,
+            # and both paddles go back to their starting spots
             self.reset_ball(1 if loser is self.bottom else -1)
+            self.bottom.move_to(LW / 2)
+            self.top.move_to(LW / 2)
             self.set_state("serve")
 
     def update_demo(self, dt):
