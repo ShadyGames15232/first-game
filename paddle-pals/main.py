@@ -23,12 +23,12 @@ W, H = LW * SCALE, LH * SCALE
 FPS = 60
 WIN_SCORE = 5
 
-PADDLE_W, PADDLE_H = 36, 5
+MALLET_R = 11              # air hockey paddle size (radius)
 BALL = 5
-TOP_Y = 18
-BOTTOM_Y = LH - 18 - PADDLE_H
+TOP_Y = 30                 # where each paddle starts
+BOTTOM_Y = LH - 30
+FINGER_GAP = 14            # paddle sits a little above your finger so you can see it
 START_SPEED = 2.2          # pixels per frame
-MAX_ANGLE = math.radians(60)
 PLAYER_SPEED = 5.0         # how fast your paddle glides to your finger or mouse
 # Computer levels:
 #   ai_speed - how fast the computer's paddle moves
@@ -362,18 +362,37 @@ class Sounds:
             if not init:
                 return
             self.rate, self.fmt, self.channels = init
+            # The recipes for each beep. They are built a few at a time
+            # (see tick) so the game never freezes while making them.
+            self.recipes = {
+                "click": ([(880, 0.03), (1320, 0.05)], 0.15),
+                "beep": ([(587, 0.07)], 0.15),
+                "go": ([(1175, 0.14)], 0.18),
+                "wall": ([(392, 0.04)], 0.15),
+                "score": ([(660, 0.08), (440, 0.08), (262, 0.18)], 0.2),
+                "win": ([(523, 0.1), (659, 0.1), (784, 0.1), (1047, 0.3)], 0.2),
+            }
             for i in range(6):
-                self.bank["paddle%d" % i] = self.make([(523 * (1.12 ** i), 0.06)])
-            self.bank["wall"] = self.make([(392, 0.04)], vol=0.15)
-            self.bank["score"] = self.make([(660, 0.08), (440, 0.08), (262, 0.18)])
-            self.bank["win"] = self.make(
-                [(523, 0.1), (659, 0.1), (784, 0.1), (1047, 0.3)])
-            self.bank["beep"] = self.make([(587, 0.07)], vol=0.15)
-            self.bank["go"] = self.make([(1175, 0.14)], vol=0.18)
-            self.bank["click"] = self.make([(880, 0.03), (1320, 0.05)], vol=0.15)
+                self.recipes["paddle%d" % i] = ([(523 * (1.12 ** i), 0.06)], 0.2)
+            self.todo = list(self.recipes)
             self.ok = True
         except Exception as err:  # no sound is OK: the game still works
             print("Sound is off:", err)
+
+    def build(self, name):
+        try:
+            notes, vol = self.recipes[name]
+            self.bank[name] = self.make(notes, vol)
+        except Exception as err:
+            print("Sound", name, "is off:", err)
+            self.bank[name] = None
+        if name in self.todo:
+            self.todo.remove(name)
+
+    def tick(self):
+        """Build one waiting sound. Called once a frame."""
+        if self.ok and self.todo:
+            self.build(self.todo[0])
 
     def make(self, notes, vol=0.2):
         fmt = self.fmt
@@ -392,10 +411,11 @@ class Sounds:
             n = int(self.rate * dur)
             period = self.rate / freq
             attack = max(1, int(self.rate * 0.004))
+            env = 0.0
             for i in range(n):
-                square = 1.0 if (i % period) < period / 2 else -1.0
-                env = min(1.0, i / attack) * (1.0 - i / n) ** 1.5
-                value = mid + square * peak * env
+                if i % 16 == 0:   # work out the fade every 16 samples (faster)
+                    env = min(1.0, i / attack) * (1.0 - i / n) ** 1.5 * peak
+                value = mid + (env if (i % period) < period / 2 else -env)
                 if kind != "f":
                     value = int(value)
                 for _ in range(self.channels):
@@ -403,7 +423,11 @@ class Sounds:
         return pygame.mixer.Sound(buffer=out.tobytes())
 
     def play(self, name):
-        if self.ok and name in self.bank:
+        if not self.ok or name not in self.recipes:
+            return
+        if name not in self.bank:
+            self.build(name)
+        if self.bank.get(name) is not None:
             self.bank[name].play()
 
 
@@ -411,6 +435,9 @@ class SilentSounds:
     ok = False
 
     def play(self, name):
+        pass
+
+    def tick(self):
         pass
 
 
@@ -439,40 +466,83 @@ class Button:
         draw_text(surf, self.label, 2, WHITE, r.centerx, r.centery)
 
 
+def draw_mallet(surf, x, y, color, r=MALLET_R):
+    """An 8-bit air hockey paddle seen from above."""
+    x, y = int(round(x)), int(round(y))
+    light = tuple(min(255, c + 90) for c in color)
+    dark = tuple(max(0, c - 90) for c in color)
+    pygame.draw.circle(surf, DARK, (x + 1, y + 2), r)
+    pygame.draw.circle(surf, dark, (x, y), r)
+    pygame.draw.circle(surf, color, (x, y - 1), r - 1)
+    pygame.draw.circle(surf, dark, (x, y - 1), r - 4, 1)
+    pygame.draw.circle(surf, light, (x, y - 2), max(2, r // 3))     # the handle knob
+    surf.fill(WHITE, (x - r // 2, y - r // 2 - 1, 2, 2))             # shine
+
+
 class Paddle:
-    def __init__(self, y, color):
-        self.y = y
+    """A round air hockey paddle that can move anywhere in its own half."""
+
+    def __init__(self, home_y, color):
+        self.home_y = home_y
         self.color = color
-        self.x = (LW - PADDLE_W) / 2
+        self.top_side = home_y < LH / 2
+        self.cx = LW / 2
+        self.cy = home_y
+        self.vx = self.vy = 0.0          # how fast it moved last frame
+        self.prev = (self.cx, self.cy)
         self.score = 0
         self.err = 0.0
-        self.target = None     # where a finger or mouse wants the paddle
+        self.target = None               # (x, y) a finger or mouse wants
 
     @property
     def center(self):
-        return self.x + PADDLE_W / 2
+        return self.cx
 
-    def move_to(self, cx):
-        self.x = clamp(cx - PADDLE_W / 2, 0, LW - PADDLE_W)
+    @property
+    def y(self):
+        return self.cy
+
+    def limits(self):
+        r = MALLET_R
+        if self.top_side:
+            return r + 1, LH / 2 - r - 3
+        return LH / 2 + r + 3, LH - r - 1
+
+    def place(self, x, y):
+        lo, hi = self.limits()
+        self.cx = clamp(x, MALLET_R + 1, LW - MALLET_R - 1)
+        self.cy = clamp(y, lo, hi)
+
+    def move_to(self, x, y=None):
+        self.place(x, self.home_y if y is None else y)
         self.target = None
+        self.vx = self.vy = 0.0
+        self.prev = (self.cx, self.cy)
+
+    def head_to(self, tx, ty, max_step):
+        dx, dy = tx - self.cx, ty - self.cy
+        dist = math.hypot(dx, dy)
+        if dist > max_step:
+            dx, dy = dx / dist * max_step, dy / dist * max_step
+        self.place(self.cx + dx, self.cy + dy)
 
     def glide(self, dt):
-        if self.target is None:
-            return
-        step = PLAYER_SPEED * dt
-        self.nudge(clamp(self.target - self.center, -step, step))
+        if self.target is not None:
+            self.head_to(self.target[0], self.target[1], PLAYER_SPEED * dt)
 
-    def nudge(self, dx):
-        self.x = clamp(self.x + dx, 0, LW - PADDLE_W)
+    def nudge(self, dx, dy=0.0):
+        self.place(self.cx + dx, self.cy + dy)
+
+    def start_frame(self):
+        self.prev = (self.cx, self.cy)
+
+    def end_frame(self, dt):
+        if dt > 0:
+            self.vx = (self.cx - self.prev[0]) / dt
+            self.vy = (self.cy - self.prev[1]) / dt
 
     def draw(self, surf):
-        r = pygame.Rect(int(self.x), self.y, PADDLE_W, PADDLE_H)
-        pygame.draw.rect(surf, DARK, r.move(1, 1))
-        pygame.draw.rect(surf, self.color, r)
-        light = tuple(min(255, c + 90) for c in self.color)
-        dark = tuple(max(0, c - 90) for c in self.color)
-        pygame.draw.rect(surf, light, (r.x, r.y, r.w, 1))
-        pygame.draw.rect(surf, dark, (r.x, r.bottom - 1, r.w, 1))
+        draw_mallet(surf, self.cx, self.cy, self.color)
 
 
 # ---------------------------------------------------------------
@@ -573,17 +643,19 @@ class App:
             self.running = False
         elif e.type == pygame.FINGERDOWN:
             self.last_finger = self.clock_s
-            self.pointer_down(("f", e.touch_id, e.finger_id), e.x * LW, e.y * LH)
+            self.pointer_down(("f", e.touch_id, e.finger_id), e.x * LW, e.y * LH, True)
         elif e.type == pygame.FINGERMOTION:
             self.last_finger = self.clock_s
-            self.pointer_move(("f", e.touch_id, e.finger_id), e.x * LW, e.y * LH)
+            self.pointer_move(("f", e.touch_id, e.finger_id), e.x * LW, e.y * LH, True)
         elif e.type == pygame.FINGERUP:
             self.last_finger = self.clock_s
             self.pointers.pop(("f", e.touch_id, e.finger_id), None)
         elif e.type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEMOTION, pygame.MOUSEBUTTONUP):
             # Phones also send pretend "mouse" events for each touch.
             # Skip those so a tap is not counted twice.
-            if getattr(e, "touch", False) or self.clock_s - self.last_finger < 0.6:
+            if self.clock_s - self.last_finger < 0.6:
+                return
+            if getattr(e, "touch", False) and self.last_finger > -10.0:
                 return
             x, y = e.pos[0] / SCALE, e.pos[1] / SCALE
             if e.type == pygame.MOUSEBUTTONDOWN and e.button == 1:
@@ -594,7 +666,7 @@ class App:
                 elif self.state in ("serve", "play") and 0 <= y < LH:
                     # On a computer the paddle follows the mouse, no click needed.
                     # (Two players: it moves the paddle on the half the mouse is in.)
-                    self.steer(self.side_for(y), x)
+                    self.steer(self.side_for(y), x, y)
             elif e.type == pygame.MOUSEBUTTONUP and e.button == 1:
                 self.pointers.pop("mouse", None)
         elif e.type == pygame.KEYDOWN:
@@ -613,7 +685,7 @@ class App:
                 self.choose_level()
             elif self.state == "level":
                 self.start(1, "MEDIUM")
-            elif self.state == "over" and self.t > 0.8:
+            elif self.state == "over" and self.t > 0.5:
                 self.start(self.mode)
             elif self.state == "paused":
                 self.resume()
@@ -641,7 +713,7 @@ class App:
         self.set_state("level")
         self.sounds.play("click")
 
-    def pointer_down(self, pid, x, y):
+    def pointer_down(self, pid, x, y, finger=False):
         if self.state == "menu":
             if self.menu_buttons[0].hit(x, y):
                 self.choose_level()
@@ -654,7 +726,7 @@ class App:
             if self.back_button.hit(x, y):
                 self.go_menu()
         elif self.state == "over":
-            if self.t < 0.8:   # stops a stray tap skipping the winner screen
+            if self.t < 0.5:   # stops a stray tap skipping the winner screen
                 return
             if self.over_buttons[0].hit(x, y):
                 self.start(self.mode)
@@ -671,21 +743,27 @@ class App:
                 return
             side = self.side_for(y)
             self.pointers[pid] = side
-            self.steer(side, x)
+            self.steer(side, x, y, finger)
 
-    def pointer_move(self, pid, x, y):
+    def pointer_move(self, pid, x, y, finger=False):
         side = self.pointers.get(pid)
         if side and self.state in ("serve", "play"):
-            self.steer(side, x)
+            self.steer(side, x, y, finger)
 
     def side_for(self, y):
         if self.mode == 1:
             return "bottom"          # one player: drag anywhere
         return "bottom" if y >= LH / 2 else "top"
 
-    def steer(self, side, x):
+    def steer(self, side, x, y=None, finger=False):
+        """Point a paddle at a spot. y=None keeps its height."""
         paddle = self.bottom if side == "bottom" else self.top
-        paddle.target = x
+        if y is None:
+            y = paddle.target[1] if paddle.target else paddle.cy
+        elif finger:
+            # keep the paddle just in front of the finger so it isn't hidden
+            y += FINGER_GAP if paddle.top_side else -FINGER_GAP
+        paddle.target = (x, y)
 
     def pause(self):
         self.paused_from = self.state
@@ -712,6 +790,7 @@ class App:
         """dt is measured in frames (1.0 = one 60th of a second)."""
         secs = dt / FPS
         self.clock_s += secs
+        self.sounds.tick()
         for e in events:
             self.handle_event(e)
         if self.state == "paused":
@@ -734,6 +813,8 @@ class App:
                 self.confetti()
             return
 
+        self.bottom.start_frame()
+        self.top.start_frame()
         self.keyboard(dt)
         if not self.bottom_ai:
             self.bottom.glide(dt)
@@ -743,6 +824,8 @@ class App:
             self.ai(self.top, dt, coming=self.vy < 0)
         if self.bottom_ai:
             self.ai(self.bottom, dt, coming=self.vy > 0)
+        self.bottom.end_frame(dt)
+        self.top.end_frame(dt)
 
         if self.state == "serve":
             before = int((SERVE_TIME - (self.t - secs)) / 0.4)
@@ -761,35 +844,47 @@ class App:
             keys = pygame.key.get_pressed()
         except pygame.error:
             return
-        left_right = keys[pygame.K_RIGHT] - keys[pygame.K_LEFT]
-        a_d = keys[pygame.K_d] - keys[pygame.K_a]
+        arrows = (keys[pygame.K_RIGHT] - keys[pygame.K_LEFT], keys[pygame.K_DOWN] - keys[pygame.K_UP])
+        wasd = (keys[pygame.K_d] - keys[pygame.K_a], keys[pygame.K_s] - keys[pygame.K_w])
         if self.mode == 1:
-            left_right += a_d
-            a_d = 0
-        if left_right:
-            self.bottom.target = None
-            self.bottom.nudge(left_right * KEY_SPEED * dt)
-        if a_d:
-            self.top.target = None
-            self.top.nudge(a_d * KEY_SPEED * dt)
+            arrows = (arrows[0] + wasd[0], arrows[1] + wasd[1])
+            wasd = (0, 0)
+        for paddle, (kx, ky) in ((self.bottom, arrows), (self.top, wasd)):
+            if kx or ky:
+                paddle.target = None
+                paddle.nudge(kx * KEY_SPEED * dt, ky * KEY_SPEED * dt)
 
     def ai(self, paddle, dt, coming):
-        if coming and self.state == "play":
-            if self.ai_predict:
-                target = self.landing_x(paddle) + paddle.err
+        """The computer's paddle: guards its goal, then rushes out to hit the ball."""
+        goal = -1 if paddle.top_side else 1        # which way its own goal is
+        bxc, byc = self.bx + BALL / 2, self.by + BALL / 2
+        aim = paddle.err * 0.55
+        if self.state != "play":
+            tx, ty = LW / 2, paddle.home_y
+        elif (byc - LH / 2) * goal > 0 and (coming or abs(self.vy) < 1.2):
+            # Ball is on its side: go and hit it from behind
+            lead = 5 if self.ai_predict else 0
+            px, py = bxc + self.vx * lead, byc + self.vy * lead
+            if (paddle.cy - byc) * goal < 3:
+                # paddle is in front of the ball: go round it first
+                side = 1 if paddle.cx < bxc else -1
+                tx, ty = bxc - side * (MALLET_R + 8), byc + goal * (MALLET_R + 6)
             else:
-                target = self.bx + BALL / 2 + paddle.err
+                tx, ty = px + aim, py + goal * 4
+        elif coming:
+            # Ball heading its way: stand in front of the goal where it will arrive
+            x = self.landing_x(paddle) if self.ai_predict else bxc
+            tx, ty = x + aim, paddle.home_y
         else:
-            target = LW / 2
-        step = self.ai_speed * dt
-        paddle.nudge(clamp(target - paddle.center, -step, step))
+            tx, ty = LW / 2 + (bxc - LW / 2) * 0.3, paddle.home_y
+        paddle.head_to(tx, ty, self.ai_speed * dt)
 
     def landing_x(self, paddle):
         """Where the ball will be when it reaches this paddle (counting wall bounces)."""
-        if paddle is self.top:
-            dist = self.by - (paddle.y + PADDLE_H)
+        if paddle.top_side:
+            dist = self.by - (paddle.cy + MALLET_R)
         else:
-            dist = (paddle.y - BALL) - self.by
+            dist = (paddle.cy - MALLET_R - BALL) - self.by
         if self.vy == 0 or dist < 0:
             return self.bx + BALL / 2
         x = self.bx + self.vx * dist / abs(self.vy)
@@ -816,10 +911,8 @@ class App:
                 self.bx = LW - BALL
                 self.vx = -abs(self.vx)
                 self.sounds.play("wall")
-            if self.vy > 0 and self.touching(self.bottom):
-                self.bounce(self.bottom, -1)
-            elif self.vy < 0 and self.touching(self.top):
-                self.bounce(self.top, 1)
+            self.collide(self.bottom)
+            self.collide(self.top)
             if self.by > LH:
                 self.point(self.top, loser=self.bottom)
                 return
@@ -827,28 +920,48 @@ class App:
                 self.point(self.bottom, loser=self.top)
                 return
 
-    def touching(self, p):
-        return (self.by + BALL >= p.y and self.by <= p.y + PADDLE_H
-                and self.bx + BALL >= p.x and self.bx <= p.x + PADDLE_W)
+    def collide(self, paddle):
+        """Bounce the ball off a round paddle. A moving paddle hits harder."""
+        bxc, byc = self.bx + BALL / 2, self.by + BALL / 2
+        dx, dy = bxc - paddle.cx, byc - paddle.cy
+        reach = MALLET_R + BALL / 2
+        dist = math.hypot(dx, dy)
+        if dist >= reach:
+            return
+        if dist < 0.01:
+            dx, dy, dist = 0.0, (1.0 if paddle.top_side else -1.0), 1.0
+        nx, ny = dx / dist, dy / dist
+        # push the ball out so it is just touching
+        self.bx = paddle.cx + nx * reach - BALL / 2
+        self.by = paddle.cy + ny * reach - BALL / 2
+        rvx, rvy = self.vx - paddle.vx, self.vy - paddle.vy
+        dot = rvx * nx + rvy * ny
+        if dot >= 0:
+            return                       # already moving apart
+        self.vx -= 2 * dot * nx
+        self.vy -= 2 * dot * ny
+        self.bounce(paddle)
 
-    def bounce(self, paddle, direction):
-        off = ((self.bx + BALL / 2) - paddle.center) / (PADDLE_W / 2 + BALL / 2)
-        off = clamp(off, -1.0, 1.0)
-        if abs(off) < 0.08:
-            off += random.uniform(-0.15, 0.15)
-        self.speed = min(self.speed * self.speed_up, self.max_speed)
+    def bounce(self, paddle):
+        hit_speed = math.hypot(self.vx, self.vy)
+        self.speed = min(max(self.speed * self.speed_up, hit_speed), self.max_speed)
         self.top_speed = max(self.top_speed, self.speed)
-        angle = off * MAX_ANGLE
-        self.vx = self.speed * math.sin(angle)
-        self.vy = self.speed * math.cos(angle) * direction
-        self.by = paddle.y - BALL if direction < 0 else paddle.y + PADDLE_H
+        if hit_speed > 0:
+            self.vx *= self.speed / hit_speed
+            self.vy *= self.speed / hit_speed
+        # never let the ball crawl sideways forever
+        min_vy = 0.3 * self.speed
+        if abs(self.vy) < min_vy:
+            away = 1 if paddle.top_side else -1
+            self.vy = math.copysign(min_vy, self.vy) if self.vy else away * min_vy
+            self.vx = math.copysign(math.sqrt(self.speed ** 2 - min_vy ** 2), self.vx or 1)
         self.hits += 1
         # the other paddle's computer brain aims a little differently each time
         other = self.top if paddle is self.bottom else self.bottom
         other.err = random.uniform(-self.ai_aim, self.ai_aim)
         if random.random() < self.ai_tricky:
-            # Tricky shot: hit the ball with the edge of the paddle so it
-            # flies off at a steep angle, away from where the player is.
+            # Tricky shot: hit the ball off-centre so it flies off at an
+            # angle, away from where the player is.
             away = -1 if paddle.center < LW / 2 else 1
             other.err = away * random.uniform(12, 19) + random.uniform(-1, 1) * self.ai_aim / 2
         level = int((self.speed - START_SPEED) / (MAX_SPEED - START_SPEED) * 5.99)
@@ -995,7 +1108,7 @@ class App:
                       GREEN if top_won else ORANGE, LW // 2, 70, flip=True)
             draw_text(c, "GOOD GAME!" if top_won else "YOU WIN!", 3,
                       ORANGE if top_won else GREEN, LW // 2, LH - 70)
-        if self.t >= 0.8:
+        if self.t >= 0.5:
             for b in self.over_buttons:
                 b.draw(c)
 
@@ -1011,8 +1124,8 @@ class App:
         # demo ball
         c.fill(YELLOW, (int(self.bx), int(self.by), BALL, BALL))
         # decorative paddles
-        c.fill(PINK, (LW // 2 - 50, 26, PADDLE_W, PADDLE_H))
-        c.fill(BLUE, (LW // 2 + 14, LH - 30, PADDLE_W, PADDLE_H))
+        draw_mallet(c, LW // 2 - 40, 30, PINK)
+        draw_mallet(c, LW // 2 + 34, LH - 30, BLUE)
         bob = int(math.sin(self.t * 3) * 3)
         draw_text(c, "PADDLE", 5, YELLOW, LW // 2, 72 + bob)
         draw_text(c, "PALS", 5, PINK, LW // 2, 106 + bob)
