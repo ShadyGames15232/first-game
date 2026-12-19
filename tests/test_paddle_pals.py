@@ -768,13 +768,13 @@ def test_power_bar():
     app.steer("bottom", 90, 300)
     for _ in range(40):
         app.step(1)
-    assert app.power["bottom"] > 0.9, app.power
+    assert app.charge["bottom"] > 0.9, app.power
     app.render()
     # moving forward does not fill it more, and the computer never gets one
-    assert app.power["top"] == 0
+    assert app.charge["top"] == 0
     # a powered hit is faster than a normal one
     def hit(power):
-        app.power["bottom"] = power
+        app.charge["bottom"] = power
         app.speed = 3.0
         app.bottom.vx = app.bottom.vy = 0.0
         app.bx, app.by, app.vx, app.vy = 80.0, 200.0, 0.0, 3.0
@@ -783,10 +783,10 @@ def test_power_bar():
     normal = hit(0.0)
     strong = hit(1.0)
     assert strong > normal * 1.5, (normal, strong)
-    assert app.power["bottom"] == 0                      # used up
+    assert app.charge["bottom"] == 0                      # used up
     assert strong <= app.max_speed * game.POWER_LIMIT + 1e-6
     # the computer's hits are never powered
-    app.power["top"] = 1.0
+    app.charge["top"] = 1.0
     app.speed = 3.0
     app.bx, app.by, app.vx, app.vy = 80.0, 60.0, 0.0, -3.0
     app.top.vx = app.top.vy = 0.0
@@ -799,7 +799,7 @@ def test_power_bar():
     app.steer("top", 90, 10)
     for _ in range(40):
         app.step(1)
-    assert app.power["top"] > 0.5
+    assert app.charge["top"] > 0.5
     app.render()
 
 
