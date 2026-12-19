@@ -38,7 +38,7 @@ PLAYER_SPEED = 5.0         # how fast your paddle glides to your finger or mouse
 #   max      - top speed of the ball
 #   speed_up - how much faster the ball gets on every hit
 LEVELS = {
-    "EASY":   dict(ai_speed=2.6, aim=15, predict=False, tricky=0.25, max=5.8, speed_up=1.07),
+    "EASY":   dict(ai_speed=2.6, aim=15, predict=False, tricky=0.15, max=5.0, speed_up=1.06),
     "MEDIUM": dict(ai_speed=3.2, aim=12, predict=True, tricky=0.55, max=6.8, speed_up=1.08),
     "HARD":   dict(ai_speed=4.4, aim=8, predict=True, tricky=0.9, max=8.0, speed_up=1.10),
 }
