@@ -1628,15 +1628,18 @@ class App:
 
     def scene_level(self):
         """Which background and music to use (story matches pick their own)."""
-        return OPPONENTS[self.story_opp]["scene"] if self.story_opp else self.level
+        opp = getattr(self, "story_opp", None)
+        return OPPONENTS[opp]["scene"] if opp else self.level
 
     def apply_level(self):
-        if self.story_opp:
-            cfg = OPPONENTS[self.story_opp]
+        opp = getattr(self, "story_opp", None)
+        if opp:
+            cfg = OPPONENTS[opp]
         else:
             cfg = LEVELS[self.level] if self.mode == 1 else TWO_PLAYER
-        self.top.r = cfg.get("r", MALLET_R)
-        self.top.color = cfg.get("color", PINK) if self.story_opp else PINK
+        if hasattr(self, "top"):
+            self.top.r = cfg.get("r", MALLET_R)
+            self.top.color = cfg.get("color", PINK) if opp else PINK
         self.ai_speed = cfg["ai_speed"]
         self.ai_aim = cfg["aim"]
         self.ai_predict = cfg["predict"]
