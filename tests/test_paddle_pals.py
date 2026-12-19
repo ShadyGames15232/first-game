@@ -443,6 +443,43 @@ def test_menu_has_a_live_rally():
     print("menu rally bounces in 20 seconds:", hits)
 
 
+def test_puck_goes_to_the_scored_on_side():
+    app = new_app()
+    app.start(1, "MEDIUM")
+    app.set_state("play")
+    app.bottom.move_to(30, 200)
+    app.top.move_to(150, 60)
+    # the computer scores: the puck waits, still, in the middle of YOUR side
+    app.point(app.top, loser=app.bottom)
+    assert app.state == "serve"
+    assert abs(app.bx + game.BALL / 2 - game.LW / 2) < 0.01
+    assert abs(app.by + game.BALL / 2 - game.LH * 0.75) < 0.01
+    assert (app.bottom.cx, app.bottom.cy) == (game.LW / 2, game.BOTTOM_Y)
+    assert (app.top.cx, app.top.cy) == (game.LW / 2, game.TOP_Y)
+    for _ in range(int(game.SERVE_TIME * 60) + 30):
+        app.step(1)
+    assert app.state == "play" and app.vx == 0 and app.vy == 0   # waits for you
+    # you hit it by moving your paddle into it
+    app.steer("bottom", game.LW / 2, game.LH * 0.75 - 20)
+    for _ in range(40):
+        app.step(1)
+    assert app.vy < 0, app.vy
+    # you score: the puck goes to the computer's side and it serves
+    app.point(app.bottom, loser=app.top)
+    assert abs(app.by + game.BALL / 2 - game.LH * 0.25) < 0.01
+    for _ in range(int(game.SERVE_TIME * 60) + 120):
+        app.step(1)
+    assert app.vy != 0, "the computer should hit its serve"
+    # if nobody hits it, it slides off after 3 seconds
+    app.reset_ball(1)
+    app.set_state("play")
+    app.bottom.move_to(20)
+    for _ in range(60 * 3 + 10):
+        app.bottom.move_to(20)
+        app.step(1)
+    assert app.vy != 0
+
+
 def test_keyboard_shortcuts():
     app = new_app()
     app.key_down(pygame.K_1)
