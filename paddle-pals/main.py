@@ -586,23 +586,54 @@ def clamp(v, lo, hi):
 # ---------------------------------------------------------------
 # Menu music: a little 8-bit tune, written as notes
 # ---------------------------------------------------------------
-MUSIC_STEP = 0.2            # seconds per step (an eighth note at 150 beats a minute)
-MUSIC_LEAD = [
-    "E5", "G5", "C6", "G5", "E5", "G5", "A5", "G5",
-    "F5", "A5", "C6", "A5", "F5", "A5", "D6", "C6",
-    "E5", "G5", "C6", "E6", "D6", "C6", "B5", "G5",
-    "A5", "B5", "C6", "D6", "C6", "B5", "C6", None,
-]
-MUSIC_BASS = [  # each note lasts 2 steps
-    "C3", "G3", "C3", "G3", "F2", "C3", "F2", "C3",
-    "C3", "G3", "C3", "G3", "G2", "D3", "C3", "C3",
-]
-MUSIC_DRUMS = ["K", None, "H", None, "K", "K", "H", None] * 4   # K = kick, H = hi-hat
+# Each song is 32 steps long and loops. "lead" is the tune (None = rest),
+# "bass" notes last 2 steps each, drums: K = kick, H = hi-hat.
+# "duty" changes the sound of the tune: 0.5 = bright, smaller = thinner.
+SONGS = {
+    # the menu: cheerful
+    "menu": dict(step=0.2, duty=0.5, lead=[
+        "E5", "G5", "C6", "G5", "E5", "G5", "A5", "G5",
+        "F5", "A5", "C6", "A5", "F5", "A5", "D6", "C6",
+        "E5", "G5", "C6", "E6", "D6", "C6", "B5", "G5",
+        "A5", "B5", "C6", "D6", "C6", "B5", "C6", None],
+        bass=["C3", "G3", "C3", "G3", "F2", "C3", "F2", "C3",
+              "C3", "G3", "C3", "G3", "G2", "D3", "C3", "C3"],
+        drums=["K", None, "H", None, "K", "K", "H", None] * 4),
+    # Easy - grassy meadow: happy and skipping
+    "EASY": dict(step=0.19, duty=0.5, lead=[
+        "C6", "A5", "G5", "E5", "G5", "A5", "C6", None,
+        "D6", "C6", "A5", "G5", "A5", None, "G5", None,
+        "E5", "G5", "A5", "C6", "D6", "E6", "D6", "C6",
+        "A5", "G5", "E5", "G5", "C6", None, None, None],
+        bass=["C3", "G3", "C3", "G3", "F3", "C3", "F3", "C3",
+              "A2", "E3", "A2", "E3", "G2", "D3", "C3", "C3"],
+        drums=["K", None, "H", None, None, None, "H", None] * 4),
+    # Medium - deep ocean: flowing waves going up and down
+    "MEDIUM": dict(step=0.21, duty=0.25, lead=[
+        "A4", "C5", "E5", "A5", "G5", "E5", "C5", "E5",
+        "F4", "A4", "C5", "F5", "E5", "C5", "A4", "C5",
+        "G4", "B4", "D5", "G5", "F5", "D5", "B4", "D5",
+        "E5", "G#5", "B5", "E6", "D6", "B5", "G#5", "E5"],
+        bass=["A2", "A2", "E3", "E3", "F2", "F2", "C3", "C3",
+              "G2", "G2", "D3", "D3", "E2", "E2", "B2", "B2"],
+        drums=["K", None, None, "H", "K", None, "H", None] * 4),
+    # Hard - outer space: fast and exciting
+    "HARD": dict(step=0.14, duty=0.125, lead=[
+        "E5", "E5", "G5", "E5", "B5", "E5", "A5", "G5",
+        "E5", "E5", "G5", "E5", "D6", "C6", "B5", "A5",
+        "C5", "C5", "E5", "C5", "G5", "C5", "F#5", "E5",
+        "D5", "D5", "F#5", "D5", "A5", "G5", "F#5", "D5"],
+        bass=["E2", "E3", "E2", "E3", "E2", "E3", "E2", "E3",
+              "C2", "C3", "C2", "C3", "D2", "D3", "D2", "D3"],
+        drums=["K", "H", "H", "H", "K", "H", "K", "H"] * 4),
+}
+TRACKS = ("lead", "bass", "drums")
 NOTE_NAMES = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 
 
 def note_freq(name):
-    midi = 12 * (int(name[-1]) + 1) + NOTE_NAMES[name[0]]
+    """'A4' -> 440.0. A '#' after the letter means a little higher (sharp)."""
+    midi = 12 * (int(name[-1]) + 1) + NOTE_NAMES[name[0]] + (1 if "#" in name else 0)
     return 440.0 * 2 ** ((midi - 69) / 12)
 
 
@@ -616,6 +647,7 @@ class Sounds:
         self.music = {}
         self.music_todo = []
         self.music_playing = False
+        self.current_song = None
         self.music_volume = 1.0
         self.sfx_volume = 1.0
         try:
@@ -645,7 +677,8 @@ class Sounds:
             self.todo = list(self.recipes)
             # Music: 3 tracks (tune, bass, drums) on their own channels
             self.music = {}
-            self.music_todo = ["lead", "bass", "drums"]
+            # build the menu song first, then the level songs
+            self.music_todo = [(song, t) for song in SONGS for t in TRACKS]
             self.music_playing = False
             pygame.mixer.set_reserved(3)
             self.music_channels = [pygame.mixer.Channel(i) for i in range(3)]
@@ -670,16 +703,16 @@ class Sounds:
         if self.todo:
             self.build(self.todo[0])
         elif self.music_todo:
-            name = self.music_todo.pop(0)
+            song, track = self.music_todo.pop(0)
             try:
-                self.music[name] = self.make_track(name)
+                self.music[(song, track)] = self.make_track(song, track)
+                self.music[(song, track)].set_volume(self.music_volume)
             except Exception as err:
-                print("Music", name, "is off:", err)
-                self.music[name] = None
+                print("Music", song, track, "is off:", err)
+                self.music[(song, track)] = None
 
-    def music_ready(self):
-        return (self.ok and not self.music_todo
-                and all(self.music.get(n) is not None for n in ("lead", "bass", "drums")))
+    def music_ready(self, song="menu"):
+        return self.ok and all(self.music.get((song, t)) is not None for t in TRACKS)
 
     def set_volumes(self, music, sfx):
         """music and sfx go from 0.0 (silent) to 1.0 (loudest)."""
@@ -689,19 +722,25 @@ class Sounds:
             if snd is not None:
                 snd.set_volume(music)
 
-    def start_music(self):
-        if self.music_playing or not self.music_ready():
+    def start_music(self, song="menu"):
+        """Play a song on a loop. Switching songs swaps straight over."""
+        if self.music_playing and self.current_song == song:
             return
-        for ch, name in zip(self.music_channels, ("lead", "bass", "drums")):
-            self.music[name].set_volume(self.music_volume)
-            ch.play(self.music[name], loops=-1)
+        if not self.music_ready(song):
+            return
+        for ch, t in zip(self.music_channels, TRACKS):
+            snd = self.music[(song, t)]
+            snd.set_volume(self.music_volume)
+            ch.play(snd, loops=-1)
         self.music_playing = True
+        self.current_song = song
 
     def stop_music(self):
         if self.ok and self.music_playing:
             for ch in self.music_channels:
                 ch.fadeout(300)
             self.music_playing = False
+            self.current_song = None
 
     def sample_format(self, vol):
         fmt = self.fmt
@@ -715,39 +754,40 @@ class Sounds:
             return "H", 32767 * vol, 32768
         return "h", 32767 * vol, 0
 
-    def square(self, kind, mid, amp, freq, n):
+    def square(self, kind, mid, amp, freq, n, duty=0.5):
         """n samples of a square wave, built quickly by repeating one wave."""
         period = max(2, int(round(self.rate / freq)))
         hi, lo = mid + amp, mid - amp
         if kind != "f":
             hi, lo = int(hi), int(lo)
-        half = period // 2
+        half = max(1, int(period * duty))
         one = [hi] * (half * self.channels) + [lo] * ((period - half) * self.channels)
         reps = n // period + 1
         return (array(kind, one) * reps)[:n * self.channels]
 
-    def make_track(self, name):
-        step_n = int(self.rate * MUSIC_STEP)
+    def make_track(self, song_name, name):
+        song = SONGS[song_name]
+        step_n = int(self.rate * song["step"])
         vol = {"lead": 0.11, "bass": 0.15, "drums": 0.11}[name]
         kind, peak, mid = self.sample_format(vol)
         silence = array(kind, [mid if kind == "f" else int(mid)]) * self.channels
         out = array(kind)
 
-        def note(freq, n, fades=(1.0, 0.8, 0.6, 0.4)):
+        def note(freq, n, fades=(1.0, 0.8, 0.6, 0.4), duty=0.5):
             sound_n = int(n * 0.85)             # short gap so notes sound separate
             part = sound_n // len(fades)
             for f in fades:
-                out.extend(self.square(kind, mid, peak * f, freq, part))
+                out.extend(self.square(kind, mid, peak * f, freq, part, duty))
             out.extend(silence * (n - part * len(fades)))
 
         if name == "lead":
-            for n_ in MUSIC_LEAD:
+            for n_ in song["lead"]:
                 if n_ is None:
                     out.extend(silence * step_n)
                 else:
-                    note(note_freq(n_), step_n)
+                    note(note_freq(n_), step_n, duty=song["duty"])
         elif name == "bass":
-            for n_ in MUSIC_BASS:
+            for n_ in song["bass"]:
                 note(note_freq(n_), step_n * 2, fades=(1.0, 0.9, 0.8, 0.6))
         else:
             rng = random.Random(4)
@@ -757,7 +797,7 @@ class Sounds:
                 v = mid + rng.choice((-1, 1)) * peak * 0.6 * (1 - i / hat_n)
                 for _ in range(self.channels):
                     hat.append(v if kind == "f" else int(v))
-            for d in MUSIC_DRUMS:
+            for d in song["drums"]:
                 if d == "K":
                     kick_n = int(self.rate * 0.08)
                     for f in (150, 110, 80, 55):
@@ -808,7 +848,7 @@ class SilentSounds:
     def tick(self):
         pass
 
-    def start_music(self):
+    def start_music(self, song="menu"):
         pass
 
     def stop_music(self):
@@ -1284,6 +1324,16 @@ class App:
         if side and self.state in ("serve", "play"):
             self.steer(side, x, y, finger)
 
+    def song(self):
+        """Which song should be playing now (None = quiet)."""
+        if self.music_vol <= 0:
+            return None
+        if self.state in ("menu", "level", "chest", "opening", "pucks", "sound"):
+            return "menu"
+        if self.mode == 1:
+            return self.level          # each level has its own song
+        return "menu"
+
     def set_volume(self, name, value):
         value = clamp(value, 0.0, 1.0)
         if name == "music":
@@ -1343,11 +1393,7 @@ class App:
         secs = dt / FPS
         self.clock_s += secs
         self.sounds.tick()
-        if self.music_vol > 0 and self.state in ("menu", "level", "chest", "opening", "pucks",
-                                                 "sound"):
-            self.sounds.start_music()
-        else:
-            self.sounds.stop_music()
+        self.sounds.start_music(self.song()) if self.song() else self.sounds.stop_music()
         for e in events:
             self.handle_event(e)
         if self.state == "paused":
