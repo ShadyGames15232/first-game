@@ -1,5 +1,6 @@
 """Automatic checks for Paddle Pals. Runs without a screen or speakers."""
 import importlib.util
+import math
 import os
 import sys
 
@@ -755,6 +756,51 @@ def test_chapter_one():
     # normal games still have the normal paddle
     app.start(1, "EASY")
     assert app.top.r == game.MALLET_R and app.story_opp is None
+
+
+def test_power_bar():
+    app = new_app()
+    app.start(1, "MEDIUM")
+    app.set_state("play")
+    app.bottom.move_to(90, 190)
+    app.bx, app.by, app.vx, app.vy = 20.0, 40.0, 0.0, 0.0   # puck far away, still
+    # pull the paddle back (down) and the bar fills
+    app.steer("bottom", 90, 300)
+    for _ in range(40):
+        app.step(1)
+    assert app.charge["bottom"] > 0.9, app.charge
+    app.render()
+    # moving forward does not fill it more, and the computer never gets one
+    assert app.charge["top"] == 0
+    # a powered hit is faster than a normal one
+    def hit(power):
+        app.charge["bottom"] = power
+        app.speed = 3.0
+        app.bottom.vx = app.bottom.vy = 0.0
+        app.bx, app.by, app.vx, app.vy = 80.0, 200.0, 0.0, 3.0
+        app.bounce(app.bottom)
+        return math.hypot(app.vx, app.vy)
+    normal = hit(0.0)
+    strong = hit(1.0)
+    assert strong > normal * 1.5, (normal, strong)
+    assert app.charge["bottom"] == 0                      # used up
+    assert strong <= app.max_speed * game.POWER_LIMIT + 1e-6
+    # the computer's hits are never powered
+    app.charge["top"] = 1.0
+    app.speed = 3.0
+    app.bx, app.by, app.vx, app.vy = 80.0, 60.0, 0.0, -3.0
+    app.top.vx = app.top.vy = 0.0
+    app.bounce(app.top)
+    assert math.hypot(app.vx, app.vy) <= app.speed + 1e-6
+    # two players: both get power
+    app.start(2)
+    app.set_state("play")
+    app.top.move_to(25, 120)          # off to the side, away from the waiting puck
+    app.steer("top", 25, 10)
+    for _ in range(40):
+        app.step(1)
+    assert app.charge["top"] > 0.5
+    app.render()
 
 
 def test_keyboard_shortcuts():
