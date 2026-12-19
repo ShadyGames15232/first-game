@@ -1662,11 +1662,6 @@ class App:
         self.top.draw(c)
         self.bottom.draw(c)
         if self.state in ("play", "paused", "serve"):
-            trail_col = PUCK_BY_ID[self.puck]["trail"][0]
-            for i, (tx, ty) in enumerate(self.trail):
-                f = 0.3 + i * 0.15
-                col = tuple(int(v * f) for v in trail_col)
-                c.fill(col, (int(tx) + 4, int(ty) + 4, BALL - 8, BALL - 8))
             ghosting = (self.power() == "ghost" and self.clock_s < self.ghost_until)
             draw_puck(c, self.bx + BALL / 2, self.by + BALL / 2, self.puck,
                       alpha=70 if ghosting else 255)
