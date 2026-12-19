@@ -44,7 +44,10 @@ def test_menu_one_player_and_drag():
     app = new_app()
     assert app.state == "menu"
     tap(app, *app.menu_buttons[0].rect.center)
-    assert app.state == "serve" and app.mode == 1
+    assert app.state == "level"
+    app.render()
+    tap(app, *app.level_buttons[1].rect.center)
+    assert app.state == "serve" and app.mode == 1 and app.level == "MEDIUM"
     # one player: drag anywhere, even the top half, moves your paddle
     app.step(1, [finger(pygame.FINGERDOWN, 30, 60)])
     assert abs(app.bottom.center - 30) < 0.01, app.bottom.center
@@ -120,8 +123,55 @@ def test_full_game_to_five():
         assert app.state == "serve" and app.bottom.score == 0
 
 
+def test_level_buttons():
+    speeds = {}
+    for i, name in enumerate(("EASY", "MEDIUM", "HARD")):
+        app = new_app()
+        tap(app, *app.menu_buttons[0].rect.center)
+        tap(app, *app.level_buttons[i].rect.center)
+        assert app.state == "serve" and app.level == name, app.level
+        speeds[name] = (app.ai_speed, app.ai_aim)
+        # play again keeps the same level
+        app.state = "over"
+        app.t = 2.0
+        tap(app, *app.over_buttons[0].rect.center)
+        assert app.level == name and app.state == "serve"
+    assert speeds["EASY"][0] < speeds["MEDIUM"][0] < speeds["HARD"][0]
+    assert speeds["EASY"][1] > speeds["MEDIUM"][1] > speeds["HARD"][1]
+    # back button returns to the main menu
+    app = new_app()
+    tap(app, *app.menu_buttons[0].rect.center)
+    tap(app, *app.back_button.rect.center)
+    assert app.state == "menu"
+    # two players skips the level screen
+    tap(app, *app.menu_buttons[1].rect.center)
+    assert app.state == "serve" and app.mode == 2
+
+
+def test_easy_is_easier_than_hard():
+    # A perfect player at the bottom vs the computer: count the computer's misses
+    random_state = __import__("random")
+    misses = {}
+    for name in ("EASY", "HARD"):
+        random_state.seed(7)
+        app = new_app()
+        app.start(1, name)
+        frames = 0
+        while app.state != "over" and frames < 60 * 60 * 20:
+            app.bottom.move_to(app.bx + game.BALL / 2)
+            app.step(1)
+            frames += 1
+        misses[name] = (app.bottom.score, app.top.score, frames)
+        print(name, "player vs computer:", misses[name])
+    assert misses["EASY"][2] < misses["HARD"][2], misses
+
+
 def test_keyboard_shortcuts():
     app = new_app()
+    app.key_down(pygame.K_1)
+    assert app.state == "level"
+    app.key_down(pygame.K_ESCAPE)
+    assert app.state == "menu"
     app.key_down(pygame.K_2)
     assert app.state == "serve" and app.mode == 2
     app.key_down(pygame.K_p)
