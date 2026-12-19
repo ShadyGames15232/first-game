@@ -31,8 +31,13 @@ START_SPEED = 2.2          # pixels per frame
 SPEED_UP = 1.07            # 7% faster on every hit
 MAX_SPEED = 6.0
 MAX_ANGLE = math.radians(60)
-AI_SPEED = 1.6            # how fast the computer's paddle moves
-AI_AIM = 22               # how far off the computer may aim (bigger = easier)
+# Computer levels: (how fast its paddle moves, how far off it may aim).
+# Slower and worse aim = easier to beat.
+LEVELS = {
+    "EASY": (1.15, 28),
+    "MEDIUM": (1.6, 22),
+    "HARD": (2.4, 10),
+}
 KEY_SPEED = 3.5
 SERVE_TIME = 1.6           # seconds before the ball starts moving
 
@@ -265,6 +270,8 @@ class App:
         self.running = True
         self.state = "menu"
         self.mode = 1
+        self.level = "MEDIUM"
+        self.ai_speed, self.ai_aim = LEVELS[self.level]
         self.bottom_ai = False      # used by the automatic tests
         self.t = 0.0                # seconds spent in the current state
         self.clock_s = 0.0          # seconds since the game started
@@ -286,6 +293,12 @@ class App:
             Button("1 PLAYER", 178, BLUE),
             Button("2 PLAYERS", 226, PINK),
         ]
+        self.level_buttons = [
+            Button("EASY", 128, GREEN),
+            Button("MEDIUM", 174, ORANGE),
+            Button("HARD", 220, PINK),
+        ]
+        self.back_button = Button("BACK", 274, GREY, width=80, height=26)
         self.over_buttons = [
             Button("PLAY AGAIN", LH // 2 - 24, GREEN),
             Button("MENU", LH // 2 + 24, ORANGE),
@@ -305,8 +318,11 @@ class App:
         self.serve_dir = direction
         self.trail = []
 
-    def start(self, mode):
+    def start(self, mode, level=None):
         self.mode = mode
+        if level is not None:
+            self.level = level
+        self.ai_speed, self.ai_aim = LEVELS[self.level]
         self.bottom.score = self.top.score = 0
         self.bottom.move_to(LW / 2)
         self.top.move_to(LW / 2)
@@ -328,8 +344,8 @@ class App:
         angle = random.uniform(-0.5, 0.5)
         self.vx = self.speed * math.sin(angle)
         self.vy = self.speed * math.cos(angle) * self.serve_dir
-        self.top.err = random.uniform(-AI_AIM, AI_AIM)
-        self.bottom.err = random.uniform(-AI_AIM, AI_AIM)
+        self.top.err = random.uniform(-self.ai_aim, self.ai_aim)
+        self.bottom.err = random.uniform(-self.ai_aim, self.ai_aim)
         self.set_state("play")
         self.sounds.play("go")
 
@@ -367,23 +383,44 @@ class App:
                 self.pause()
             elif self.state == "paused":
                 self.resume()
+            elif self.state == "level":
+                self.go_menu()
         elif key in (pygame.K_RETURN, pygame.K_SPACE):
             if self.state == "menu":
-                self.start(1)
+                self.choose_level()
+            elif self.state == "level":
+                self.start(1, "MEDIUM")
             elif self.state == "over" and self.t > 0.8:
                 self.start(self.mode)
             elif self.state == "paused":
                 self.resume()
         elif key == pygame.K_1 and self.state == "menu":
-            self.start(1)
+            self.choose_level()
         elif key == pygame.K_2 and self.state == "menu":
             self.start(2)
+        elif self.state == "level" and key in (pygame.K_1, pygame.K_e):
+            self.start(1, "EASY")
+        elif self.state == "level" and key in (pygame.K_2, pygame.K_m):
+            self.start(1, "MEDIUM")
+        elif self.state == "level" and key in (pygame.K_3, pygame.K_h):
+            self.start(1, "HARD")
+
+    def choose_level(self):
+        self.set_state("level")
+        self.sounds.play("click")
 
     def pointer_down(self, pid, x, y):
         if self.state == "menu":
-            for i, b in enumerate(self.menu_buttons):
+            if self.menu_buttons[0].hit(x, y):
+                self.choose_level()
+            elif self.menu_buttons[1].hit(x, y):
+                self.start(2)
+        elif self.state == "level":
+            for b in self.level_buttons:
                 if b.hit(x, y):
-                    self.start(i + 1)
+                    self.start(1, b.label)
+            if self.back_button.hit(x, y):
+                self.go_menu()
         elif self.state == "over":
             if self.t < 0.8:   # stops a stray tap skipping the winner screen
                 return
@@ -450,7 +487,7 @@ class App:
         self.t += secs
         self.update_particles(dt)
 
-        if self.state == "menu":
+        if self.state in ("menu", "level"):
             self.update_demo(dt)
             return
         if self.state == "over":
@@ -494,7 +531,7 @@ class App:
             target = self.bx + BALL / 2 + paddle.err
         else:
             target = LW / 2
-        step = AI_SPEED * dt
+        step = self.ai_speed * dt
         paddle.nudge(clamp(target - paddle.center, -step, step))
 
     def move_ball(self, dt):
@@ -543,7 +580,7 @@ class App:
         self.hits += 1
         # the other paddle's computer brain aims a little differently each time
         other = self.top if paddle is self.bottom else self.bottom
-        other.err = random.uniform(-AI_AIM, AI_AIM)
+        other.err = random.uniform(-self.ai_aim, self.ai_aim)
         level = int((self.speed - START_SPEED) / (MAX_SPEED - START_SPEED) * 5.99)
         self.sounds.play("paddle%d" % clamp(level, 0, 5))
         self.sparks(self.bx + BALL / 2, self.by + BALL / 2, paddle.color, 8)
@@ -601,7 +638,7 @@ class App:
     def draw(self):
         c = self.canvas
         half = LH // 2
-        if self.state == "menu":
+        if self.state in ("menu", "level"):
             c.fill(BG_BOTTOM)
         else:
             c.fill(BG_TOP, (0, 0, LW, half))
@@ -612,6 +649,8 @@ class App:
 
         if self.state == "menu":
             self.draw_menu(c)
+        elif self.state == "level":
+            self.draw_level(c)
         else:
             self.draw_field(c)
             if self.state == "serve":
@@ -674,6 +713,7 @@ class App:
             else:
                 draw_text(c, "NICE TRY!", 3, ORANGE, LW // 2, LH - 76)
                 draw_text(c, "COMPUTER WINS", 1, WHITE, LW // 2, LH - 58)
+            draw_text(c, self.level + " LEVEL", 1, GREY, LW // 2, LH - 44)
         else:
             top_won = self.winner == "top"
             draw_text(c, "YOU WIN!" if top_won else "GOOD GAME!", 3,
@@ -706,6 +746,15 @@ class App:
             b.draw(c)
         draw_text(c, "ONE PHONE - TWO PLAYERS", 1, GREY, LW // 2, 256)
         draw_text(c, "ONE AT EACH END", 1, GREY, LW // 2, 266)
+
+    def draw_level(self, c):
+        c.fill(YELLOW, (int(self.bx), int(self.by), BALL, BALL))
+        draw_text(c, "HOW HARD?", 4, YELLOW, LW // 2, 50)
+        draw_text(c, "PICK HOW GOOD THE", 1, WHITE, LW // 2, 80)
+        draw_text(c, "COMPUTER IS", 1, WHITE, LW // 2, 90)
+        for b in self.level_buttons:
+            b.draw(c)
+        self.back_button.draw(c)
 
     def render(self):
         self.draw()
