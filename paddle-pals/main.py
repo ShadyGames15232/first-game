@@ -7,8 +7,11 @@ move your paddle. First to 5 points wins.
 All pictures and sounds are made in code: no image or sound files.
 """
 import asyncio
+import json
 import math
+import os
 import random
+import sys
 from array import array
 
 import pygame
@@ -105,6 +108,11 @@ FONT = {
     "-": ["...", "...", "###", "...", "..."],
     ".": ["...", "...", "...", "...", ".#."],
     " ": ["...", "...", "...", "...", "..."],
+    ":": ["...", ".#.", "...", ".#.", "..."],
+    "+": ["...", ".#.", "###", ".#.", "..."],
+    "/": ["..#", "..#", ".#.", "#..", "#.."],
+    "'": [".#.", ".#.", "...", "...", "..."],
+    ",": ["...", "...", "...", ".#.", "#.."],
 }
 
 _text_cache = {}
@@ -337,6 +345,232 @@ def sprite(name, facing_left):
     return _sprites[key]
 
 
+# ---------------------------------------------------------------
+# Coins, chests and pucks
+# ---------------------------------------------------------------
+COIN_REWARD = {"EASY": 250, "MEDIUM": 500, "HARD": 750}
+CHEST_COST = 2500
+DUPLICATE_REFUND = 1000
+EPIC = (190, 120, 255)
+RARITY_COLORS = {"STARTER": GREY, "COMMON": WHITE, "RARE": BLUE, "EPIC": EPIC,
+                 "LEGENDARY": ORANGE}
+
+# chance = how likely a chest gives it (all chances add up to 1.0)
+PUCKS = [
+    dict(id="classic", name="CLASSIC", rarity="STARTER", chance=0.0, odds="",
+         desc=("THE GOOD OLD PUCK.", "NO POWERS."),
+         trail=[YELLOW, (255, 180, 60)],
+         art=["..ooooo..",
+              ".oyyyyyo.",
+              "oywyyyyyo",
+              "oyyyyyyyo",
+              "oyyyyyyyo",
+              "oyyyyyyyo",
+              "oyyyyyyyo",
+              ".oyyyyyo.",
+              "..ooooo.."]),
+    dict(id="ice", name="ICE", rarity="COMMON", chance=0.375, odds="COMMON - 3 IN 8",
+         desc=("YOUR HITS MAKE THE", "COMPUTER SLOW FOR 1 SEC"),
+         trail=[(150, 210, 255), WHITE],
+         art=["..BBBBB..",
+              ".BbbwbbB.",
+              "BbwbwbwbB",
+              "BbbwwwbbB",
+              "BwwwwwwwB",
+              "BbbwwwbbB",
+              "BbwbwbwbB",
+              ".BbbwbbB.",
+              "..BBBBB.."]),
+    dict(id="zoom", name="ZOOM", rarity="COMMON", chance=0.37, odds="COMMON - 3 IN 8",
+         desc=("YOUR HITS GO A", "LITTLE BIT FASTER"),
+         trail=[(255, 80, 40), (255, 160, 60), YELLOW],
+         art=["..rrrrr..",
+              ".rooooyr.",
+              "roooyyoor",
+              "rooyyooor",
+              "royyyyyor",
+              "roooyyoor",
+              "roooyooor",
+              ".royooor.",
+              "..rrrrr.."]),
+    dict(id="ghost", name="GHOST", rarity="RARE", chance=0.10, odds="RARE - 1 IN 10",
+         desc=("TURNS SEE-THROUGH SO THE", "COMPUTER REACTS LATE"),
+         trail=[(200, 200, 230), (120, 120, 160)],
+         art=["..ccccc..",
+              ".cwwwwwc.",
+              "cwwwwwwwc",
+              "cwkwwwkwc",
+              "cwkwwwkwc",
+              "cwwwwwwwc",
+              "cwwwkwwwc",
+              ".cwwwwwc.",
+              "..ccccc.."]),
+    dict(id="zigzag", name="ZIGZAG", rarity="RARE", chance=0.10, odds="RARE - 1 IN 10",
+         desc=("WIGGLES LEFT AND RIGHT", "AFTER YOU HIT IT"),
+         trail=[(90, 190, 90), YELLOW],
+         art=["..GGGGG..",
+              ".GgggggG.",
+              "GgggggggG",
+              "GyggyggyG",
+              "GgyygyygG",
+              "GgggggggG",
+              "GyggyggyG",
+              ".GgyygyG.",
+              "..GGGGG.."]),
+    dict(id="magnet", name="MAGNET", rarity="EPIC", chance=0.05, odds="EPIC - 1 IN 20",
+         desc=("PUSHES AWAY FROM THE", "COMPUTER'S PADDLE"),
+         trail=[(230, 50, 50), WHITE],
+         art=["..ccccc..",
+              ".ckkkkkc.",
+              "ckwwkwwkc",
+              "ckrrkrrkc",
+              "ckrrkrrkc",
+              "ckrrrrrkc",
+              "ckkrrrkkc",
+              ".ckkkkkc.",
+              "..ccccc.."]),
+    dict(id="cat", name="CAT", rarity="LEGENDARY", chance=0.005, odds="LEGENDARY - 1 IN 200",
+         desc=("A CAT JUMP-SCARES THE", "COMPUTER - IT FREEZES!"),
+         trail=[(255, 150, 190), (255, 150, 60)],
+         art=["o.......o",
+              "oo.....oo",
+              "ooooooooo",
+              "okkoookko",
+              "okwoookwo",
+              "oooopoooo",
+              "wwookooww",
+              ".ooooooo.",
+              "..ooooo.."]),
+]
+PUCK_BY_ID = {p["id"]: p for p in PUCKS}
+
+# The big cat that pops up for the jump scare
+CAT_SCARE = [
+    "o.........o",
+    "oo.......oo",
+    "ooo.....ooo",
+    "ooooooooooo",
+    "owkwooowkwo",
+    "owwwooowwwo",
+    "ooooopooooo",
+    "oooopkpoooo",
+    ".ooookoooo.",
+    "..ooooooo..",
+]
+
+
+def roll_puck(rng=random):
+    """Pick a puck from a chest using each puck's chance."""
+    r = rng.random()
+    total = 0.0
+    for p in PUCKS:
+        total += p["chance"]
+        if r < total:
+            return p["id"]
+    return PUCKS[-1]["id"]
+
+
+_puck_art = {}
+
+
+def pixel_art(rows, scale, alpha=255):
+    key = (tuple(rows), scale, alpha)
+    if key not in _puck_art:
+        surf = pygame.Surface((len(rows[0]) * scale, len(rows) * scale), pygame.SRCALPHA)
+        for y, row in enumerate(rows):
+            for x, ch in enumerate(row):
+                if ch != ".":
+                    surf.fill(ANIMAL_COLORS[ch], (x * scale, y * scale, scale, scale))
+        if alpha < 255:
+            surf.set_alpha(alpha)
+        _puck_art[key] = surf
+    return _puck_art[key]
+
+
+def draw_puck(surf, x, y, pid, scale=1, alpha=255, shadow=True):
+    art = pixel_art(PUCK_BY_ID[pid]["art"], scale, alpha)
+    r = art.get_rect(center=(int(round(x)), int(round(y))))
+    if shadow and alpha == 255:
+        surf.fill(DARK, (r.x + scale, r.bottom - scale // 2, r.w - 2 * scale, max(1, scale)))
+    surf.blit(art, r)
+
+
+def draw_coin(surf, x, y, size=1):
+    x, y = int(x), int(y)
+    pygame.draw.circle(surf, (190, 130, 20), (x, y + size), 4 * size)
+    pygame.draw.circle(surf, YELLOW, (x, y), 4 * size)
+    surf.fill((190, 130, 20), (x - size // 2, y - 2 * size, max(1, size), 4 * size))
+    surf.fill(WHITE, (x - 2 * size, y - 2 * size, size, size))
+
+
+def draw_chest(surf, cx, cy, s=2, opened=False, shake=0):
+    """A pixel treasure chest. s = how big each pixel is."""
+    cx += shake
+    brown, dark_brown, gold = (150, 90, 45), (95, 55, 30), (255, 200, 60)
+    w, h = 22 * s, 12 * s
+    x, y = int(cx - w / 2), int(cy)
+    pygame.draw.rect(surf, DARK, (x + s, y + s, w, h))
+    pygame.draw.rect(surf, brown, (x, y, w, h))
+    pygame.draw.rect(surf, dark_brown, (x, y + h - 2 * s, w, 2 * s))
+    for bx in (x + 3 * s, x + w - 5 * s):
+        pygame.draw.rect(surf, gold, (bx, y, 2 * s, h))
+    lid_y = y - 8 * s - (10 * s if opened else 0)
+    if opened:
+        # glow coming out of the open chest
+        glow = pygame.Surface((w, 10 * s), pygame.SRCALPHA)
+        glow.fill((255, 240, 150, 120))
+        surf.blit(glow, (x, y - 10 * s))
+    pygame.draw.rect(surf, DARK, (x + s, lid_y + s, w, 8 * s))
+    pygame.draw.rect(surf, (175, 110, 55), (x, lid_y, w, 8 * s))
+    pygame.draw.rect(surf, (210, 140, 70), (x, lid_y, w, s))
+    for bx in (x + 3 * s, x + w - 5 * s):
+        pygame.draw.rect(surf, gold, (bx, lid_y, 2 * s, 8 * s))
+    if not opened:
+        pygame.draw.rect(surf, gold, (cx - 2 * s, y - 2 * s, 4 * s, 5 * s))
+        pygame.draw.rect(surf, DARK, (cx - s // 2, y, max(1, s), 2 * s))
+
+
+SAVE_KEY = "paddle-pals-save"
+
+
+class Storage:
+    """Remembers coins and pucks: in the browser (localStorage) on the web,
+    or in a small file on a computer."""
+
+    def __init__(self, path=None, memory=False):
+        self.memory = memory
+        self.mem = {}
+        self.path = path or os.path.join(os.path.expanduser("~"), ".paddle_pals_save.json")
+
+    def load(self):
+        try:
+            if self.memory:
+                return json.loads(json.dumps(self.mem))
+            if sys.platform == "emscripten":
+                import platform as web
+                raw = web.window.localStorage.getItem(SAVE_KEY)
+                return json.loads(str(raw)) if raw else {}
+            if os.path.exists(self.path):
+                with open(self.path) as f:
+                    return json.load(f)
+        except Exception as err:
+            print("Could not load save:", err)
+        return {}
+
+    def save(self, data):
+        try:
+            if self.memory:
+                self.mem = json.loads(json.dumps(data))
+            elif sys.platform == "emscripten":
+                import platform as web
+                web.window.localStorage.setItem(SAVE_KEY, json.dumps(data))
+            else:
+                with open(self.path, "w") as f:
+                    json.dump(data, f)
+        except Exception as err:
+            print("Could not save:", err)
+
+
 def background(level):
     if level not in _backgrounds:
         maker = {"EASY": make_meadow, "MEDIUM": make_ocean, "HARD": make_space}[level]
@@ -372,6 +606,11 @@ class Sounds:
                 "score": ([(660, 0.08), (440, 0.08), (262, 0.18)], 0.2),
                 "win": ([(523, 0.1), (659, 0.1), (784, 0.1), (1047, 0.3)], 0.2),
             }
+            self.recipes["coin"] = ([(988, 0.06), (1319, 0.14)], 0.18)
+            self.recipes["meow"] = ([(950, 0.05), (820, 0.06), (700, 0.08), (560, 0.12)], 0.2)
+            self.recipes["chest"] = ([(392, 0.08), (523, 0.08), (659, 0.08), (784, 0.08),
+                                      (1047, 0.25)], 0.2)
+            self.recipes["shake"] = ([(180, 0.04)], 0.15)
             for i in range(6):
                 self.recipes["paddle%d" % i] = ([(523 * (1.12 ** i), 0.06)], 0.2)
             self.todo = list(self.recipes)
@@ -445,11 +684,11 @@ class SilentSounds:
 # Game pieces
 # ---------------------------------------------------------------
 class Button:
-    def __init__(self, label, center_y, color, width=130, height=34):
+    def __init__(self, label, center_y, color, width=130, height=34, cx=LW // 2):
         self.label = label
         self.color = color
         self.rect = pygame.Rect(0, 0, width, height)
-        self.rect.center = (LW // 2, center_y)
+        self.rect.center = (cx, center_y)
 
     def hit(self, x, y):
         return self.rect.inflate(6, 6).collidepoint(x, y)
@@ -553,10 +792,23 @@ class Paddle:
 # The game
 # ---------------------------------------------------------------
 class App:
-    def __init__(self, screen=None, sounds=None):
+    def __init__(self, screen=None, sounds=None, storage=None):
         self.screen = screen
         self.canvas = pygame.Surface((LW, LH))
         self.sounds = sounds if sounds is not None else Sounds()
+        self.storage = storage if storage is not None else Storage()
+        saved = self.storage.load()
+        self.coins = int(saved.get("coins", 0))
+        self.owned = [p for p in saved.get("owned", ["classic"]) if p in PUCK_BY_ID]
+        if "classic" not in self.owned:
+            self.owned.insert(0, "classic")
+        self.puck = saved.get("puck", "classic")
+        if self.puck not in self.owned:
+            self.puck = "classic"
+        self.reward = 0
+        self.reveal = None              # (puck id, was it a duplicate?)
+        self.scare_until = self.scare_show_until = 0.0
+        self.slow_until = self.ghost_until = self.zig_until = 0.0
         self.running = True
         self.state = "menu"
         self.mode = 1
@@ -580,9 +832,16 @@ class App:
         self.vx, self.vy = 1.3, 1.1
 
         self.menu_buttons = [
-            Button("1 PLAYER", 178, BLUE),
-            Button("2 PLAYERS", 226, PINK),
+            Button("1 PLAYER", 172, BLUE),
+            Button("2 PLAYERS", 216, PINK),
         ]
+        self.chest_menu_button = Button("CHEST", 270, ORANGE, width=78, height=28, cx=48)
+        self.pucks_menu_button = Button("PUCKS", 270, EPIC, width=78, height=28, cx=132)
+        self.open_button = Button("OPEN!", 224, GREEN, width=110, height=30)
+        self.chest_back = Button("BACK", 292, GREY, width=80, height=24)
+        self.equip_button = Button("EQUIP", 262, GREEN, width=100, height=26)
+        self.reveal_ok = Button("OK", 294, ORANGE, width=80, height=24)
+        self.pucks_back = Button("BACK", 300, GREY, width=80, height=22)
         self.level_buttons = [
             Button("EASY", 128, GREEN),
             Button("MEDIUM", 174, ORANGE),
@@ -622,6 +881,9 @@ class App:
         self.top_speed = 0.0
         self.pointers.clear()
         self.particles.clear()
+        self.reward = 0
+        self.scare_until = self.scare_show_until = 0.0
+        self.slow_until = self.ghost_until = self.zig_until = 0.0
         self.reset_ball(random.choice((-1, 1)))
         self.animals = [[name, random.uniform(0, LW), y, speed, random.uniform(0, 6)]
                         for name, y, speed in LEVEL_ANIMALS[self.level]]
@@ -682,8 +944,10 @@ class App:
                 self.pause()
             elif self.state == "paused":
                 self.resume()
-            elif self.state == "level":
+            elif self.state in ("level", "chest", "pucks"):
                 self.go_menu()
+            elif self.state == "opening":
+                self.set_state("chest")
         elif key in (pygame.K_RETURN, pygame.K_SPACE):
             if self.state == "menu":
                 self.choose_level()
@@ -697,6 +961,10 @@ class App:
             self.choose_level()
         elif key == pygame.K_2 and self.state == "menu":
             self.start(2)
+        elif key == pygame.K_c and self.state == "menu":
+            self.set_state("chest")
+        elif key == pygame.K_c and self.state == "chest":
+            self.open_chest()
         elif self.state == "level" and key in (pygame.K_1, pygame.K_e):
             self.start(1, "EASY")
         elif self.state == "level" and key in (pygame.K_2, pygame.K_m):
@@ -713,6 +981,58 @@ class App:
         self.max_speed = cfg["max"]
         self.speed_up = cfg["speed_up"]
 
+    # ---------- coins, chests, pucks ----------
+    def save(self):
+        self.storage.save({"coins": self.coins, "owned": self.owned, "puck": self.puck})
+
+    def open_chest(self, rng=random):
+        if self.coins < CHEST_COST:
+            return False
+        self.coins -= CHEST_COST
+        pid = roll_puck(rng)
+        dup = pid in self.owned
+        if dup:
+            self.coins += DUPLICATE_REFUND
+        else:
+            self.owned.append(pid)
+        self.reveal = (pid, dup)
+        self.save()
+        self.particles.clear()
+        self.set_state("opening")
+        self.sounds.play("click")
+        return True
+
+    def equip(self, pid):
+        if pid in self.owned:
+            self.puck = pid
+            self.save()
+            self.sounds.play("click")
+
+    def power(self):
+        """The equipped puck's power, only in 1 player mode."""
+        return self.puck if self.mode == 1 else "classic"
+
+    def puck_row_rect(self, i):
+        return pygame.Rect(6, 32 + i * 27, LW - 12, 25)
+
+    def player_hit(self):
+        """You hit the puck: use its power on the computer."""
+        p = self.power()
+        now = self.clock_s
+        if p == "ice":
+            self.slow_until = now + 1.0
+        elif p == "zoom":
+            self.vx *= 1.15
+            self.vy *= 1.15
+        elif p == "ghost":
+            self.ghost_until = now + 0.6
+        elif p == "zigzag":
+            self.zig_until = now + 1.2
+        elif p == "cat":
+            self.scare_until = now + 0.25        # frozen for a quarter of a second
+            self.scare_show_until = now + 0.7
+            self.sounds.play("meow")
+
     def choose_level(self):
         self.set_state("level")
         self.sounds.play("click")
@@ -723,6 +1043,34 @@ class App:
                 self.choose_level()
             elif self.menu_buttons[1].hit(x, y):
                 self.start(2)
+            elif self.chest_menu_button.hit(x, y):
+                self.set_state("chest")
+                self.sounds.play("click")
+            elif self.pucks_menu_button.hit(x, y):
+                self.set_state("pucks")
+                self.sounds.play("click")
+        elif self.state == "chest":
+            if self.open_button.hit(x, y):
+                if not self.open_chest():
+                    self.sounds.play("wall")
+            elif self.chest_back.hit(x, y):
+                self.go_menu()
+        elif self.state == "opening":
+            if self.t < 1.0:
+                self.t = 1.0                     # tap to skip the shaking
+            elif self.t > 1.3:
+                pid = self.reveal[0]
+                if self.puck != pid and self.equip_button.hit(x, y):
+                    self.equip(pid)
+                elif self.reveal_ok.hit(x, y):
+                    self.set_state("chest")
+                    self.sounds.play("click")
+        elif self.state == "pucks":
+            for i, p in enumerate(PUCKS):
+                if self.puck_row_rect(i).collidepoint(x, y) and p["id"] in self.owned:
+                    self.equip(p["id"])
+            if self.pucks_back.hit(x, y):
+                self.go_menu()
         elif self.state == "level":
             for b in self.level_buttons:
                 if b.hit(x, y):
@@ -809,8 +1157,24 @@ class App:
             elif a[1] < -30:
                 a[1] = LW + 12
 
-        if self.state in ("menu", "level"):
+        if self.state in ("menu", "level", "chest", "pucks"):
             self.update_demo(dt)
+            return
+        if self.state == "opening":
+            if self.t < 1.0 and int(self.t * 8) != int((self.t - secs) * 8):
+                self.sounds.play("shake")
+            if self.t >= 1.0 and not getattr(self, "burst_done", False):
+                self.burst_done = True
+                self.sounds.play("chest")
+                pid = self.reveal[0]
+                color = RARITY_COLORS[PUCK_BY_ID[pid]["rarity"]]
+                self.sparks(LW / 2, 110, color, 40)
+                self.sparks(LW / 2, 110, YELLOW, 20)
+            elif self.t < 1.0:
+                self.burst_done = False
+            if self.t > 1.0 and PUCK_BY_ID[self.reveal[0]]["rarity"] in ("EPIC", "LEGENDARY") \
+                    and random.random() < 0.3 * dt:
+                self.confetti()
             return
         if self.state == "over":
             if random.random() < 0.3 * dt:
@@ -860,6 +1224,14 @@ class App:
 
     def ai(self, paddle, dt, coming):
         """The computer's paddle: guards its goal, then rushes out to hit the ball."""
+        speed = self.ai_speed
+        if paddle is self.top and self.mode == 1:
+            if self.clock_s < self.scare_until:
+                return                               # scared stiff by the cat!
+            if self.clock_s < self.ghost_until:
+                return                               # can't see the ghost puck
+            if self.clock_s < self.slow_until:
+                speed *= 0.5                         # chilled by the ice puck
         goal = -1 if paddle.top_side else 1        # which way its own goal is
         bxc, byc = self.bx + BALL / 2, self.by + BALL / 2
         aim = paddle.err * 0.55
@@ -881,7 +1253,7 @@ class App:
             tx, ty = x + aim, paddle.home_y
         else:
             tx, ty = LW / 2 + (bxc - LW / 2) * 0.3, paddle.home_y
-        paddle.head_to(tx, ty, self.ai_speed * dt)
+        paddle.head_to(tx, ty, speed * dt)
 
     def landing_x(self, paddle):
         """Where the ball will be when it reaches this paddle (counting wall bounces)."""
@@ -902,6 +1274,22 @@ class App:
         self.trail.append((self.bx, self.by))
         if len(self.trail) > 4:
             self.trail.pop(0)
+        # each puck leaves its own sparkly trail
+        if random.random() < 0.6 * dt:
+            col = random.choice(PUCK_BY_ID[self.puck]["trail"])
+            self.particles.append([self.bx + BALL / 2 + random.uniform(-2, 2),
+                                   self.by + BALL / 2 + random.uniform(-2, 2),
+                                   random.uniform(-0.3, 0.3), random.uniform(-0.3, 0.3),
+                                   random.uniform(8, 16), col])
+        p = self.power()
+        if p == "zigzag" and self.clock_s < self.zig_until:
+            self.vx += math.cos(self.clock_s * 14) * 0.45 * dt
+        if p == "magnet" and self.by + BALL / 2 < LH / 2:
+            dx = (self.bx + BALL / 2) - self.top.cx
+            dy = (self.by + BALL / 2) - self.top.cy
+            if abs(dx) < 34 and abs(dy) < 60:
+                self.vx += (0.12 if dx >= 0 else -0.12) * dt
+        self.vx = clamp(self.vx, -self.max_speed, self.max_speed)
         # Move in small steps so a fast ball never skips through a paddle
         steps = max(1, int(math.ceil(max(abs(self.vx), abs(self.vy)) * dt)))
         for _ in range(steps):
@@ -967,6 +1355,8 @@ class App:
             self.vy = math.copysign(min_vy, self.vy) if self.vy else away * min_vy
             self.vx = math.copysign(math.sqrt(self.speed ** 2 - min_vy ** 2), self.vx or 1)
         self.hits += 1
+        if paddle is self.bottom:
+            self.player_hit()
         # the other paddle's computer brain aims a little differently each time
         other = self.top if paddle is self.bottom else self.bottom
         other.err = random.uniform(-self.ai_aim, self.ai_aim)
@@ -987,6 +1377,12 @@ class App:
             self.pointers.clear()
             self.set_state("over")
             self.sounds.play("win")
+            self.reward = 0
+            if self.mode == 1 and self.winner == "bottom":
+                self.reward = COIN_REWARD[self.level]
+                self.coins += self.reward
+                self.save()
+                self.sounds.play("coin")
             for _ in range(20):
                 self.confetti()
         else:
@@ -1032,7 +1428,7 @@ class App:
     def draw(self):
         c = self.canvas
         half = LH // 2
-        if self.state in ("menu", "level"):
+        if self.state in ("menu", "level", "chest", "opening", "pucks"):
             c.fill(BG_BOTTOM)
         elif self.mode == 1:
             c.blit(background(self.level), (0, 0))
@@ -1050,6 +1446,12 @@ class App:
             self.draw_menu(c)
         elif self.state == "level":
             self.draw_level(c)
+        elif self.state == "chest":
+            self.draw_chest_screen(c)
+        elif self.state == "opening":
+            self.draw_opening(c)
+        elif self.state == "pucks":
+            self.draw_pucks(c)
         else:
             self.draw_field(c)
             if self.state == "serve":
@@ -1079,13 +1481,21 @@ class App:
         self.top.draw(c)
         self.bottom.draw(c)
         if self.state in ("play", "paused", "serve"):
+            trail_col = PUCK_BY_ID[self.puck]["trail"][0]
             for i, (tx, ty) in enumerate(self.trail):
-                shade = 70 + i * 35
-                c.fill((shade, shade - 20, 30), (int(tx) + 1, int(ty) + 1, BALL - 2, BALL - 2))
-            r = pygame.Rect(int(self.bx), int(self.by), BALL, BALL)
-            c.fill(DARK, r.move(1, 1))
-            c.fill(YELLOW, r)
-            c.fill(WHITE, (r.x + 1, r.y + 1, 1, 1))
+                f = 0.3 + i * 0.15
+                col = tuple(int(v * f) for v in trail_col)
+                c.fill(col, (int(tx) + 1, int(ty) + 1, BALL - 2, BALL - 2))
+            ghosting = (self.power() == "ghost" and self.clock_s < self.ghost_until)
+            draw_puck(c, self.bx + BALL / 2, self.by + BALL / 2, self.puck,
+                      alpha=70 if ghosting else 255)
+        if self.clock_s < self.scare_show_until and self.state == "play":
+            # the jump-scare cat!
+            grow = min(1.0, (self.scare_show_until - self.clock_s) / 0.7 * 4)
+            size = 2 + int(grow * 2)
+            cat = pixel_art(CAT_SCARE, size)
+            c.blit(cat, cat.get_rect(center=(int(self.top.cx), 70)))
+            draw_text(c, "MEOW!", 3, WHITE, LW // 2, 112)
 
     def draw_serve(self, c):
         left = SERVE_TIME - self.t
@@ -1113,6 +1523,12 @@ class App:
                 draw_text(c, "NICE TRY!", 3, ORANGE, LW // 2, LH - 76)
                 draw_text(c, "COMPUTER WINS", 1, WHITE, LW // 2, LH - 58)
             draw_text(c, self.level + " LEVEL", 1, GREY, LW // 2, LH - 44)
+            if self.reward:
+                draw_coin(c, 46, 60, 2)
+                draw_text(c, "+%d COINS!" % self.reward, 2, YELLOW, LW // 2 + 10, 60)
+                draw_text(c, "YOU HAVE %d" % self.coins, 1, WHITE, LW // 2, 80)
+                if self.coins >= CHEST_COST and int(self.t * 3) % 2 == 0:
+                    draw_text(c, "OPEN A CHEST IN THE MENU!", 1, ORANGE, LW // 2, 94)
         else:
             top_won = self.winner == "top"
             draw_text(c, "YOU WIN!" if top_won else "GOOD GAME!", 3,
@@ -1132,22 +1548,113 @@ class App:
             b.draw(c)
 
     def draw_menu(self, c):
-        # demo ball
-        c.fill(YELLOW, (int(self.bx), int(self.by), BALL, BALL))
+        # demo puck
+        draw_puck(c, self.bx + BALL / 2, self.by + BALL / 2, self.puck)
         # decorative paddles
-        draw_mallet(c, LW // 2 - 40, 30, PINK)
-        draw_mallet(c, LW // 2 + 34, LH - 30, BLUE)
+        draw_mallet(c, LW // 2 - 50, 34, PINK)
+        draw_mallet(c, LW // 2 + 50, LH - 16, BLUE)
+        self.draw_coins_bar(c, 12)
         bob = int(math.sin(self.t * 3) * 3)
         draw_text(c, "PADDLE", 5, YELLOW, LW // 2, 72 + bob)
         draw_text(c, "PALS", 5, PINK, LW // 2, 106 + bob)
         draw_text(c, "FIRST TO 5 WINS!", 1, WHITE, LW // 2, 138)
         for b in self.menu_buttons:
             b.draw(c)
-        draw_text(c, "ONE PHONE - TWO PLAYERS", 1, GREY, LW // 2, 256)
-        draw_text(c, "ONE AT EACH END", 1, GREY, LW // 2, 266)
+        draw_text(c, "2 PLAYERS: ONE AT EACH END", 1, GREY, LW // 2, 242)
+        self.chest_menu_button.draw(c)
+        self.pucks_menu_button.draw(c)
+        if self.coins >= CHEST_COST and int(self.t * 3) % 2 == 0:
+            r = self.chest_menu_button.rect
+            pygame.draw.circle(c, YELLOW, (r.right - 2, r.top + 1), 6)
+            draw_text(c, "!", 1, DARK, r.right - 2, r.top + 1)
+
+    def draw_coins_bar(self, c, y):
+        label = "%d" % self.coins
+        width = len(label) * 8 + 14
+        x0 = LW // 2 - width // 2
+        draw_coin(c, x0 + 4, y, 1)
+        draw_text(c, label, 2, YELLOW, x0 + 14 + (len(label) * 8) // 2, y)
+
+    def draw_chest_screen(self, c):
+        draw_text(c, "MYSTERY", 3, ORANGE, LW // 2, 26)
+        draw_text(c, "CHEST", 3, ORANGE, LW // 2, 46)
+        self.draw_coins_bar(c, 70)
+        wobble = int(math.sin(self.t * 4) * 2) if self.coins >= CHEST_COST else 0
+        draw_chest(c, LW // 2, 130 + wobble, 3)
+        draw_text(c, "COSTS %d COINS" % CHEST_COST, 1, WHITE, LW // 2, 184)
+        draw_text(c, "WIN A RANDOM PUCK!", 1, GREY, LW // 2, 196)
+        self.open_button.color = GREEN if self.coins >= CHEST_COST else GREY
+        self.open_button.draw(c)
+        if self.coins < CHEST_COST:
+            draw_text(c, "NEED %d MORE" % (CHEST_COST - self.coins), 1, ORANGE, LW // 2, 250)
+            draw_text(c, "WIN GAMES TO GET COINS!", 1, GREY, LW // 2, 262)
+        self.chest_back.draw(c)
+
+    def draw_opening(self, c):
+        pid, dup = self.reveal
+        info = PUCK_BY_ID[pid]
+        color = RARITY_COLORS[info["rarity"]]
+        if self.t < 1.0:
+            shake = int(math.sin(self.t * 60) * (1 + self.t * 4))
+            draw_chest(c, LW // 2, 140, 3, shake=shake)
+            draw_text(c, "OPENING...", 2, WHITE, LW // 2, 220)
+            draw_text(c, "TAP TO SKIP", 1, GREY, LW // 2, 240)
+            return
+        draw_chest(c, LW // 2, 150, 3, opened=True)
+        # rays of light behind the puck
+        for i in range(8):
+            a = self.t * 1.5 + i * math.pi / 4
+            end = (LW / 2 + math.cos(a) * 46, 88 + math.sin(a) * 46)
+            pygame.draw.line(c, tuple(v // 2 for v in color), (LW / 2, 88), end, 2)
+        bob = int(math.sin(self.t * 3) * 3)
+        draw_puck(c, LW // 2, 88 + bob, pid, scale=5)
+        draw_text(c, info["name"] + " PUCK", 3, color, LW // 2, 196)
+        draw_text(c, info["odds"] or info["rarity"], 1, color, LW // 2, 212)
+        draw_text(c, info["desc"][0], 1, WHITE, LW // 2, 224)
+        draw_text(c, info["desc"][1], 1, WHITE, LW // 2, 234)
+        if dup:
+            draw_text(c, "YOU HAD IT: +%d COINS" % DUPLICATE_REFUND, 1, YELLOW, LW // 2, 246)
+        else:
+            draw_text(c, "NEW!", 2, GREEN, LW // 2, 247)
+        if self.t > 1.3:
+            if self.puck != pid:
+                self.equip_button.draw(c)
+            else:
+                draw_text(c, "EQUIPPED!", 2, GREEN, LW // 2, 265)
+            self.reveal_ok.draw(c)
+
+    def draw_pucks(self, c):
+        draw_text(c, "MY PUCKS", 3, EPIC, LW // 2, 16)
+        for i, p in enumerate(PUCKS):
+            r = self.puck_row_rect(i)
+            owned = p["id"] in self.owned
+            color = RARITY_COLORS[p["rarity"]]
+            pygame.draw.rect(c, (24, 20, 58), r)
+            pygame.draw.rect(c, YELLOW if p["id"] == self.puck else (60, 60, 110), r, 1)
+            if owned:
+                draw_puck(c, r.x + 14, r.centery, p["id"], scale=2)
+                c.blit(text_surface(p["name"], 2, WHITE), (r.x + 30, r.y + 4))
+                c.blit(text_surface(p["rarity"], 1, color), (r.x + 30, r.y + 17))
+                label, col = ("USING", YELLOW) if p["id"] == self.puck else ("TAP", GREY)
+                t = text_surface(label, 1, col)
+                c.blit(t, (r.right - t.get_width() - 5, r.centery - 2))
+            else:
+                pygame.draw.circle(c, (50, 50, 80), (r.x + 14, r.centery), 8)
+                draw_text(c, "?", 2, GREY, r.x + 14, r.centery)
+                c.blit(text_surface("? ? ?", 2, (90, 90, 130)), (r.x + 30, r.y + 4))
+                c.blit(text_surface(p["odds"], 1, color), (r.x + 30, r.y + 17))
+        info = PUCK_BY_ID[self.puck]
+        panel = pygame.Rect(6, 224, LW - 12, 62)
+        pygame.draw.rect(c, (24, 20, 58), panel)
+        pygame.draw.rect(c, YELLOW, panel, 1)
+        draw_text(c, "USING: " + info["name"], 2, YELLOW, LW // 2, 236)
+        draw_text(c, info["desc"][0], 1, WHITE, LW // 2, 254)
+        draw_text(c, info["desc"][1], 1, WHITE, LW // 2, 264)
+        draw_text(c, "POWERS WORK IN 1 PLAYER", 1, GREY, LW // 2, 277)
+        self.pucks_back.draw(c)
 
     def draw_level(self, c):
-        c.fill(YELLOW, (int(self.bx), int(self.by), BALL, BALL))
+        draw_puck(c, self.bx + BALL / 2, self.by + BALL / 2, self.puck)
         draw_text(c, "HOW HARD?", 4, YELLOW, LW // 2, 50)
         draw_text(c, "PICK HOW GOOD THE", 1, WHITE, LW // 2, 80)
         draw_text(c, "COMPUTER IS", 1, WHITE, LW // 2, 90)
