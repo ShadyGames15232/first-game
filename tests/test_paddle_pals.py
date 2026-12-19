@@ -26,6 +26,12 @@ def tap(app, x, y, fid=0):
     app.step(1, [finger(pygame.FINGERUP, x, y, fid)])
 
 
+def settle(app, frames=40):
+    """Give the paddle time to glide to the finger or mouse."""
+    for _ in range(frames):
+        app.step(1)
+
+
 def new_app():
     pygame.init()
     screen = pygame.display.set_mode((game.W, game.H))
@@ -50,11 +56,14 @@ def test_menu_one_player_and_drag():
     assert app.state == "serve" and app.mode == 1 and app.level == "MEDIUM"
     # one player: drag anywhere, even the top half, moves your paddle
     app.step(1, [finger(pygame.FINGERDOWN, 30, 60)])
+    settle(app)
     assert abs(app.bottom.center - 30) < 0.01, app.bottom.center
     app.step(1, [finger(pygame.FINGERMOTION, 140, 200)])
+    settle(app)
     assert abs(app.bottom.center - 140) < 0.01
     # paddle stays on screen
     app.step(1, [finger(pygame.FINGERMOTION, 500, 200)])
+    settle(app)
     assert app.bottom.x == game.LW - game.PADDLE_W
     app.render()
 
@@ -65,10 +74,12 @@ def test_two_players_each_have_a_half():
     assert app.mode == 2
     app.step(1, [finger(pygame.FINGERDOWN, 40, 280, fid=1),
                  finger(pygame.FINGERDOWN, 130, 40, fid=2)])
+    settle(app)
     assert abs(app.bottom.center - 40) < 0.01
     assert abs(app.top.center - 130) < 0.01
     app.step(1, [finger(pygame.FINGERMOTION, 60, 280, fid=1),
                  finger(pygame.FINGERMOTION, 100, 40, fid=2)])
+    settle(app)
     assert abs(app.bottom.center - 60) < 0.01
     assert abs(app.top.center - 100) < 0.01
     app.render()
@@ -148,22 +159,43 @@ def test_level_buttons():
     assert app.state == "serve" and app.mode == 2
 
 
-def test_easy_is_easier_than_hard():
-    # A perfect player at the bottom vs the computer: count the computer's misses
-    random_state = __import__("random")
-    misses = {}
-    for name in ("EASY", "HARD"):
-        random_state.seed(7)
-        app = new_app()
-        app.start(1, name)
-        frames = 0
-        while app.state != "over" and frames < 60 * 60 * 20:
-            app.bottom.move_to(app.bx + game.BALL / 2)
-            app.step(1)
-            frames += 1
-        misses[name] = (app.bottom.score, app.top.score, frames)
-        print(name, "player vs computer:", misses[name])
-    assert misses["EASY"][2] < misses["HARD"][2], misses
+def test_levels_get_harder():
+    """A pretend player who chases the ball, a little late like a real person,
+    plays 3 games on each level. Harder levels should win more points."""
+    import random as rnd
+    results = {}
+    for name in ("EASY", "MEDIUM", "HARD"):
+        rnd.seed(11)
+        player_pts = computer_pts = 0
+        for _ in range(3):
+            app = new_app()
+            app.start(1, name)
+            app.clock_s = 5.0
+            frames = 0
+            seen = []
+            guess_err = 0.0
+            last_vy = 0.0
+            while app.state != "over" and frames < 60 * 60 * 10:
+                # A real person guesses where the ball will land, is a bit
+                # off each time, and reacts about a fifth of a second late.
+                if app.vy > 0 and last_vy <= 0:
+                    guess_err = rnd.gauss(0, 9)
+                last_vy = app.vy
+                if app.vy > 0:
+                    seen.append(app.landing_x(app.bottom) + guess_err)
+                else:
+                    seen.append(game.LW / 2)
+                if len(seen) > 12:
+                    app.steer("bottom", seen.pop(0))
+                app.step(1)
+                frames += 1
+            player_pts += app.bottom.score
+            computer_pts += app.top.score
+        results[name] = (player_pts, computer_pts)
+        print("%s: player %d points, computer %d points" % (name, player_pts, computer_pts))
+    share = {k: c / max(1, p + c) for k, (p, c) in results.items()}
+    assert share["EASY"] < share["HARD"], results
+    assert results["HARD"][1] > 0, results
 
 
 def mouse_move(x, y):
@@ -176,13 +208,16 @@ def test_mouse_moves_paddle_without_clicking():
     app.start(1, "EASY")
     app.clock_s = 5.0
     app.step(1, [mouse_move(50, 150)])
+    settle(app)
     assert abs(app.bottom.center - 50) < 0.01, app.bottom.center
     app.step(1, [mouse_move(120, 290)])
+    settle(app)
     assert abs(app.bottom.center - 120) < 0.01
     # a touch-made mouse event is ignored
     fake = pygame.event.Event(pygame.MOUSEMOTION, pos=(30 * game.SCALE, 290 * game.SCALE),
                               rel=(0, 0), buttons=(0, 0, 0), touch=True)
     app.step(1, [fake])
+    settle(app)
     assert abs(app.bottom.center - 120) < 0.01
     # menu: moving the mouse does nothing to paddles
     app.go_menu()
@@ -190,9 +225,39 @@ def test_mouse_moves_paddle_without_clicking():
     # two players: mouse moves the paddle on its half
     app.start(2)
     app.step(1, [mouse_move(40, 40)])
+    settle(app)
     assert abs(app.top.center - 40) < 0.01
     app.step(1, [mouse_move(140, 280)])
+    settle(app)
     assert abs(app.bottom.center - 140) < 0.01
+
+
+def test_level_backgrounds_and_screenshots():
+    shots = os.environ.get("SCREENSHOT_DIR")
+    app = new_app()
+    tap(app, *app.menu_buttons[0].rect.center)
+    app.render()
+    if shots:
+        os.makedirs(shots, exist_ok=True)
+        pygame.image.save(app.screen, os.path.join(shots, "level-select.png"))
+    for i, name in enumerate(("EASY", "MEDIUM", "HARD")):
+        app = new_app()
+        tap(app, *app.menu_buttons[0].rect.center)
+        tap(app, *app.level_buttons[i].rect.center)
+        for _ in range(130):
+            app.step(1)
+        app.render()
+        bg = game.background(name)
+        assert bg.get_size() == (game.LW, game.LH)
+        assert len(app.animals) >= 4
+        x0 = app.animals[0][1]
+        for _ in range(30):
+            app.step(1)
+        assert app.animals[0][1] != x0, "animals should move"
+        for animal in app.animals:
+            game.sprite(animal[0], animal[3] < 0)
+        if shots:
+            pygame.image.save(app.screen, os.path.join(shots, "%s.png" % name.lower()))
 
 
 def test_keyboard_shortcuts():

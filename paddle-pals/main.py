@@ -28,16 +28,22 @@ BALL = 5
 TOP_Y = 18
 BOTTOM_Y = LH - 18 - PADDLE_H
 START_SPEED = 2.2          # pixels per frame
-SPEED_UP = 1.07            # 7% faster on every hit
-MAX_SPEED = 6.0
 MAX_ANGLE = math.radians(60)
-# Computer levels: (how fast its paddle moves, how far off it may aim).
-# Slower and worse aim = easier to beat.
+PLAYER_SPEED = 5.0         # how fast your paddle glides to your finger or mouse
+# Computer levels:
+#   ai_speed - how fast the computer's paddle moves
+#   aim      - how far off it may aim (bigger = more misses)
+#   predict  - does it work out where the ball will land?
+#   tricky   - how often it aims shots away from you (0 = never, 1 = always)
+#   max      - top speed of the ball
+#   speed_up - how much faster the ball gets on every hit
 LEVELS = {
-    "EASY": (1.15, 28),
-    "MEDIUM": (1.6, 22),
-    "HARD": (2.4, 10),
+    "EASY":   dict(ai_speed=2.2, aim=22, predict=False, tricky=0.15, max=5.0, speed_up=1.06),
+    "MEDIUM": dict(ai_speed=3.0, aim=16, predict=True, tricky=0.5, max=6.6, speed_up=1.08),
+    "HARD":   dict(ai_speed=4.4, aim=8, predict=True, tricky=0.9, max=8.0, speed_up=1.10),
 }
+TWO_PLAYER = dict(ai_speed=3.0, aim=12, predict=True, tricky=0.5, max=6.5, speed_up=1.08)
+MAX_SPEED = max(v["max"] for v in LEVELS.values())
 KEY_SPEED = 3.5
 SERVE_TIME = 1.6           # seconds before the ball starts moving
 
@@ -134,6 +140,208 @@ def draw_text(surf, text, size, color, cx, cy, flip=False):
     off = -max(1, size // 2) if flip else max(1, size // 2)
     surf.blit(shadow, rect.move(off, off))
     surf.blit(main, rect)
+
+
+# ---------------------------------------------------------------
+# Backgrounds ("maps") for each 1-player level, drawn in code
+# ---------------------------------------------------------------
+MAP_NAMES = {"EASY": "GRASSY MEADOW", "MEDIUM": "DEEP OCEAN", "HARD": "OUTER SPACE"}
+_backgrounds = {}
+
+
+def make_meadow():
+    rng = random.Random(1)
+    s = pygame.Surface((LW, LH))
+    for ty in range(0, LH, 10):
+        for tx in range(0, LW, 10):
+            shade = (40, 104, 56) if (tx // 10 + ty // 10) % 2 else (36, 96, 52)
+            s.fill(shade, (tx, ty, 10, 10))
+    for _ in range(70):                       # grass tufts
+        x, y = rng.randrange(2, LW - 4), rng.randrange(0, LH - 3)
+        dark = (26, 74, 38)
+        s.fill(dark, (x, y, 1, 2))
+        s.fill(dark, (x + 2, y, 1, 2))
+        s.fill(dark, (x + 1, y + 1, 1, 2))
+    for _ in range(26):                       # little flowers
+        x, y = rng.randrange(3, LW - 4), rng.randrange(3, LH - 4)
+        petal = rng.choice(((255, 150, 200), (240, 240, 255), (190, 150, 255)))
+        s.fill(petal, (x - 1, y, 3, 1))
+        s.fill(petal, (x, y - 1, 1, 3))
+        s.fill((255, 200, 80), (x, y, 1, 1))
+    return s
+
+
+def make_ocean():
+    rng = random.Random(2)
+    s = pygame.Surface((LW, LH))
+    for y in range(LH):                       # deeper blue towards the middle
+        d = abs(y - LH / 2) / (LH / 2)
+        s.fill((18 + int(10 * d), 50 + int(20 * d), 112 + int(20 * d)), (0, y, LW, 1))
+    for row, y in enumerate(range(8, LH, 18)):  # pixel waves
+        shift = row * 7
+        for x in range(0, LW):
+            wy = y + int(round(math.sin((x + shift) / 6.0) * 1.5))
+            if (x + shift) % 24 < 14:
+                s.fill((70, 125, 190), (x, wy, 1, 1))
+    for _ in range(18):                       # bubbles
+        x, y = rng.randrange(4, LW - 4), rng.randrange(4, LH - 4)
+        pygame.draw.circle(s, (110, 170, 220), (x, y), rng.choice((1, 2)), 1)
+    for fx, fy, col in ((30, 100, (255, 140, 60)), (140, 222, (120, 220, 200))):  # fish
+        s.fill(col, (fx, fy, 6, 3))
+        s.fill(col, (fx + 6, fy - 1, 2, 1))
+        s.fill(col, (fx + 6, fy + 3, 2, 1))
+        s.fill(col, (fx + 7, fy, 1, 3))
+        s.fill(DARK, (fx + 1, fy + 1, 1, 1))
+    return s
+
+
+def make_space():
+    rng = random.Random(3)
+    s = pygame.Surface((LW, LH))
+    s.fill((8, 6, 22))
+    for _ in range(110):                      # stars
+        g = rng.randrange(70, 200)
+        s.fill((g, g, min(255, g + 30)), (rng.randrange(LW), rng.randrange(LH), 1, 1))
+    for _ in range(10):                       # bright twinkly stars
+        x, y = rng.randrange(3, LW - 3), rng.randrange(3, LH - 3)
+        s.fill((150, 150, 210), (x - 1, y, 3, 1))
+        s.fill((150, 150, 210), (x, y - 1, 1, 3))
+        s.fill(WHITE, (x, y, 1, 1))
+    # a ringed planet and a little moon
+    pygame.draw.circle(s, (150, 70, 70), (34, 86), 15)
+    pygame.draw.circle(s, (190, 100, 90), (30, 82), 8)
+    pygame.draw.ellipse(s, (210, 180, 120), (12, 82, 46, 8), 1)
+    pygame.draw.circle(s, (120, 120, 140), (148, 246), 8)
+    s.fill((90, 90, 110), (145, 243, 3, 3))
+    s.fill((90, 90, 110), (150, 249, 2, 2))
+    return s
+
+
+# Pixel animals. Each letter is a colour, "." is see-through.
+# They are drawn facing right and flipped when they walk left.
+ANIMAL_COLORS = {
+    "w": (245, 245, 245), "p": (255, 150, 190), "k": (20, 16, 30),
+    "r": (230, 50, 50), "o": (255, 150, 60), "y": (255, 220, 90),
+    "g": (90, 190, 90), "G": (40, 120, 60), "h": (150, 210, 120),
+    "u": (170, 110, 230), "b": (150, 210, 255), "B": (70, 120, 200),
+    "c": (200, 200, 220), "n": (140, 90, 50),
+}
+SPRITES = {
+    "bunny": [
+        ".w.w....",
+        ".w.w....",
+        ".www....",
+        "wkwww...",
+        "pwwwwww.",
+        ".wwwwwww",
+        "..wwwww.",
+        "..w..w..",
+    ],
+    "ladybug": [
+        "..kk...",
+        ".rkrr..",
+        "krrkrrk",
+        ".rrrkr.",
+        "..rrr..",
+    ],
+    "butterfly": [
+        "uu...uu",
+        "uuu.uuu",
+        "uppkppu",
+        ".uukuu.",
+        "uu.k.uu",
+        "u.....u",
+    ],
+    "snail": [
+        "....nnn..",
+        "...nyynn.",
+        "k..nynyn.",
+        "yy.nyyn..",
+        "yyyyyyyy.",
+    ],
+    "fish": [
+        "..ooo...o",
+        ".ooooo.oo",
+        "okoooooo.",
+        ".ooooo.oo",
+        "..ooo...o",
+    ],
+    "turtle": [
+        "..GGG....",
+        ".GgGgG.hh",
+        "GgGgGgGhk",
+        ".GGGGG.h.",
+        ".h...h...",
+    ],
+    "octopus": [
+        ".uuu.",
+        "uuuuu",
+        "ukuku",
+        "uuuuu",
+        "u.u.u",
+        "u.u.u",
+    ],
+    "space cat": [
+        ".bbbbbbb.",
+        "b.o...o.b",
+        "b.ooooo.b",
+        "b.kokok.b",
+        "b.ooooo.b",
+        ".bbbbbbb.",
+        "..ccccc..",
+        "..c...c..",
+    ],
+    "space whale": [
+        "......bb...",
+        "..BBBBBBB.B",
+        ".BkBBBBBBBB",
+        "BBBBBBBBB.B",
+        ".wwwwwww...",
+    ],
+    "space dog": [
+        ".bbbbbbb.",
+        "b.nn.nn.b",
+        "b.nwwwn.b",
+        "b.nkwkn.b",
+        "b..wkw..b",
+        ".bbbbbbb.",
+        "..ccccc..",
+        "..c...c..",
+    ],
+}
+# For each level: (animal, height on screen, speed). Speed < 0 walks left.
+LEVEL_ANIMALS = {
+    "EASY": [("bunny", 52, 0.22), ("butterfly", 118, -0.35), ("ladybug", 200, 0.15),
+             ("snail", 236, -0.08), ("bunny", 274, -0.18)],
+    "MEDIUM": [("fish", 50, 0.3), ("turtle", 110, -0.15), ("octopus", 205, 0.12),
+               ("fish", 240, -0.4), ("turtle", 280, 0.18)],
+    "HARD": [("space cat", 55, 0.18), ("space whale", 120, -0.12), ("space dog", 210, -0.2),
+             ("space cat", 262, 0.1)],
+}
+_sprites = {}
+
+
+def sprite(name, facing_left):
+    key = (name, facing_left)
+    if key not in _sprites:
+        rows = SPRITES[name]
+        surf = pygame.Surface((len(rows[0]) * 2, len(rows) * 2), pygame.SRCALPHA)
+        for y, row in enumerate(rows):
+            for x, ch in enumerate(row):
+                if ch != ".":
+                    surf.fill(ANIMAL_COLORS[ch], (x * 2, y * 2, 2, 2))
+        if facing_left:
+            surf = pygame.transform.flip(surf, True, False)
+        surf.set_alpha(175)      # a bit faded so the ball stands out
+        _sprites[key] = surf
+    return _sprites[key]
+
+
+def background(level):
+    if level not in _backgrounds:
+        maker = {"EASY": make_meadow, "MEDIUM": make_ocean, "HARD": make_space}[level]
+        _backgrounds[level] = maker()
+    return _backgrounds[level]
 
 
 def clamp(v, lo, hi):
@@ -238,6 +446,7 @@ class Paddle:
         self.x = (LW - PADDLE_W) / 2
         self.score = 0
         self.err = 0.0
+        self.target = None     # where a finger or mouse wants the paddle
 
     @property
     def center(self):
@@ -245,6 +454,13 @@ class Paddle:
 
     def move_to(self, cx):
         self.x = clamp(cx - PADDLE_W / 2, 0, LW - PADDLE_W)
+        self.target = None
+
+    def glide(self, dt):
+        if self.target is None:
+            return
+        step = PLAYER_SPEED * dt
+        self.nudge(clamp(self.target - self.center, -step, step))
 
     def nudge(self, dx):
         self.x = clamp(self.x + dx, 0, LW - PADDLE_W)
@@ -271,7 +487,7 @@ class App:
         self.state = "menu"
         self.mode = 1
         self.level = "MEDIUM"
-        self.ai_speed, self.ai_aim = LEVELS[self.level]
+        self.apply_level()
         self.bottom_ai = False      # used by the automatic tests
         self.t = 0.0                # seconds spent in the current state
         self.clock_s = 0.0          # seconds since the game started
@@ -322,7 +538,7 @@ class App:
         self.mode = mode
         if level is not None:
             self.level = level
-        self.ai_speed, self.ai_aim = LEVELS[self.level]
+        self.apply_level()
         self.bottom.score = self.top.score = 0
         self.bottom.move_to(LW / 2)
         self.top.move_to(LW / 2)
@@ -333,6 +549,8 @@ class App:
         self.pointers.clear()
         self.particles.clear()
         self.reset_ball(random.choice((-1, 1)))
+        self.animals = [[name, random.uniform(0, LW), y, speed, random.uniform(0, 6)]
+                        for name, y, speed in LEVEL_ANIMALS[self.level]]
         self.set_state("serve")
         self.sounds.play("click")
 
@@ -410,6 +628,15 @@ class App:
         elif self.state == "level" and key in (pygame.K_3, pygame.K_h):
             self.start(1, "HARD")
 
+    def apply_level(self):
+        cfg = LEVELS[self.level] if self.mode == 1 else TWO_PLAYER
+        self.ai_speed = cfg["ai_speed"]
+        self.ai_aim = cfg["aim"]
+        self.ai_predict = cfg["predict"]
+        self.ai_tricky = cfg["tricky"]
+        self.max_speed = cfg["max"]
+        self.speed_up = cfg["speed_up"]
+
     def choose_level(self):
         self.set_state("level")
         self.sounds.play("click")
@@ -458,7 +685,7 @@ class App:
 
     def steer(self, side, x):
         paddle = self.bottom if side == "bottom" else self.top
-        paddle.move_to(x)
+        paddle.target = x
 
     def pause(self):
         self.paused_from = self.state
@@ -491,6 +718,13 @@ class App:
             return
         self.t += secs
         self.update_particles(dt)
+        for a in getattr(self, "animals", ()):
+            a[1] += a[3] * dt
+            a[4] += dt / 20
+            if a[1] > LW + 12:
+                a[1] = -30
+            elif a[1] < -30:
+                a[1] = LW + 12
 
         if self.state in ("menu", "level"):
             self.update_demo(dt)
@@ -501,6 +735,10 @@ class App:
             return
 
         self.keyboard(dt)
+        if not self.bottom_ai:
+            self.bottom.glide(dt)
+        if self.mode == 2:
+            self.top.glide(dt)
         if self.mode == 1:
             self.ai(self.top, dt, coming=self.vy < 0)
         if self.bottom_ai:
@@ -526,18 +764,40 @@ class App:
         left_right = keys[pygame.K_RIGHT] - keys[pygame.K_LEFT]
         a_d = keys[pygame.K_d] - keys[pygame.K_a]
         if self.mode == 1:
-            self.bottom.nudge((left_right + a_d) * KEY_SPEED * dt)
-        else:
+            left_right += a_d
+            a_d = 0
+        if left_right:
+            self.bottom.target = None
             self.bottom.nudge(left_right * KEY_SPEED * dt)
+        if a_d:
+            self.top.target = None
             self.top.nudge(a_d * KEY_SPEED * dt)
 
     def ai(self, paddle, dt, coming):
         if coming and self.state == "play":
-            target = self.bx + BALL / 2 + paddle.err
+            if self.ai_predict:
+                target = self.landing_x(paddle) + paddle.err
+            else:
+                target = self.bx + BALL / 2 + paddle.err
         else:
             target = LW / 2
         step = self.ai_speed * dt
         paddle.nudge(clamp(target - paddle.center, -step, step))
+
+    def landing_x(self, paddle):
+        """Where the ball will be when it reaches this paddle (counting wall bounces)."""
+        if paddle is self.top:
+            dist = self.by - (paddle.y + PADDLE_H)
+        else:
+            dist = (paddle.y - BALL) - self.by
+        if self.vy == 0 or dist < 0:
+            return self.bx + BALL / 2
+        x = self.bx + self.vx * dist / abs(self.vy)
+        width = LW - BALL
+        x %= 2 * width
+        if x > width:
+            x = 2 * width - x
+        return x + BALL / 2
 
     def move_ball(self, dt):
         self.trail.append((self.bx, self.by))
@@ -576,7 +836,7 @@ class App:
         off = clamp(off, -1.0, 1.0)
         if abs(off) < 0.08:
             off += random.uniform(-0.15, 0.15)
-        self.speed = min(self.speed * SPEED_UP, MAX_SPEED)
+        self.speed = min(self.speed * self.speed_up, self.max_speed)
         self.top_speed = max(self.top_speed, self.speed)
         angle = off * MAX_ANGLE
         self.vx = self.speed * math.sin(angle)
@@ -586,6 +846,11 @@ class App:
         # the other paddle's computer brain aims a little differently each time
         other = self.top if paddle is self.bottom else self.bottom
         other.err = random.uniform(-self.ai_aim, self.ai_aim)
+        if random.random() < self.ai_tricky:
+            # Tricky shot: hit the ball with the edge of the paddle so it
+            # flies off at a steep angle, away from where the player is.
+            away = -1 if paddle.center < LW / 2 else 1
+            other.err = away * random.uniform(12, 19) + random.uniform(-1, 1) * self.ai_aim / 2
         level = int((self.speed - START_SPEED) / (MAX_SPEED - START_SPEED) * 5.99)
         self.sounds.play("paddle%d" % clamp(level, 0, 5))
         self.sparks(self.bx + BALL / 2, self.by + BALL / 2, paddle.color, 8)
@@ -645,6 +910,11 @@ class App:
         half = LH // 2
         if self.state in ("menu", "level"):
             c.fill(BG_BOTTOM)
+        elif self.mode == 1:
+            c.blit(background(self.level), (0, 0))
+            for name, x, y, speed, phase in getattr(self, "animals", ()):
+                bob = int(round(math.sin(phase) * 2))
+                c.blit(sprite(name, speed < 0), (int(x), y + bob))
         else:
             c.fill(BG_TOP, (0, 0, LW, half))
             c.fill(BG_BOTTOM, (0, half, LW, LH - half))
@@ -759,6 +1029,7 @@ class App:
         draw_text(c, "COMPUTER IS", 1, WHITE, LW // 2, 90)
         for b in self.level_buttons:
             b.draw(c)
+            draw_text(c, MAP_NAMES[b.label], 1, GREY, LW // 2, b.rect.bottom + 7)
         self.back_button.draw(c)
 
     def render(self):
