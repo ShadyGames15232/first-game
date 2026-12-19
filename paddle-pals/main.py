@@ -234,6 +234,8 @@ ANIMAL_COLORS = {
     "g": (90, 190, 90), "G": (40, 120, 60), "h": (150, 210, 120),
     "u": (170, 110, 230), "b": (150, 210, 255), "B": (70, 120, 200),
     "c": (200, 200, 220), "n": (140, 90, 50),
+    "S": (250, 200, 160), "N": (95, 55, 30), "P": (255, 110, 170), "L": (70, 140, 230),
+    "J": (50, 70, 140), "K": (40, 30, 45), "R": (230, 50, 80),
 }
 SPRITES = {
     "bunny": [
@@ -529,6 +531,61 @@ def draw_chest(surf, cx, cy, s=2, opened=False, shake=0):
     if not opened:
         pygame.draw.rect(surf, gold, (cx - 2 * s, y - 2 * s, 4 * s, 5 * s))
         pygame.draw.rect(surf, DARK, (cx - s // 2, y, max(1, s), 2 * s))
+
+
+# ---------------------------------------------------------------
+# Story mode heroes (made-up characters)
+# ---------------------------------------------------------------
+HEROES = {
+    "emily": dict(name="EMILY", color=PINK, art=[
+        "...NNNNN....",
+        "..NNNNNNNRR.",
+        "..NSSSSSNRR.",
+        "..SkSSkSSNN.",
+        "..SSSSSSSNN.",
+        "..SSSppSS.N.",
+        "...SSSSS....",
+        "..PPPPPPP...",
+        ".PPPPPPPPP..",
+        "SPPPPPPPPPS.",
+        "S.PPPPPPP.S.",
+        "..PPPPPPP...",
+        ".PPPPPPPPP..",
+        "..SS...SS...",
+        "..SS...SS...",
+        "..SS...SS...",
+        ".KKK...KKK..",
+        "............"]),
+    "rod": dict(name="ROD", color=BLUE, art=[
+        "..N.N.N.....",
+        "..NNNNNNN...",
+        ".NNNNNNNNN..",
+        ".NSSSSSSSN..",
+        "..SkSSSkS...",
+        "..SSSSSSS...",
+        "..SSkkkSS...",
+        "...SSSSS....",
+        "..LLLLLLL...",
+        ".LLLLLLLLL..",
+        "SLLLLLLLLLS.",
+        "S.LLLLLLL.S.",
+        "..JJJJJJJ...",
+        "..JJJ.JJJ...",
+        "..JJ...JJ...",
+        "..JJ...JJ...",
+        ".KKK...KKK..",
+        "............"]),
+}
+STORY_SLOTS = 3
+MENU_STATES = ("menu", "level", "chest", "opening", "pucks", "sound",
+               "story_slots", "story_pick", "story_home")
+
+
+def draw_hero(surf, hero, cx, cy, scale=3):
+    art = pixel_art(HEROES[hero]["art"], scale)
+    r = art.get_rect(center=(int(cx), int(cy)))
+    surf.fill(DARK, (r.x + 2 * scale, r.bottom - 2 * scale, r.w - 4 * scale, scale))   # shadow
+    surf.blit(art, r)
 
 
 SAVE_KEY = "paddle-pals-save"
@@ -991,6 +1048,16 @@ class App:
         saved = self.storage.load()
         self.coins = int(saved.get("coins", 0))
         self.owned = [p for p in saved.get("owned", ["classic"]) if p in PUCK_BY_ID]
+        story = saved.get("story") or []
+        self.story = []
+        for i in range(STORY_SLOTS):
+            slot = story[i] if i < len(story) else None
+            if isinstance(slot, dict) and slot.get("hero") in HEROES:
+                self.story.append({"hero": slot["hero"], "chapter": int(slot.get("chapter", 1))})
+            else:
+                self.story.append(None)
+        self.story_slot = 0
+        self.confirm_delete = None
         if "classic" not in self.owned:
             self.owned.insert(0, "classic")
         self.puck = saved.get("puck", "classic")
@@ -1029,7 +1096,7 @@ class App:
         self.top = Paddle(TOP_Y, PINK)
         # two pretend players who keep a rally going behind the menu
         self.demo_top = Paddle(34, PINK)
-        self.demo_bottom = Paddle(LH - 16, BLUE)
+        self.demo_bottom = Paddle(LH - 12, BLUE)
         self.hits = 0
         self.top_speed = 0.0
         self.reset_ball(direction=random.choice((-1, 1)))
@@ -1037,11 +1104,20 @@ class App:
         self.vx, self.vy = 1.0, 2.0
 
         self.menu_buttons = [
-            Button("1 PLAYER", 172, BLUE),
-            Button("2 PLAYERS", 216, PINK),
+            Button("1 PLAYER", 158, BLUE, height=32),
+            Button("2 PLAYERS", 198, PINK, height=32),
         ]
-        self.chest_menu_button = Button("CHEST", 270, ORANGE, width=78, height=28, cx=48)
-        self.pucks_menu_button = Button("PUCKS", 270, EPIC, width=78, height=28, cx=132)
+        self.chest_menu_button = Button("CHEST", 250, ORANGE, width=78, height=26, cx=48)
+        self.pucks_menu_button = Button("PUCKS", 250, EPIC, width=78, height=26, cx=132)
+        self.story_button = Button("STORY", 283, GREEN, width=162, height=28)
+        # story mode screens
+        self.slot_rects = [pygame.Rect(12, 50 + i * 70, LW - 24, 62) for i in range(STORY_SLOTS)]
+        self.story_back = Button("BACK", 294, GREY, width=80, height=24)
+        self.pick_buttons = {"emily": Button("EMILY", 222, PINK, width=72, height=30, cx=46),
+                             "rod": Button("ROD", 222, BLUE, width=72, height=30, cx=134)}
+        self.change_hero = Button("CHANGE HERO", 262, ORANGE, width=136, height=26)
+        self.yes_button = Button("YES", 186, (230, 60, 60), width=60, height=28, cx=56)
+        self.no_button = Button("NO", 186, GREY, width=60, height=28, cx=124)
         self.open_button = Button("OPEN!", 224, GREEN, width=110, height=30)
         self.chest_back = Button("BACK", 292, GREY, width=80, height=24)
         self.equip_button = Button("EQUIP", 260, GREEN, width=100, height=26)
@@ -1152,10 +1228,12 @@ class App:
                 self.pause()
             elif self.state == "paused":
                 self.resume()
-            elif self.state in ("level", "chest", "pucks", "sound"):
+            elif self.state in ("level", "chest", "pucks", "sound", "story_slots"):
                 self.go_menu()
             elif self.state == "opening":
                 self.set_state("chest")
+            elif self.state in ("story_pick", "story_home"):
+                self.set_state("story_slots")
         elif key in (pygame.K_RETURN, pygame.K_SPACE):
             if self.state == "menu":
                 self.choose_level()
@@ -1181,6 +1259,8 @@ class App:
             step = 0.1 if key == pygame.K_RIGHT else -0.1
             self.set_volume("music", round(clamp(self.music_vol + step, 0, 1), 1))
             self.save()
+        elif key == pygame.K_s and self.state == "menu":
+            self.set_state("story_slots")
         elif key == pygame.K_c and self.state == "menu":
             self.set_state("chest")
         elif key == pygame.K_c and self.state == "chest":
@@ -1204,6 +1284,7 @@ class App:
     # ---------- coins, chests, pucks ----------
     def save(self):
         self.storage.save({"coins": self.coins, "owned": self.owned, "puck": self.puck,
+                           "story": self.story,
                            "music_vol": round(self.music_vol, 2),
                            "sfx_vol": round(self.sfx_vol, 2)})
 
@@ -1263,6 +1344,25 @@ class App:
         if self.state == "menu" and self.music_rect.inflate(8, 8).collidepoint(x, y):
             self.set_state("sound")
             self.sounds.play("click")
+        elif self.state == "story_slots":
+            self.story_slots_tap(x, y)
+        elif self.state == "story_pick":
+            for hero, b in self.pick_buttons.items():
+                big = pygame.Rect(0, 0, 76, 150)
+                big.midbottom = b.rect.midbottom
+                if b.hit(x, y) or big.collidepoint(x, y):
+                    self.pick_hero(hero)
+                    return
+            if self.story_back.hit(x, y):
+                self.set_state("story_slots")
+                self.sounds.play("click")
+        elif self.state == "story_home":
+            if self.change_hero.hit(x, y):
+                self.set_state("story_pick")
+                self.sounds.play("click")
+            elif self.story_back.hit(x, y):
+                self.set_state("story_slots")
+                self.sounds.play("click")
         elif self.state == "sound":
             for name, r in self.sliders.items():
                 if r.inflate(16, 28).collidepoint(x, y):
@@ -1278,6 +1378,10 @@ class App:
                 self.start(2)
             elif self.chest_menu_button.hit(x, y):
                 self.set_state("chest")
+                self.sounds.play("click")
+            elif self.story_button.hit(x, y):
+                self.confirm_delete = None
+                self.set_state("story_slots")
                 self.sounds.play("click")
             elif self.pucks_menu_button.hit(x, y):
                 self.set_state("pucks")
@@ -1348,11 +1452,51 @@ class App:
         """Which song should be playing now (None = quiet)."""
         if self.music_vol <= 0:
             return None
-        if self.state in ("menu", "level", "chest", "opening", "pucks", "sound"):
+        if self.state in MENU_STATES:
             return "menu"
         if self.mode == 1:
             return self.level          # each level has its own song
         return "menu"
+
+    # ---------- story mode ----------
+    def delete_rect(self, i):
+        r = self.slot_rects[i]
+        return pygame.Rect(r.right - 24, r.y + 4, 20, 16)
+
+    def story_slots_tap(self, x, y):
+        if self.confirm_delete is not None:
+            if self.yes_button.hit(x, y):
+                self.story[self.confirm_delete] = None
+                self.save()
+                self.sounds.play("wall")
+                self.confirm_delete = None
+            elif self.no_button.hit(x, y):
+                self.confirm_delete = None
+                self.sounds.play("click")
+            return
+        for i, r in enumerate(self.slot_rects):
+            if self.story[i] is not None and self.delete_rect(i).inflate(6, 6).collidepoint(x, y):
+                self.confirm_delete = i
+                self.sounds.play("click")
+                return
+            if r.collidepoint(x, y):
+                self.story_slot = i
+                self.set_state("story_pick" if self.story[i] is None else "story_home")
+                self.sounds.play("click")
+                return
+        if self.story_back.hit(x, y):
+            self.go_menu()
+
+    def pick_hero(self, hero):
+        slot = self.story[self.story_slot]
+        if slot is None:
+            self.story[self.story_slot] = {"hero": hero, "chapter": 1}
+        else:
+            slot["hero"] = hero
+        self.save()
+        self.sounds.play("coin")
+        self.sparks(LW / 2, 80, HEROES[hero]["color"], 30)
+        self.set_state("story_home")
 
     def set_volume(self, name, value):
         value = clamp(value, 0.0, 1.0)
@@ -1434,7 +1578,7 @@ class App:
             elif a[1] < -30:
                 a[1] = LW + 12
 
-        if self.state in ("menu", "level", "chest", "pucks", "sound"):
+        if self.state in MENU_STATES and self.state != "opening":
             self.update_demo(dt)
             return
         if self.state == "opening":
@@ -1744,7 +1888,7 @@ class App:
     def draw(self):
         c = self.canvas
         half = LH // 2
-        if self.state in ("menu", "level", "chest", "opening", "pucks", "sound"):
+        if self.state in MENU_STATES:
             c.fill(BG_BOTTOM)
         elif self.mode == 1:
             c.blit(background(self.level), (0, 0))
@@ -1770,6 +1914,12 @@ class App:
             self.draw_pucks(c)
         elif self.state == "sound":
             self.draw_sound(c)
+        elif self.state == "story_slots":
+            self.draw_story_slots(c)
+        elif self.state == "story_pick":
+            self.draw_story_pick(c)
+        elif self.state == "story_home":
+            self.draw_story_home(c)
         else:
             self.draw_field(c)
             if self.state == "serve":
@@ -1871,12 +2021,13 @@ class App:
         self.draw_coins_bar(c, 12)
         self.draw_music_button(c)
         bob = int(math.sin(self.t * 3) * 3)
-        draw_text(c, "PADDLE", 5, YELLOW, LW // 2, 72 + bob)
-        draw_text(c, "PALS", 5, PINK, LW // 2, 106 + bob)
-        draw_text(c, "FIRST TO 5 WINS!", 1, WHITE, LW // 2, 138)
+        draw_text(c, "PADDLE", 5, YELLOW, LW // 2, 66 + bob)
+        draw_text(c, "PALS", 5, PINK, LW // 2, 98 + bob)
+        draw_text(c, "FIRST TO 5 WINS!", 1, WHITE, LW // 2, 128)
         for b in self.menu_buttons:
             b.draw(c)
-        draw_text(c, "2 PLAYERS: ONE AT EACH END", 1, GREY, LW // 2, 242)
+        draw_text(c, "2 PLAYERS: ONE AT EACH END", 1, GREY, LW // 2, 224)
+        self.story_button.draw(c)
         self.chest_menu_button.draw(c)
         self.pucks_menu_button.draw(c)
         if self.version:
@@ -1918,6 +2069,73 @@ class App:
         pygame.draw.rect(c, color, knob.inflate(-4, -4))
         text = "OFF" if value <= 0 else "%d%%" % round(value * 100)
         draw_text(c, text, 2, color if value > 0 else GREY, LW // 2, r.bottom + 20)
+
+    def draw_story_slots(self, c):
+        draw_text(c, "STORY", 4, GREEN, LW // 2, 24)
+        for i, r in enumerate(self.slot_rects):
+            slot = self.story[i]
+            pygame.draw.rect(c, DARK, r.move(2, 2))
+            pygame.draw.rect(c, (24, 20, 58), r)
+            pygame.draw.rect(c, GREEN if slot else (70, 70, 120), r, 1)
+            c.blit(text_surface("SAVE %d" % (i + 1), 1, GREY), (r.x + 5, r.y + 5))
+            if slot is None:
+                draw_text(c, "+ NEW GAME", 2, WHITE, r.centerx, r.centery + 3)
+            else:
+                hero = HEROES[slot["hero"]]
+                draw_hero(c, slot["hero"], r.x + 26, r.centery + 3, scale=2)
+                c.blit(text_surface(hero["name"], 2, hero["color"]), (r.x + 48, r.y + 18))
+                c.blit(text_surface("CHAPTER %d" % slot["chapter"], 1, WHITE), (r.x + 48, r.y + 34))
+                c.blit(text_surface("TAP TO PLAY", 1, GREY), (r.x + 48, r.y + 44))
+                d = self.delete_rect(i)
+                pygame.draw.rect(c, (200, 50, 60), d)
+                pygame.draw.rect(c, WHITE, d, 1)
+                draw_text(c, "X", 1, WHITE, d.centerx, d.centery)
+        self.story_back.draw(c)
+        if self.confirm_delete is not None:
+            shade = pygame.Surface((LW, LH), pygame.SRCALPHA)
+            shade.fill((0, 0, 0, 170))
+            c.blit(shade, (0, 0))
+            panel = pygame.Rect(14, 120, LW - 28, 88)
+            pygame.draw.rect(c, (40, 30, 70), panel)
+            pygame.draw.rect(c, WHITE, panel, 1)
+            draw_text(c, "DELETE SAVE %d?" % (self.confirm_delete + 1), 2, WHITE, LW // 2, 140)
+            draw_text(c, "IT CAN'T COME BACK!", 1, ORANGE, LW // 2, 158)
+            self.yes_button.draw(c)
+            self.no_button.draw(c)
+
+    def draw_story_pick(self, c):
+        draw_text(c, "WHO DO YOU", 3, YELLOW, LW // 2, 24)
+        draw_text(c, "WANT TO BE?", 3, YELLOW, LW // 2, 46)
+        for i, (hero, b) in enumerate(self.pick_buttons.items()):
+            bob = int(math.sin(self.t * 4 + i * 1.6) * 3)
+            pygame.draw.circle(c, (30, 30, 70), (b.rect.centerx, 136), 34)
+            draw_hero(c, hero, b.rect.centerx, 132 + bob, scale=4)
+            b.draw(c)
+        draw_text(c, "SAVE %d" % (self.story_slot + 1), 1, GREY, LW // 2, 256)
+        self.story_back.draw(c)
+
+    def draw_story_home(self, c):
+        slot = self.story[self.story_slot]
+        if slot is None:
+            self.set_state("story_slots")
+            return
+        hero = HEROES[slot["hero"]]
+        draw_text(c, "STORY - SAVE %d" % (self.story_slot + 1), 1, GREY, LW // 2, 12)
+        bob = int(math.sin(self.t * 3) * 3)
+        draw_hero(c, slot["hero"], LW // 2, 76 + bob, scale=4)
+        draw_text(c, "HI, I'M %s!" % hero["name"], 2, hero["color"], LW // 2, 134)
+        sign = pygame.Rect(26, 154, LW - 52, 70)
+        for px in (sign.x + 18, sign.right - 22):
+            c.fill((95, 55, 30), (px, sign.bottom, 4, 14))
+        pygame.draw.rect(c, DARK, sign.move(2, 2))
+        pygame.draw.rect(c, (150, 90, 45), sign)
+        for yy in range(sign.y + 10, sign.bottom, 12):
+            c.fill((125, 75, 38), (sign.x + 3, yy, sign.w - 6, 1))
+        pygame.draw.rect(c, (95, 55, 30), sign, 2)
+        draw_text(c, "CHAPTER %d" % slot["chapter"], 2, YELLOW, LW // 2, sign.y + 20)
+        draw_text(c, "COMING SOON!", 2, WHITE, LW // 2, sign.y + 44)
+        self.change_hero.draw(c)
+        self.story_back.draw(c)
 
     def draw_sound(self, c):
         draw_text(c, "SOUND", 4, YELLOW, LW // 2, 40)
