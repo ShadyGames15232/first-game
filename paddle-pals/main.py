@@ -365,7 +365,7 @@ CHEST_COST = 2500
 DUPLICATE_REFUND = 1000
 EPIC = (190, 120, 255)
 RARITY_COLORS = {"STARTER": GREY, "COMMON": WHITE, "RARE": BLUE, "EPIC": EPIC,
-                 "LEGENDARY": ORANGE}
+                 "LEGENDARY": ORANGE, "EXCLUSIVE": (200, 120, 255)}
 
 # chance = how likely a chest gives it (all chances add up to 1.0)
 PUCKS = [
@@ -453,6 +453,21 @@ PUCKS = [
               "wwookooww",
               ".ooooooo.",
               "..ooooo.."]),
+    # Only for beating ????? in story mode - never in chests. A little bigger!
+    dict(id="octo", name="OCTO", rarity="EXCLUSIVE", chance=0.0, odds="BEAT ????? IN STORY",
+         big=3, desc=("EXCLUSIVE! A LITTLE BIGGER", "THAN ALL THE OTHER PUCKS"),
+         trail=[(150, 95, 215), (255, 150, 190)],
+         art=["...UUUUU...",
+              ".UUuuuuuUU.",
+              ".UuupppuuU.",
+              "UuuppppppuU",
+              "UuupkppkpuU",
+              "UuuppppppuU",
+              "UuupupupuuU",
+              "UuupupupuuU",
+              ".UuuuuuuuU.",
+              ".UUuuuuuUU.",
+              "...UUUUU..."]),
 ]
 PUCK_BY_ID = {p["id"]: p for p in PUCKS}
 
@@ -879,6 +894,7 @@ CUTSCENES = {
         ("boss_beaten", "?????: WOW... YOU'RE REALLY GOOD, {HERO}."),
         ("reveal", "OCTO: MY NAME... IS OCTO."),
         ("reveal", "OCTO: WE WILL MEET AGAIN, PADDLE PAL!"),
+        ("octo_puck", "{HERO} GOT THE EXCLUSIVE OCTO PUCK! IT'S A LITTLE BIGGER THAN THE OTHERS."),
     ],
     "trophy": [
         ("trophy", "{HERO} WON THE PADDLE PALS TOURNAMENT!"),
@@ -1448,6 +1464,10 @@ class App:
                                    "done": bool(slot.get("done", False))})
             else:
                 self.story.append(None)
+        octo_step = STORY_STEPS.index(("match", "octo"))
+        if any(s and (s["done"] or s["stage"] > octo_step) for s in self.story) \
+                and "octo" not in self.owned:
+            self.owned.append("octo")
         self.story_slot = 0
         self.confirm_delete = None
         self.story_opp = None        # who you're playing in a story match
@@ -1742,7 +1762,7 @@ class App:
         return self.puck if self.mode == 1 else "classic"
 
     def puck_row_rect(self, i):
-        return pygame.Rect(6, 32 + i * 27, LW - 12, 25)
+        return pygame.Rect(6, 30 + i * 24, LW - 12, 23)
 
     def player_hit(self):
         """You hit the puck: use its power on the computer."""
@@ -1973,6 +1993,9 @@ class App:
     def story_advance(self):
         """This step is done: save it and go on to the next one."""
         slot = self.story[self.story_slot]
+        if STORY_STEPS[min(slot["stage"], len(STORY_STEPS) - 1)] == ("match", "octo") \
+                and "octo" not in self.owned:
+            self.owned.append("octo")            # the exclusive prize for beating ?????
         slot["stage"] += 1
         if slot["stage"] >= len(STORY_STEPS) and not slot.get("done"):
             slot["done"] = True
@@ -2285,7 +2308,7 @@ class App:
         """Bounce the ball off a round paddle."""
         bxc, byc = self.bx + BALL / 2, self.by + BALL / 2
         dx, dy = bxc - paddle.cx, byc - paddle.cy
-        reach = paddle.r + BALL / 2
+        reach = paddle.r + BALL / 2 + PUCK_BY_ID[self.puck].get("big", 0)
         dist = math.hypot(dx, dy)
         if dist >= reach:
             return
@@ -2880,6 +2903,15 @@ class App:
             if scene == "reveal" and self.cut["page"] == 1:
                 for _ in range(2):
                     self.sparks(112, 80, (150, 95, 215), 1)
+        elif scene == "octo_puck":
+            self.draw_arena(c)
+            for i in range(8):
+                a = t * 1.5 + i * math.pi / 4
+                end = (LW / 2 + math.cos(a) * 56, 120 + math.sin(a) * 56)
+                pygame.draw.line(c, (110, 70, 160), (LW / 2, 120), end, 3)
+            draw_puck(c, LW // 2, 120 + bob, "octo", scale=6)
+            draw_text(c, "NEW PUCK!", 3, (200, 120, 255), LW // 2, 30)
+            draw_text(c, "EXCLUSIVE", 2, YELLOW, LW // 2, 196)
         elif scene == "trophy":
             self.draw_arena(c)
             lift = int(abs(math.sin(t * 3)) * 3)
@@ -3006,24 +3038,24 @@ class App:
             pygame.draw.rect(c, YELLOW if p["id"] == self.puck else (60, 60, 110), r, 1)
             if owned:
                 draw_puck(c, r.x + 14, r.centery, p["id"], scale=2)
-                c.blit(text_surface(p["name"], 2, WHITE), (r.x + 30, r.y + 4))
-                c.blit(text_surface(p["rarity"], 1, color), (r.x + 30, r.y + 17))
+                c.blit(text_surface(p["name"], 2, WHITE), (r.x + 30, r.y + 3))
+                c.blit(text_surface(p["rarity"], 1, color), (r.x + 30, r.y + 15))
                 label, col = ("USING", YELLOW) if p["id"] == self.puck else ("TAP", GREY)
                 t = text_surface(label, 1, col)
                 c.blit(t, (r.right - t.get_width() - 5, r.centery - 2))
             else:
                 pygame.draw.circle(c, (50, 50, 80), (r.x + 14, r.centery), 8)
                 draw_text(c, "?", 2, GREY, r.x + 14, r.centery)
-                c.blit(text_surface("? ? ?", 2, (90, 90, 130)), (r.x + 30, r.y + 4))
-                c.blit(text_surface(p["odds"], 1, color), (r.x + 30, r.y + 17))
+                c.blit(text_surface("? ? ?", 2, (90, 90, 130)), (r.x + 30, r.y + 3))
+                c.blit(text_surface(p["odds"], 1, color), (r.x + 30, r.y + 15))
         info = PUCK_BY_ID[self.puck]
-        panel = pygame.Rect(6, 224, LW - 12, 62)
+        panel = pygame.Rect(6, 226, LW - 12, 60)
         pygame.draw.rect(c, (24, 20, 58), panel)
         pygame.draw.rect(c, YELLOW, panel, 1)
-        draw_text(c, "USING: " + info["name"], 2, YELLOW, LW // 2, 236)
-        draw_text(c, info["desc"][0], 1, WHITE, LW // 2, 254)
-        draw_text(c, info["desc"][1], 1, WHITE, LW // 2, 264)
-        draw_text(c, "POWERS WORK IN 1 PLAYER", 1, GREY, LW // 2, 277)
+        draw_text(c, "USING: " + info["name"], 2, YELLOW, LW // 2, 237)
+        draw_text(c, info["desc"][0], 1, WHITE, LW // 2, 253)
+        draw_text(c, info["desc"][1], 1, WHITE, LW // 2, 263)
+        draw_text(c, "POWERS WORK IN 1 PLAYER", 1, GREY, LW // 2, 276)
         self.pucks_back.draw(c)
 
     def draw_level(self, c):

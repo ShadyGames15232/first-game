@@ -736,6 +736,9 @@ def test_chapter_one():
     for _ in range(40):
         app.step(1)
     tap(app, *app.story_next.rect.center)
+    # beating him gives the exclusive Octo puck (never from chests)
+    assert "octo" in app.owned
+    assert game.PUCK_BY_ID["octo"]["chance"] == 0
     # he tells you his name, then the trophy
     assert app.cut["id"] == "octo_reveal"
     seen = []
@@ -800,6 +803,20 @@ def test_power_bar():
     for _ in range(40):
         app.step(1)
     assert app.charge["top"] > 0.5
+    app.render()
+
+
+def test_old_saves_get_the_octo_puck():
+    st = game.Storage(memory=True)
+    st.save({"coins": 0, "story": [{"hero": "rod", "chapter": 1, "stage": 9, "done": True}]})
+    app = new_app(st)
+    assert "octo" in app.owned
+    app.equip("octo")
+    app.start(1, "EASY")
+    for _ in range(120):
+        app.step(1)
+    app.render()
+    app.set_state("pucks")
     app.render()
 
 
