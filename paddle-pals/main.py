@@ -913,6 +913,24 @@ def draw_hero(surf, hero, cx, cy, scale=3):
     surf.blit(art, r)
 
 
+def draw_portrait(surf, key, rect, name, color):
+    """A framed head-and-shoulders picture of someone, with their name."""
+    rows = person_art(key)
+    width = len(rows[0])
+    x0 = (width - 20) // 2                      # the big guy is wider: take the middle
+    face = pixel_art([r[x0:x0 + 20] for r in rows[:16]], 2)
+    pygame.draw.rect(surf, DARK, rect.move(1, 1))
+    pygame.draw.rect(surf, (24, 20, 58), rect)
+    inner = rect.inflate(-4, -4)
+    inner.h -= 9
+    pygame.draw.rect(surf, (70, 80, 130), inner)
+    surf.set_clip(inner)
+    surf.blit(face, (inner.centerx - face.get_width() // 2, inner.y + 1))
+    surf.set_clip(None)
+    pygame.draw.rect(surf, color, rect, 1)
+    draw_text(surf, name, 1, color, rect.centerx, rect.bottom - 6)
+
+
 def draw_trophy(surf, cx, cy, s=2):
     """A shiny gold cup. s = how big each pixel is."""
     gold, dark, shine = (250, 200, 60), (190, 130, 20), (255, 250, 200)
@@ -2421,6 +2439,14 @@ class App:
         half = LH // 2
         for x in range(4, LW, 10):
             c.fill(NET, (x, half - 1, 6, 2))
+        if self.story_opp:
+            # who you're playing (top right) and you (bottom left)
+            opp = OPPONENTS[self.story_opp]
+            draw_portrait(c, self.story_opp, pygame.Rect(LW - 48, 3, 45, 46),
+                          opp["name"], opp["color"])
+            hero = self.story[self.story_slot]["hero"]
+            draw_portrait(c, hero, pygame.Rect(3, LH - 49, 45, 46),
+                          HEROES[hero]["name"], HEROES[hero]["color"])
         flip = self.mode == 2
         draw_text(c, str(self.top.score), 4, PINK, LW - 22, half - 18, flip=flip)
         draw_text(c, str(self.bottom.score), 4, BLUE, LW - 22, half + 18)
