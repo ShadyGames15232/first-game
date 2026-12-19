@@ -768,7 +768,7 @@ def test_power_bar():
     app.steer("bottom", 90, 300)
     for _ in range(40):
         app.step(1)
-    assert app.charge["bottom"] > 0.9, app.power
+    assert app.charge["bottom"] > 0.9, app.charge
     app.render()
     # moving forward does not fill it more, and the computer never gets one
     assert app.charge["top"] == 0
@@ -795,8 +795,8 @@ def test_power_bar():
     # two players: both get power
     app.start(2)
     app.set_state("play")
-    app.top.move_to(90, 120)
-    app.steer("top", 90, 10)
+    app.top.move_to(25, 120)          # off to the side, away from the waiting puck
+    app.steer("top", 25, 10)
     for _ in range(40):
         app.step(1)
     assert app.charge["top"] > 0.5
