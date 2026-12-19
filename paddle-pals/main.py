@@ -2762,9 +2762,11 @@ class App:
                     self.sparks(112, 80, (150, 95, 215), 1)
         elif scene == "trophy":
             self.draw_arena(c)
-            lift = int(abs(math.sin(t * 3)) * 4)
-            draw_hero(c, hero, LW // 2, 160, scale=2)
-            draw_trophy(c, LW // 2, 104 - lift, 2)       # held up high!
+            lift = int(abs(math.sin(t * 3)) * 3)
+            draw_hero(c, hero, LW // 2, 160 - lift, scale=2)
+            draw_trophy(c, LW // 2, 157 - lift, 2)       # held in both hands!
+            if random.random() < 0.3:
+                self.sparks(LW // 2 + random.uniform(-14, 14), 150 - lift, YELLOW, 1)
             draw_text(c, "CHAMPION!", 3, YELLOW, LW // 2, 30)
         # the words
         box = pygame.Rect(4, 228, LW - 8, 88)
