@@ -518,7 +518,7 @@ def draw_chest(surf, cx, cy, s=2, opened=False, shake=0):
     if opened:
         # glow coming out of the open chest
         glow = pygame.Surface((w, 10 * s), pygame.SRCALPHA)
-        glow.fill((255, 240, 150, 120))
+        glow.fill((255, 230, 120, 170))
         surf.blit(glow, (x, y - 10 * s))
     pygame.draw.rect(surf, DARK, (x + s, lid_y + s, w, 8 * s))
     pygame.draw.rect(surf, (175, 110, 55), (x, lid_y, w, 8 * s))
@@ -839,7 +839,7 @@ class App:
         self.pucks_menu_button = Button("PUCKS", 270, EPIC, width=78, height=28, cx=132)
         self.open_button = Button("OPEN!", 224, GREEN, width=110, height=30)
         self.chest_back = Button("BACK", 292, GREY, width=80, height=24)
-        self.equip_button = Button("EQUIP", 262, GREEN, width=100, height=26)
+        self.equip_button = Button("EQUIP", 260, GREEN, width=100, height=26)
         self.reveal_ok = Button("OK", 294, ORANGE, width=80, height=24)
         self.pucks_back = Button("BACK", 300, GREY, width=80, height=22)
         self.level_buttons = [
@@ -1600,27 +1600,27 @@ class App:
             draw_text(c, "OPENING...", 2, WHITE, LW // 2, 220)
             draw_text(c, "TAP TO SKIP", 1, GREY, LW // 2, 240)
             return
-        draw_chest(c, LW // 2, 150, 3, opened=True)
+        draw_chest(c, LW // 2, 140, 2, opened=True)
         # rays of light behind the puck
         for i in range(8):
             a = self.t * 1.5 + i * math.pi / 4
-            end = (LW / 2 + math.cos(a) * 46, 88 + math.sin(a) * 46)
-            pygame.draw.line(c, tuple(v // 2 for v in color), (LW / 2, 88), end, 2)
+            end = (LW / 2 + math.cos(a) * 40, 58 + math.sin(a) * 40)
+            pygame.draw.line(c, tuple(v // 2 for v in color), (LW / 2, 58), end, 2)
         bob = int(math.sin(self.t * 3) * 3)
-        draw_puck(c, LW // 2, 88 + bob, pid, scale=5)
-        draw_text(c, info["name"] + " PUCK", 3, color, LW // 2, 196)
-        draw_text(c, info["odds"] or info["rarity"], 1, color, LW // 2, 212)
-        draw_text(c, info["desc"][0], 1, WHITE, LW // 2, 224)
-        draw_text(c, info["desc"][1], 1, WHITE, LW // 2, 234)
+        draw_puck(c, LW // 2, 58 + bob, pid, scale=5)
+        draw_text(c, info["name"] + " PUCK", 3, color, LW // 2, 180)
+        draw_text(c, info["odds"] or info["rarity"], 1, color, LW // 2, 196)
+        draw_text(c, info["desc"][0], 1, WHITE, LW // 2, 209)
+        draw_text(c, info["desc"][1], 1, WHITE, LW // 2, 219)
         if dup:
-            draw_text(c, "YOU HAD IT: +%d COINS" % DUPLICATE_REFUND, 1, YELLOW, LW // 2, 246)
+            draw_text(c, "YOU HAD IT: +%d COINS" % DUPLICATE_REFUND, 1, YELLOW, LW // 2, 233)
         else:
-            draw_text(c, "NEW!", 2, GREEN, LW // 2, 247)
+            draw_text(c, "NEW!", 2, GREEN, LW // 2, 234)
         if self.t > 1.3:
             if self.puck != pid:
                 self.equip_button.draw(c)
             else:
-                draw_text(c, "EQUIPPED!", 2, GREEN, LW // 2, 265)
+                draw_text(c, "EQUIPPED!", 2, GREEN, LW // 2, 260)
             self.reveal_ok.draw(c)
 
     def draw_pucks(self, c):
