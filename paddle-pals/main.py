@@ -766,7 +766,8 @@ OPPONENTS = {
         "...KccccK..KccccK...",
         "...KKKKKK..KKKKKK...",
                      ]),
-    "gary": dict(name="GARY", tag="A LITTLE BETTER THAN SAMANTHA", color=YELLOW,
+    "gary": dict(name="GARY THE GIGACHAD", short="GARY", tag="A LITTLE BETTER THAN SAMANTHA",
+                 color=YELLOW,
                  scene="MEDIUM", ai_speed=2.5, aim=18, predict=True, tricky=0.22,
                  max=5.75, speed_up=1.071, art=[
         "......KKKKKK........",
@@ -869,7 +870,7 @@ CUTSCENES = {
         ("lineup", "TO WIN, {HERO} HAS TO BEAT EVERY PLAYER. FIRST UP: ROBERT!"),
     ],
     "stranger": [
-        ("cheer", "{HERO} BEAT GARY! THE CROWD GOES WILD!"),
+        ("cheer", "{HERO} BEAT GARY THE GIGACHAD! THE CROWD GOES WILD!"),
         ("shake", "SUDDENLY... THE GROUND STARTS TO SHAKE!"),
         ("boss", "A HUGE GUY STOMPS IN. NOBODY KNOWS WHO HE IS..."),
         ("boss", "?????: SO YOU THINK YOU'RE THE BEST? PROVE IT!"),
@@ -889,6 +890,19 @@ BOSS_SCENES = ("stranger", "octo_reveal")
 STORY_SLOTS = 3
 MENU_STATES = ("menu", "level", "chest", "opening", "pucks", "sound",
                "story_slots", "story_pick", "story_home", "cutscene", "versus")
+
+
+def short_name(key):
+    """A shorter name for small spaces (GARY THE GIGACHAD -> GARY)."""
+    return OPPONENTS[key].get("short", OPPONENTS[key]["name"])
+
+
+def fit_size(text, max_width, sizes=(3, 2, 1)):
+    """The biggest pixel-font size that fits in max_width."""
+    for size in sizes:
+        if len(text) * 4 * size - size <= max_width:
+            return size
+    return sizes[-1]
 
 
 def wrap_text(text, width):
@@ -2487,7 +2501,7 @@ class App:
             # who you're playing (top right) and you (bottom left)
             opp = OPPONENTS[self.story_opp]
             draw_portrait(c, self.story_opp, pygame.Rect(LW - 48, 3, 45, 46),
-                          opp["name"], opp["color"])
+                          short_name(self.story_opp), opp["color"])
             hero = self.story[self.story_slot]["hero"]
             draw_portrait(c, hero, pygame.Rect(3, LH - 49, 45, 46),
                           HEROES[hero]["name"], HEROES[hero]["color"])
@@ -2535,7 +2549,8 @@ class App:
                 draw_text(c, "DRAG TO MOVE", 1, WHITE, LW // 2, BOTTOM_Y - 26)
                 if self.story_opp:
                     opp = OPPONENTS[self.story_opp]
-                    draw_text(c, opp["name"], 2, opp["color"], LW // 2, TOP_Y + 30 + opp.get("r", 11) - 11)
+                    draw_text(c, opp["name"], fit_size(opp["name"], LW - 60, (2, 1)), opp["color"],
+                              LW // 2, TOP_Y + 30 + opp.get("r", 11) - 11)
                     draw_text(c, "FIRST TO %d WINS" % STORY_WIN, 1, WHITE, LW // 2, LH // 2 - 50)
                 else:
                     draw_text(c, "COMPUTER", 2, PINK, LW // 2, TOP_Y + 30)
@@ -2552,9 +2567,11 @@ class App:
             opp = OPPONENTS[self.story_opp]
             if self.winner == "bottom":
                 draw_text(c, "YOU BEAT", 3, GREEN, LW // 2, LH - 84)
-                draw_text(c, opp["name"] + "!", 3, GREEN, LW // 2, LH - 62)
+                draw_text(c, opp["name"] + "!", fit_size(opp["name"] + "!", LW - 8), GREEN,
+                          LW // 2, LH - 62)
             else:
-                draw_text(c, opp["name"] + " WINS", 3, ORANGE, LW // 2, LH - 84)
+                wins = opp["name"] + " WINS"
+                draw_text(c, wins, fit_size(wins, LW - 8), ORANGE, LW // 2, LH - 84)
                 draw_text(c, "YOU CAN DO IT - TRY AGAIN!", 1, WHITE, LW // 2, LH - 62)
             if self.t >= 0.5:
                 if self.winner == "bottom":
@@ -2747,12 +2764,16 @@ class App:
             step_index = STORY_STEPS.index(("match", key))
             beaten = stage > step_index
             y = panel.y + 8 + n * 18
-            name = opp["name"]
+            name = short_name(key)
             if key == "octo":
                 name = "OCTO" if slot.get("done") or stage > step_index else "?????"
             col = opp["color"] if beaten or stage == step_index else (90, 90, 130)
             c.blit(text_surface("%d" % (n + 1), 1, GREY), (panel.x + 6, y + 2))
-            c.blit(text_surface(name, 2, col), (panel.x + 16, y))
+            big = text_surface(name, 2, col)
+            c.blit(big, (panel.x + 16, y))
+            extra = opp["name"][len(name):].strip() if key != "octo" else ""
+            if extra:                                   # e.g. "THE GIGACHAD"
+                c.blit(text_surface(extra, 1, col), (panel.x + 20 + big.get_width(), y + 3))
             if beaten:
                 # a green tick
                 for k in range(3):
@@ -2833,7 +2854,7 @@ class App:
             for n, key in enumerate(("robert", "trevor", "samantha", "gary")):
                 x = 26 + n * 43
                 draw_hero(c, key, x, 150 + int(math.sin(t * 4 + n) * 2), scale=1)
-                draw_text(c, OPPONENTS[key]["name"], 1, OPPONENTS[key]["color"], x, 182)
+                draw_text(c, short_name(key), 1, OPPONENTS[key]["color"], x, 182)
             draw_text(c, "THE PLAYERS", 2, YELLOW, LW // 2, 96)
         elif scene == "cheer":
             self.draw_arena(c)
@@ -2902,7 +2923,12 @@ class App:
         draw_hero(c, key, 132, 150 - bob, scale=2 if key != "octo" else 2)
         draw_text(c, "VS", 4, YELLOW, LW // 2, 120)
         draw_text(c, HEROES[slot["hero"]]["name"], 1, HEROES[slot["hero"]]["color"], 42, 198)
-        draw_text(c, opp["name"], 2, opp["color"], 132, 198)
+        size = fit_size(opp["name"], 92, (2, 1))
+        if size == 2:
+            draw_text(c, opp["name"], 2, opp["color"], 132, 198)
+        else:
+            draw_text(c, short_name(key), 2, opp["color"], 132, 194)
+            draw_text(c, opp["name"][len(short_name(key)):].strip(), 1, opp["color"], 132, 206)
         draw_text(c, opp["tag"], 1, WHITE, LW // 2, 216)
         draw_text(c, "FIRST TO %d WINS" % STORY_WIN, 1, GREY, LW // 2, 232)
         self.versus_play.draw(c)
