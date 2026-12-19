@@ -222,7 +222,8 @@ def test_mouse_moves_paddle_without_clicking():
     app.step(1, [mouse_move(120, 290)])
     settle(app)
     assert abs(app.bottom.center - 120) < 0.01
-    # a touch-made mouse event is ignored
+    # once real finger events have been seen, touch-made mouse events are ignored
+    app.last_finger = app.clock_s - 5.0
     fake = pygame.event.Event(pygame.MOUSEMOTION, pos=(30 * game.SCALE, 290 * game.SCALE),
                               rel=(0, 0), buttons=(0, 0, 0), touch=True)
     app.step(1, [fake])
