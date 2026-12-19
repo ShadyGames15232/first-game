@@ -18,6 +18,7 @@ for dir in */; do
     python -m pygbag --build "$name"
     mkdir -p "_site/$name"
     cp -r "$name/build/web/." "_site/$name/"
+    python scripts/style_start_screen.py "_site/$name/index.html" "$name"
   elif [ -f "$name/index.html" ]; then
     echo "Copying web game: $name"
     cp -r "$name" "_site/$name"
