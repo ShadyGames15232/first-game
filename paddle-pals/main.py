@@ -925,7 +925,7 @@ class App:
                 return
 
     def collide(self, paddle):
-        """Bounce the ball off a round paddle. A moving paddle hits harder."""
+        """Bounce the ball off a round paddle."""
         bxc, byc = self.bx + BALL / 2, self.by + BALL / 2
         dx, dy = bxc - paddle.cx, byc - paddle.cy
         reach = MALLET_R + BALL / 2
@@ -938,12 +938,19 @@ class App:
         # push the ball out so it is just touching
         self.bx = paddle.cx + nx * reach - BALL / 2
         self.by = paddle.cy + ny * reach - BALL / 2
-        rvx, rvy = self.vx - paddle.vx, self.vy - paddle.vy
-        dot = rvx * nx + rvy * ny
-        if dot >= 0:
+        # The paddle's own speed is NOT added: the ball just bounces off,
+        # so swinging the paddle doesn't make the ball super fast.
+        dot = self.vx * nx + self.vy * ny
+        if dot < 0:
+            self.vx -= 2 * dot * nx
+            self.vy -= 2 * dot * ny
+        elif paddle.vx * nx + paddle.vy * ny > 0:
+            # the paddle pushed into the ball from behind: send it the
+            # direction it was pushed, at the same speed
+            speed = math.hypot(self.vx, self.vy)
+            self.vx, self.vy = nx * speed, ny * speed
+        else:
             return                       # already moving apart
-        self.vx -= 2 * dot * nx
-        self.vy -= 2 * dot * ny
         self.bounce(paddle)
 
     def bounce(self, paddle):
