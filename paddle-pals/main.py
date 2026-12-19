@@ -1,0 +1,736 @@
+"""Paddle Pals - an 8-bit paddle-and-ball game.
+
+One player against the computer, or two players on one phone
+(one at each end). Drag a finger on your half of the screen to
+move your paddle. First to 5 points wins.
+
+All pictures and sounds are made in code: no image or sound files.
+"""
+import asyncio
+import math
+import random
+from array import array
+
+import pygame
+
+# ---------------------------------------------------------------
+# Size: the game is drawn on a tiny "pixel" canvas, then blown up
+# so every pixel becomes a chunky 3x3 block.
+# ---------------------------------------------------------------
+LW, LH = 180, 320
+SCALE = 3
+W, H = LW * SCALE, LH * SCALE
+FPS = 60
+WIN_SCORE = 5
+
+PADDLE_W, PADDLE_H = 36, 5
+BALL = 5
+TOP_Y = 18
+BOTTOM_Y = LH - 18 - PADDLE_H
+START_SPEED = 2.2          # pixels per frame
+SPEED_UP = 1.07            # 7% faster on every hit
+MAX_SPEED = 6.0
+MAX_ANGLE = math.radians(60)
+AI_SPEED = 2.3
+KEY_SPEED = 3.5
+SERVE_TIME = 1.6           # seconds before the ball starts moving
+
+# 8-bit colours
+BG_TOP = (40, 22, 66)
+BG_BOTTOM = (18, 30, 70)
+NET = (110, 110, 170)
+WHITE = (255, 255, 255)
+YELLOW = (255, 224, 64)
+BLUE = (64, 200, 255)
+PINK = (255, 96, 150)
+GREEN = (100, 232, 120)
+ORANGE = (255, 160, 60)
+DARK = (12, 8, 28)
+GREY = (160, 160, 200)
+
+# ---------------------------------------------------------------
+# Tiny 3x5 pixel font
+# ---------------------------------------------------------------
+FONT = {
+    "A": [".#.", "#.#", "###", "#.#", "#.#"],
+    "B": ["##.", "#.#", "##.", "#.#", "##."],
+    "C": [".##", "#..", "#..", "#..", ".##"],
+    "D": ["##.", "#.#", "#.#", "#.#", "##."],
+    "E": ["###", "#..", "##.", "#..", "###"],
+    "F": ["###", "#..", "##.", "#..", "#.."],
+    "G": [".##", "#..", "#.#", "#.#", ".##"],
+    "H": ["#.#", "#.#", "###", "#.#", "#.#"],
+    "I": ["###", ".#.", ".#.", ".#.", "###"],
+    "J": ["..#", "..#", "..#", "#.#", ".#."],
+    "K": ["#.#", "#.#", "##.", "#.#", "#.#"],
+    "L": ["#..", "#..", "#..", "#..", "###"],
+    "M": ["#.#", "###", "###", "#.#", "#.#"],
+    "N": ["##.", "#.#", "#.#", "#.#", "#.#"],
+    "O": [".#.", "#.#", "#.#", "#.#", ".#."],
+    "P": ["##.", "#.#", "##.", "#..", "#.."],
+    "Q": [".#.", "#.#", "#.#", "##.", ".##"],
+    "R": ["##.", "#.#", "##.", "#.#", "#.#"],
+    "S": [".##", "#..", ".#.", "..#", "##."],
+    "T": ["###", ".#.", ".#.", ".#.", ".#."],
+    "U": ["#.#", "#.#", "#.#", "#.#", "###"],
+    "V": ["#.#", "#.#", "#.#", "#.#", ".#."],
+    "W": ["#.#", "#.#", "###", "###", "#.#"],
+    "X": ["#.#", "#.#", ".#.", "#.#", "#.#"],
+    "Y": ["#.#", "#.#", ".#.", ".#.", ".#."],
+    "Z": ["###", "..#", ".#.", "#..", "###"],
+    "0": ["###", "#.#", "#.#", "#.#", "###"],
+    "1": [".#.", "##.", ".#.", ".#.", "###"],
+    "2": ["##.", "..#", ".#.", "#..", "###"],
+    "3": ["##.", "..#", ".#.", "..#", "##."],
+    "4": ["#.#", "#.#", "###", "..#", "..#"],
+    "5": ["###", "#..", "##.", "..#", "##."],
+    "6": [".##", "#..", "###", "#.#", "###"],
+    "7": ["###", "..#", ".#.", ".#.", ".#."],
+    "8": ["###", "#.#", "###", "#.#", "###"],
+    "9": ["###", "#.#", "###", "..#", "##."],
+    "!": [".#.", ".#.", ".#.", "...", ".#."],
+    "?": ["##.", "..#", ".#.", "...", ".#."],
+    "-": ["...", "...", "###", "...", "..."],
+    ".": ["...", "...", "...", "...", ".#."],
+    " ": ["...", "...", "...", "...", "..."],
+}
+
+_text_cache = {}
+
+
+def text_surface(text, size, color, flip=False):
+    """Draw text with the pixel font. flip=True turns it upside down
+    so the player at the top of the screen can read it."""
+    key = (text, size, color, flip)
+    surf = _text_cache.get(key)
+    if surf is not None:
+        return surf
+    text = text.upper()
+    width = max(1, len(text) * 4 * size - size)
+    surf = pygame.Surface((width, 5 * size), pygame.SRCALPHA)
+    for i, ch in enumerate(text):
+        rows = FONT.get(ch, FONT["?"])
+        for ry, row in enumerate(rows):
+            for rx, c in enumerate(row):
+                if c == "#":
+                    surf.fill(color, (i * 4 * size + rx * size, ry * size, size, size))
+    if flip:
+        surf = pygame.transform.rotate(surf, 180)
+    _text_cache[key] = surf
+    return surf
+
+
+def draw_text(surf, text, size, color, cx, cy, flip=False):
+    """Centered pixel text with a dark drop shadow."""
+    shadow = text_surface(text, size, DARK, flip)
+    main = text_surface(text, size, color, flip)
+    rect = main.get_rect(center=(int(cx), int(cy)))
+    off = -max(1, size // 2) if flip else max(1, size // 2)
+    surf.blit(shadow, rect.move(off, off))
+    surf.blit(main, rect)
+
+
+def clamp(v, lo, hi):
+    return lo if v < lo else hi if v > hi else v
+
+
+# ---------------------------------------------------------------
+# Beepy sounds, made from square waves in code
+# ---------------------------------------------------------------
+class Sounds:
+    def __init__(self):
+        self.ok = False
+        self.bank = {}
+        try:
+            if not pygame.mixer.get_init():
+                pygame.mixer.init()
+            init = pygame.mixer.get_init()
+            if not init:
+                return
+            self.rate, self.fmt, self.channels = init
+            for i in range(6):
+                self.bank["paddle%d" % i] = self.make([(523 * (1.12 ** i), 0.06)])
+            self.bank["wall"] = self.make([(392, 0.04)], vol=0.15)
+            self.bank["score"] = self.make([(660, 0.08), (440, 0.08), (262, 0.18)])
+            self.bank["win"] = self.make(
+                [(523, 0.1), (659, 0.1), (784, 0.1), (1047, 0.3)])
+            self.bank["beep"] = self.make([(587, 0.07)], vol=0.15)
+            self.bank["go"] = self.make([(1175, 0.14)], vol=0.18)
+            self.bank["click"] = self.make([(880, 0.03), (1320, 0.05)], vol=0.15)
+            self.ok = True
+        except Exception as err:  # no sound is OK: the game still works
+            print("Sound is off:", err)
+
+    def make(self, notes, vol=0.2):
+        fmt = self.fmt
+        if fmt in (32, -32) or abs(fmt) > 32:
+            kind, peak, mid = "f", vol, 0.0
+        elif fmt == 8:
+            kind, peak, mid = "B", 127 * vol, 128
+        elif fmt == -8:
+            kind, peak, mid = "b", 127 * vol, 0
+        elif fmt == 16:
+            kind, peak, mid = "H", 32767 * vol, 32768
+        else:
+            kind, peak, mid = "h", 32767 * vol, 0
+        out = array(kind)
+        for freq, dur in notes:
+            n = int(self.rate * dur)
+            period = self.rate / freq
+            attack = max(1, int(self.rate * 0.004))
+            for i in range(n):
+                square = 1.0 if (i % period) < period / 2 else -1.0
+                env = min(1.0, i / attack) * (1.0 - i / n) ** 1.5
+                value = mid + square * peak * env
+                if kind != "f":
+                    value = int(value)
+                for _ in range(self.channels):
+                    out.append(value)
+        return pygame.mixer.Sound(buffer=out.tobytes())
+
+    def play(self, name):
+        if self.ok and name in self.bank:
+            self.bank[name].play()
+
+
+class SilentSounds:
+    ok = False
+
+    def play(self, name):
+        pass
+
+
+# ---------------------------------------------------------------
+# Game pieces
+# ---------------------------------------------------------------
+class Button:
+    def __init__(self, label, center_y, color, width=130, height=34):
+        self.label = label
+        self.color = color
+        self.rect = pygame.Rect(0, 0, width, height)
+        self.rect.center = (LW // 2, center_y)
+
+    def hit(self, x, y):
+        return self.rect.inflate(6, 6).collidepoint(x, y)
+
+    def draw(self, surf):
+        r = self.rect
+        pygame.draw.rect(surf, DARK, r.move(3, 3))
+        pygame.draw.rect(surf, self.color, r)
+        light = tuple(min(255, c + 70) for c in self.color)
+        dark = tuple(max(0, c - 80) for c in self.color)
+        pygame.draw.rect(surf, light, (r.x, r.y, r.w, 2))
+        pygame.draw.rect(surf, dark, (r.x, r.bottom - 3, r.w, 3))
+        pygame.draw.rect(surf, WHITE, r, 1)
+        draw_text(surf, self.label, 2, WHITE, r.centerx, r.centery)
+
+
+class Paddle:
+    def __init__(self, y, color):
+        self.y = y
+        self.color = color
+        self.x = (LW - PADDLE_W) / 2
+        self.score = 0
+        self.err = 0.0
+
+    @property
+    def center(self):
+        return self.x + PADDLE_W / 2
+
+    def move_to(self, cx):
+        self.x = clamp(cx - PADDLE_W / 2, 0, LW - PADDLE_W)
+
+    def nudge(self, dx):
+        self.x = clamp(self.x + dx, 0, LW - PADDLE_W)
+
+    def draw(self, surf):
+        r = pygame.Rect(int(self.x), self.y, PADDLE_W, PADDLE_H)
+        pygame.draw.rect(surf, DARK, r.move(1, 1))
+        pygame.draw.rect(surf, self.color, r)
+        light = tuple(min(255, c + 90) for c in self.color)
+        dark = tuple(max(0, c - 90) for c in self.color)
+        pygame.draw.rect(surf, light, (r.x, r.y, r.w, 1))
+        pygame.draw.rect(surf, dark, (r.x, r.bottom - 1, r.w, 1))
+
+
+# ---------------------------------------------------------------
+# The game
+# ---------------------------------------------------------------
+class App:
+    def __init__(self, screen=None, sounds=None):
+        self.screen = screen
+        self.canvas = pygame.Surface((LW, LH))
+        self.sounds = sounds if sounds is not None else Sounds()
+        self.running = True
+        self.state = "menu"
+        self.mode = 1
+        self.bottom_ai = False      # used by the automatic tests
+        self.t = 0.0                # seconds spent in the current state
+        self.clock_s = 0.0          # seconds since the game started
+        self.last_finger = -10.0
+        self.pointers = {}
+        self.particles = []
+        self.trail = []
+        self.first_serve = True
+        self.winner = None
+        self.bottom = Paddle(BOTTOM_Y, BLUE)
+        self.top = Paddle(TOP_Y, PINK)
+        self.hits = 0
+        self.top_speed = 0.0
+        self.reset_ball(direction=random.choice((-1, 1)))
+        # The menu has a demo ball bouncing around
+        self.vx, self.vy = 1.3, 1.1
+
+        self.menu_buttons = [
+            Button("1 PLAYER", 178, BLUE),
+            Button("2 PLAYERS", 226, PINK),
+        ]
+        self.over_buttons = [
+            Button("PLAY AGAIN", LH // 2 - 24, GREEN),
+            Button("MENU", LH // 2 + 24, ORANGE),
+        ]
+        self.pause_buttons = [
+            Button("RESUME", LH // 2 - 24, GREEN),
+            Button("MENU", LH // 2 + 24, ORANGE),
+        ]
+        self.pause_rect = pygame.Rect(3, LH // 2 - 9, 18, 18)
+
+    # ---------- setup ----------
+    def reset_ball(self, direction):
+        self.bx = LW / 2 - BALL / 2
+        self.by = LH / 2 - BALL / 2
+        self.vx = self.vy = 0.0
+        self.speed = START_SPEED
+        self.serve_dir = direction
+        self.trail = []
+
+    def start(self, mode):
+        self.mode = mode
+        self.bottom.score = self.top.score = 0
+        self.bottom.move_to(LW / 2)
+        self.top.move_to(LW / 2)
+        self.winner = None
+        self.first_serve = True
+        self.hits = 0
+        self.top_speed = 0.0
+        self.pointers.clear()
+        self.particles.clear()
+        self.reset_ball(random.choice((-1, 1)))
+        self.set_state("serve")
+        self.sounds.play("click")
+
+    def set_state(self, state):
+        self.state = state
+        self.t = 0.0
+
+    def launch(self):
+        angle = random.uniform(-0.5, 0.5)
+        self.vx = self.speed * math.sin(angle)
+        self.vy = self.speed * math.cos(angle) * self.serve_dir
+        self.top.err = random.uniform(-12, 12)
+        self.bottom.err = random.uniform(-12, 12)
+        self.set_state("play")
+        self.sounds.play("go")
+
+    # ---------- input ----------
+    def handle_event(self, e):
+        if e.type == pygame.QUIT:
+            self.running = False
+        elif e.type == pygame.FINGERDOWN:
+            self.last_finger = self.clock_s
+            self.pointer_down(("f", e.touch_id, e.finger_id), e.x * LW, e.y * LH)
+        elif e.type == pygame.FINGERMOTION:
+            self.last_finger = self.clock_s
+            self.pointer_move(("f", e.touch_id, e.finger_id), e.x * LW, e.y * LH)
+        elif e.type == pygame.FINGERUP:
+            self.last_finger = self.clock_s
+            self.pointers.pop(("f", e.touch_id, e.finger_id), None)
+        elif e.type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEMOTION, pygame.MOUSEBUTTONUP):
+            # Phones also send pretend "mouse" events for each touch.
+            # Skip those so a tap is not counted twice.
+            if getattr(e, "touch", False) or self.clock_s - self.last_finger < 0.6:
+                return
+            x, y = e.pos[0] / SCALE, e.pos[1] / SCALE
+            if e.type == pygame.MOUSEBUTTONDOWN and e.button == 1:
+                self.pointer_down("mouse", x, y)
+            elif e.type == pygame.MOUSEMOTION and "mouse" in self.pointers:
+                self.pointer_move("mouse", x, y)
+            elif e.type == pygame.MOUSEBUTTONUP and e.button == 1:
+                self.pointers.pop("mouse", None)
+        elif e.type == pygame.KEYDOWN:
+            self.key_down(e.key)
+
+    def key_down(self, key):
+        if key in (pygame.K_ESCAPE, pygame.K_p):
+            if self.state in ("serve", "play"):
+                self.pause()
+            elif self.state == "paused":
+                self.resume()
+        elif key in (pygame.K_RETURN, pygame.K_SPACE):
+            if self.state == "menu":
+                self.start(1)
+            elif self.state == "over" and self.t > 0.8:
+                self.start(self.mode)
+            elif self.state == "paused":
+                self.resume()
+        elif key == pygame.K_1 and self.state == "menu":
+            self.start(1)
+        elif key == pygame.K_2 and self.state == "menu":
+            self.start(2)
+
+    def pointer_down(self, pid, x, y):
+        if self.state == "menu":
+            for i, b in enumerate(self.menu_buttons):
+                if b.hit(x, y):
+                    self.start(i + 1)
+        elif self.state == "over":
+            if self.t < 0.8:   # stops a stray tap skipping the winner screen
+                return
+            if self.over_buttons[0].hit(x, y):
+                self.start(self.mode)
+            elif self.over_buttons[1].hit(x, y):
+                self.go_menu()
+        elif self.state == "paused":
+            if self.pause_buttons[0].hit(x, y):
+                self.resume()
+            elif self.pause_buttons[1].hit(x, y):
+                self.go_menu()
+        elif self.state in ("serve", "play"):
+            if self.pause_rect.inflate(10, 10).collidepoint(x, y):
+                self.pause()
+                return
+            side = self.side_for(y)
+            self.pointers[pid] = side
+            self.steer(side, x)
+
+    def pointer_move(self, pid, x, y):
+        side = self.pointers.get(pid)
+        if side and self.state in ("serve", "play"):
+            self.steer(side, x)
+
+    def side_for(self, y):
+        if self.mode == 1:
+            return "bottom"          # one player: drag anywhere
+        return "bottom" if y >= LH / 2 else "top"
+
+    def steer(self, side, x):
+        paddle = self.bottom if side == "bottom" else self.top
+        paddle.move_to(x)
+
+    def pause(self):
+        self.paused_from = self.state
+        self.paused_t = self.t
+        self.pointers.clear()
+        self.set_state("paused")
+        self.sounds.play("click")
+
+    def resume(self):
+        self.state = self.paused_from
+        self.t = self.paused_t
+        self.sounds.play("click")
+
+    def go_menu(self):
+        self.pointers.clear()
+        self.particles.clear()
+        self.reset_ball(1)
+        self.vx, self.vy = 1.3, 1.1
+        self.set_state("menu")
+        self.sounds.play("click")
+
+    # ---------- update ----------
+    def step(self, dt, events=()):
+        """dt is measured in frames (1.0 = one 60th of a second)."""
+        secs = dt / FPS
+        self.clock_s += secs
+        for e in events:
+            self.handle_event(e)
+        if self.state == "paused":
+            return
+        self.t += secs
+        self.update_particles(dt)
+
+        if self.state == "menu":
+            self.update_demo(dt)
+            return
+        if self.state == "over":
+            if random.random() < 0.3 * dt:
+                self.confetti()
+            return
+
+        self.keyboard(dt)
+        if self.mode == 1:
+            self.ai(self.top, dt, coming=self.vy < 0)
+        if self.bottom_ai:
+            self.ai(self.bottom, dt, coming=self.vy > 0)
+
+        if self.state == "serve":
+            before = int((SERVE_TIME - (self.t - secs)) / 0.4)
+            after = int((SERVE_TIME - self.t) / 0.4)
+            if after != before and 0 <= after <= 2:
+                self.sounds.play("beep")
+            if self.t >= SERVE_TIME:
+                self.first_serve = False
+                self.launch()
+            return
+
+        self.move_ball(dt)
+
+    def keyboard(self, dt):
+        try:
+            keys = pygame.key.get_pressed()
+        except pygame.error:
+            return
+        left_right = keys[pygame.K_RIGHT] - keys[pygame.K_LEFT]
+        a_d = keys[pygame.K_d] - keys[pygame.K_a]
+        if self.mode == 1:
+            self.bottom.nudge((left_right + a_d) * KEY_SPEED * dt)
+        else:
+            self.bottom.nudge(left_right * KEY_SPEED * dt)
+            self.top.nudge(a_d * KEY_SPEED * dt)
+
+    def ai(self, paddle, dt, coming):
+        if coming and self.state == "play":
+            target = self.bx + BALL / 2 + paddle.err
+        else:
+            target = LW / 2
+        step = AI_SPEED * dt
+        paddle.nudge(clamp(target - paddle.center, -step, step))
+
+    def move_ball(self, dt):
+        self.trail.append((self.bx, self.by))
+        if len(self.trail) > 4:
+            self.trail.pop(0)
+        # Move in small steps so a fast ball never skips through a paddle
+        steps = max(1, int(math.ceil(max(abs(self.vx), abs(self.vy)) * dt)))
+        for _ in range(steps):
+            self.bx += self.vx * dt / steps
+            self.by += self.vy * dt / steps
+            if self.bx < 0:
+                self.bx = 0
+                self.vx = abs(self.vx)
+                self.sounds.play("wall")
+            elif self.bx > LW - BALL:
+                self.bx = LW - BALL
+                self.vx = -abs(self.vx)
+                self.sounds.play("wall")
+            if self.vy > 0 and self.touching(self.bottom):
+                self.bounce(self.bottom, -1)
+            elif self.vy < 0 and self.touching(self.top):
+                self.bounce(self.top, 1)
+            if self.by > LH:
+                self.point(self.top, loser=self.bottom)
+                return
+            if self.by + BALL < 0:
+                self.point(self.bottom, loser=self.top)
+                return
+
+    def touching(self, p):
+        return (self.by + BALL >= p.y and self.by <= p.y + PADDLE_H
+                and self.bx + BALL >= p.x and self.bx <= p.x + PADDLE_W)
+
+    def bounce(self, paddle, direction):
+        off = ((self.bx + BALL / 2) - paddle.center) / (PADDLE_W / 2 + BALL / 2)
+        off = clamp(off, -1.0, 1.0)
+        if abs(off) < 0.08:
+            off += random.uniform(-0.15, 0.15)
+        self.speed = min(self.speed * SPEED_UP, MAX_SPEED)
+        self.top_speed = max(self.top_speed, self.speed)
+        angle = off * MAX_ANGLE
+        self.vx = self.speed * math.sin(angle)
+        self.vy = self.speed * math.cos(angle) * direction
+        self.by = paddle.y - BALL if direction < 0 else paddle.y + PADDLE_H
+        self.hits += 1
+        # the other paddle's computer brain aims a little differently each time
+        other = self.top if paddle is self.bottom else self.bottom
+        other.err = random.uniform(-12, 12)
+        level = int((self.speed - START_SPEED) / (MAX_SPEED - START_SPEED) * 5.99)
+        self.sounds.play("paddle%d" % clamp(level, 0, 5))
+        self.sparks(self.bx + BALL / 2, self.by + BALL / 2, paddle.color, 8)
+
+    def point(self, scorer, loser):
+        scorer.score += 1
+        self.sparks(self.bx + BALL / 2, clamp(self.by, 4, LH - 4), scorer.color, 18)
+        if scorer.score >= WIN_SCORE:
+            self.winner = "bottom" if scorer is self.bottom else "top"
+            self.pointers.clear()
+            self.set_state("over")
+            self.sounds.play("win")
+            for _ in range(20):
+                self.confetti()
+        else:
+            self.sounds.play("score")
+            # serve towards the player who just missed
+            self.reset_ball(1 if loser is self.bottom else -1)
+            self.set_state("serve")
+
+    def update_demo(self, dt):
+        self.bx += self.vx * dt
+        self.by += self.vy * dt
+        if self.bx < 0 or self.bx > LW - BALL:
+            self.vx = -self.vx
+            self.bx = clamp(self.bx, 0, LW - BALL)
+        if self.by < 0 or self.by > LH - BALL:
+            self.vy = -self.vy
+            self.by = clamp(self.by, 0, LH - BALL)
+
+    # ---------- sparkly bits ----------
+    def sparks(self, x, y, color, n):
+        for _ in range(n):
+            a = random.uniform(0, math.tau)
+            s = random.uniform(0.5, 2.2)
+            self.particles.append([x, y, math.cos(a) * s, math.sin(a) * s,
+                                   random.uniform(12, 26), color])
+
+    def confetti(self):
+        color = random.choice((YELLOW, BLUE, PINK, GREEN, ORANGE, WHITE))
+        self.particles.append([random.uniform(0, LW), -4, random.uniform(-0.4, 0.4),
+                               random.uniform(0.6, 1.6), 400, color])
+
+    def update_particles(self, dt):
+        alive = []
+        for p in self.particles:
+            p[0] += p[2] * dt
+            p[1] += p[3] * dt
+            p[4] -= dt
+            if p[4] > 0 and -10 < p[1] < LH + 10:
+                alive.append(p)
+        self.particles = alive[-300:]
+
+    # ---------- drawing ----------
+    def draw(self):
+        c = self.canvas
+        half = LH // 2
+        if self.state == "menu":
+            c.fill(BG_BOTTOM)
+        else:
+            c.fill(BG_TOP, (0, 0, LW, half))
+            c.fill(BG_BOTTOM, (0, half, LW, LH - half))
+        # side walls
+        c.fill(NET, (0, 0, 1, LH))
+        c.fill(NET, (LW - 1, 0, 1, LH))
+
+        if self.state == "menu":
+            self.draw_menu(c)
+        else:
+            self.draw_field(c)
+            if self.state == "serve":
+                self.draw_serve(c)
+            elif self.state == "over":
+                self.draw_over(c)
+            elif self.state == "paused":
+                self.draw_paused(c)
+
+        for p in self.particles:
+            c.fill(p[5], (int(p[0]), int(p[1]), 2, 2))
+
+    def draw_field(self, c):
+        half = LH // 2
+        for x in range(4, LW, 10):
+            c.fill(NET, (x, half - 1, 6, 2))
+        flip = self.mode == 2
+        draw_text(c, str(self.top.score), 4, PINK, LW - 22, half - 18, flip=flip)
+        draw_text(c, str(self.bottom.score), 4, BLUE, LW - 22, half + 18)
+        if self.state != "over":
+            # pause button
+            r = self.pause_rect
+            pygame.draw.rect(c, DARK, r.move(1, 1))
+            pygame.draw.rect(c, GREY, r)
+            c.fill(DARK, (r.x + 5, r.y + 4, 3, 10))
+            c.fill(DARK, (r.x + 10, r.y + 4, 3, 10))
+        self.top.draw(c)
+        self.bottom.draw(c)
+        if self.state in ("play", "paused", "serve"):
+            for i, (tx, ty) in enumerate(self.trail):
+                shade = 70 + i * 35
+                c.fill((shade, shade - 20, 30), (int(tx) + 1, int(ty) + 1, BALL - 2, BALL - 2))
+            r = pygame.Rect(int(self.bx), int(self.by), BALL, BALL)
+            c.fill(DARK, r.move(1, 1))
+            c.fill(YELLOW, r)
+            c.fill(WHITE, (r.x + 1, r.y + 1, 1, 1))
+
+    def draw_serve(self, c):
+        left = SERVE_TIME - self.t
+        num = int(left / 0.4) + 1
+        if num <= 3:
+            draw_text(c, str(num), 5, WHITE, LW // 2, LH // 2 - 26)
+            if self.mode == 2:
+                draw_text(c, str(num), 5, WHITE, LW // 2, LH // 2 + 26, flip=True)
+        if self.first_serve:
+            if self.mode == 1:
+                draw_text(c, "YOU", 2, BLUE, LW // 2, BOTTOM_Y - 40)
+                draw_text(c, "DRAG TO MOVE", 1, WHITE, LW // 2, BOTTOM_Y - 26)
+                draw_text(c, "COMPUTER", 2, PINK, LW // 2, TOP_Y + 30)
+            else:
+                draw_text(c, "PLAYER 1", 2, BLUE, LW // 2, BOTTOM_Y - 40)
+                draw_text(c, "DRAG TO MOVE", 1, WHITE, LW // 2, BOTTOM_Y - 26)
+                draw_text(c, "PLAYER 2", 2, PINK, LW // 2, TOP_Y + 40, flip=True)
+                draw_text(c, "DRAG TO MOVE", 1, WHITE, LW // 2, TOP_Y + 26, flip=True)
+
+    def draw_over(self, c):
+        if self.mode == 1:
+            if self.winner == "bottom":
+                draw_text(c, "YOU WIN!", 3, GREEN, LW // 2, LH - 70)
+            else:
+                draw_text(c, "NICE TRY!", 3, ORANGE, LW // 2, LH - 76)
+                draw_text(c, "COMPUTER WINS", 1, WHITE, LW // 2, LH - 58)
+        else:
+            top_won = self.winner == "top"
+            draw_text(c, "YOU WIN!" if top_won else "GOOD GAME!", 3,
+                      GREEN if top_won else ORANGE, LW // 2, 70, flip=True)
+            draw_text(c, "GOOD GAME!" if top_won else "YOU WIN!", 3,
+                      ORANGE if top_won else GREEN, LW // 2, LH - 70)
+        if self.t >= 0.8:
+            for b in self.over_buttons:
+                b.draw(c)
+
+    def draw_paused(self, c):
+        shade = pygame.Surface((LW, LH), pygame.SRCALPHA)
+        shade.fill((0, 0, 0, 150))
+        c.blit(shade, (0, 0))
+        draw_text(c, "PAUSED", 3, WHITE, LW // 2, LH // 2 - 70)
+        for b in self.pause_buttons:
+            b.draw(c)
+
+    def draw_menu(self, c):
+        # demo ball
+        c.fill(YELLOW, (int(self.bx), int(self.by), BALL, BALL))
+        # decorative paddles
+        c.fill(PINK, (LW // 2 - 50, 26, PADDLE_W, PADDLE_H))
+        c.fill(BLUE, (LW // 2 + 14, LH - 30, PADDLE_W, PADDLE_H))
+        bob = int(math.sin(self.t * 3) * 3)
+        draw_text(c, "PADDLE", 5, YELLOW, LW // 2, 72 + bob)
+        draw_text(c, "PALS", 5, PINK, LW // 2, 106 + bob)
+        draw_text(c, "FIRST TO 5 WINS!", 1, WHITE, LW // 2, 138)
+        for b in self.menu_buttons:
+            b.draw(c)
+        draw_text(c, "ONE PHONE - TWO PLAYERS", 1, GREY, LW // 2, 256)
+        draw_text(c, "ONE AT EACH END", 1, GREY, LW // 2, 266)
+
+    def render(self):
+        self.draw()
+        if self.screen is not None:
+            pygame.transform.scale(self.canvas, (W, H), self.screen)
+            pygame.display.flip()
+
+
+async def main():
+    try:
+        pygame.mixer.pre_init(44100, -16, 1, 512)
+    except Exception:
+        pass
+    pygame.init()
+    screen = pygame.display.set_mode((W, H))
+    pygame.display.set_caption("Paddle Pals")
+    app = App(screen)
+    clock = pygame.time.Clock()
+    while app.running:
+        ms = clock.tick(FPS)
+        dt = min(ms / (1000 / FPS), 3.0)
+        app.step(dt, pygame.event.get())
+        app.render()
+        await asyncio.sleep(0)
+    pygame.quit()
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
