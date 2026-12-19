@@ -238,6 +238,8 @@ ANIMAL_COLORS = {
     "J": (50, 70, 140), "K": (40, 30, 45), "R": (230, 50, 80),
     "T": (225, 165, 130), "H": (150, 95, 55), "Q": (200, 65, 130), "V": (220, 95, 110),
     "M": (40, 95, 180), "D": (35, 50, 105),
+    "A": (60, 190, 180), "a": (35, 135, 130), "Y": (250, 220, 120), "I": (70, 55, 95),
+    "F": (215, 60, 60), "f": (150, 35, 45),
 }
 SPRITES = {
     "bunny": [
@@ -540,56 +542,88 @@ def draw_chest(surf, cx, cy, s=2, opened=False, shake=0):
 # ---------------------------------------------------------------
 HEROES = {
     "emily": dict(name="EMILY", color=PINK, art=[
-        ".....KKKKKK.KK..",
-        "....KNNNNNNKRRK.",
-        "...KNNHHNNNNKRRK",
-        "..KNHHNNNNNNNKK.",
-        "..KNNNNNNNNNNNK.",
-        ".KNNSSSSSSSSSNNK",
-        ".KNSSSSSSSSSSSNK",
-        ".KNSwkSSSSwkSSNK",
-        ".KNSwkSSSSwkSSNK",
-        ".KNSSSSSSSSSSSNK",
-        ".KNSpSSSTSSSpSNK",
-        ".KNSSSSVVVSSSSNK",
-        ".KNNKTSSSSSTKNNK",
-        "..KNNKKSSSKKNNK.",
-        "...KPPPPPPPPPK..",
-        "..KPPPPPPPPPPPK.",
-        ".KSKPPPPPPPPPKSK",
-        ".KSKQQQQQQQQQKSK",
-        "..KKPPPPPPPPPKK.",
-        "..KQPPPPPPPPPQK.",
-        "..KKKKSSKSSKKKK.",
-        "....KSSK.KSSK...",
-        "...KwwwK.KwwwK..",
-        "...KKKKK.KKKKK..",
+        "......KKKKKKK.......",
+        ".....KNNNNNNNKK.....",
+        "....KNNHHHNNNNNK....",
+        "...KNNHHNNNNNNNNK...",
+        "...KNHNNNNNNNNNNK...",
+        "..KNNNSSSSSSSSNNNK..",
+        "..KNNSSSSSSSSSSNNK..",
+        "..KNNSNNSSSSNNSNNK..",
+        "..KNNSSkSSSSkSSNNK..",
+        "..KNNSSkSSSSkSSNNK..",
+        "..KNNSpSSSSSSpSNNK..",
+        "..KNNSSSSVVSSSSNNK..",
+        "..KNNKSSSSSSSSKNNK..",
+        "..KNNNKKSSSSKKNNNK..",
+        "..KNNKAAAAAAAAKNNK..",
+        "...KKAAAAAAAAAAKK...",
+        "...KAAAAAAAAAAAAK...",
+        "..KAKAAAAAAAAAAKAK..",
+        "..KAKAAAAYAAAAAKAK..",
+        "..KAKAAAYYYAAAAKAK..",
+        "..KAKAAAAYAAAAAKAK..",
+        "..KAKaAAAAAAAAaKAK..",
+        "..KSKaaaaaaaaaaKSK..",
+        "..KSKJJJJJJJJJJKSK..",
+        "...KKJJJJJJJJJJKK...",
+        "....KJJJJJJJJJJK....",
+        "...KJJJJJJJJJJJJK...",
+        "...KDDDDDDDDDDDDK...",
+        "....KIIIK..KIIIK....",
+        "....KIIIK..KIIIK....",
+        "....KIIIK..KIIIK....",
+        "....KIIIK..KIIIK....",
+        "....KIIIK..KIIIK....",
+        "....KIIIK..KIIIK....",
+        "....KIIIK..KIIIK....",
+        "....KIIIK..KIIIK....",
+        "...KwwwwK..KwwwwK...",
+        "...KwwwwK..KwwwwK...",
+        "...KccccK..KccccK...",
+        "...KKKKKK..KKKKKK...",
     ]),
     "rod": dict(name="ROD", color=BLUE, art=[
-        "...K.K..K.K.....",
-        "..KNKNKKNKNK....",
-        ".KNNNNNNNNNNK...",
-        ".KNHHNHHNNNNNK..",
-        ".KNNNNNNNNNNNK..",
-        ".KNSSSSSSSSSNK..",
-        "KNSSSSSSSSSSSNK.",
-        "KSSwkSSSSSwkSSK.",
-        "KSSwkSSSSSwkSSK.",
-        ".KSSSSSTSSSSSK..",
-        ".KSpSSSTSSSSpK..",
-        ".KSSSkSSSSkSSK..",
-        "..KTSSkkkkSTK...",
-        "...KKSSSSSKK....",
-        "..KLLLLLLLLLK...",
-        ".KLLLLLLLLLLLK..",
-        "KSKLLLLLLLLLKSK.",
-        "KSKMLLLLLLLMKSK.",
-        ".KKMLLLLLLLMKK..",
-        "..KJJJJJJJJJK...",
-        "..KJJJDKDJJJK...",
-        "..KJJDK.KDJJK...",
-        ".KwwwK...KwwwK..",
-        ".KKKKK...KKKKK..",
+        "......KKKKKK........",
+        "....KKNNNNNNKK......",
+        "...KNNNHHHNNNNK.....",
+        "..KNNHHNNNNNNNNK....",
+        "..KNNNNNNNNNNNNNK...",
+        "..KNNNNNNNNNNSSNK...",
+        "..KNSSSSSSSSSSSNK...",
+        "..KNSNNSSSSNNSSSK...",
+        "..KSSSkSSSSSkSSSK...",
+        "..KSSSkSSSSSkSSSK...",
+        "..KSSSSSSTSSSSSSK...",
+        "..KSSSSSVVVSSSSSK...",
+        "...KTSSSSSSSSSTK....",
+        "....KKKSSSSKKKK.....",
+        "...KFFFFwFFwFFFK....",
+        "..KFFFFFwFFwFFFFK...",
+        "..KFFFFFFFFFFFFFK...",
+        ".KFKFFFFFFFFFFFKFK..",
+        ".KFKFFFFFFFFFFFKFK..",
+        ".KFKFFFFFFFFFFFKFK..",
+        ".KFKFFFFFFFFFFFKFK..",
+        ".KfKfFFFFFFFFFfKfK..",
+        ".KSKfffffffffffKSK..",
+        ".KSKKJJJJJJJJJKKSK..",
+        "..KK.KJJJJJJJJK.KK..",
+        ".....KJJJJJJJJK.....",
+        "....KJJJJKKJJJJK....",
+        "....KJJJK..KJJJK....",
+        "....KJJJK..KJJJK....",
+        "....KJJDK..KJJDK....",
+        "....KJJDK..KJJDK....",
+        "....KJJDK..KJJDK....",
+        "....KJJDK..KJJDK....",
+        "....KJJDK..KJJDK....",
+        "....KDDDK..KDDDK....",
+        "....KDDDK..KDDDK....",
+        "...KwwwwK..KwwwwK...",
+        "...KFFwwK..KFFwwK...",
+        "...KccccK..KccccK...",
+        "...KKKKKK..KKKKKK...",
     ]),
 }
 STORY_SLOTS = 3
@@ -2098,7 +2132,7 @@ class App:
                 draw_text(c, "+ NEW GAME", 2, WHITE, r.centerx, r.centery + 3)
             else:
                 hero = HEROES[slot["hero"]]
-                draw_hero(c, slot["hero"], r.x + 26, r.centery + 3, scale=2)
+                draw_hero(c, slot["hero"], r.x + 26, r.centery + 3, scale=1)
                 c.blit(text_surface(hero["name"], 2, hero["color"]), (r.x + 48, r.y + 18))
                 c.blit(text_surface("CHAPTER %d" % slot["chapter"], 1, WHITE), (r.x + 48, r.y + 34))
                 c.blit(text_surface("TAP TO PLAY", 1, GREY), (r.x + 48, r.y + 44))
@@ -2124,8 +2158,8 @@ class App:
         draw_text(c, "WANT TO BE?", 3, YELLOW, LW // 2, 46)
         for i, (hero, b) in enumerate(self.pick_buttons.items()):
             bob = int(math.sin(self.t * 4 + i * 1.6) * 3)
-            pygame.draw.circle(c, (30, 30, 70), (b.rect.centerx, 136), 34)
-            draw_hero(c, hero, b.rect.centerx, 136 + bob, scale=3)
+            pygame.draw.circle(c, (30, 30, 70), (b.rect.centerx, 140), 40)
+            draw_hero(c, hero, b.rect.centerx, 136 + bob, scale=2)
             b.draw(c)
         draw_text(c, "SAVE %d" % (self.story_slot + 1), 1, GREY, LW // 2, 256)
         self.story_back.draw(c)
@@ -2138,7 +2172,7 @@ class App:
         hero = HEROES[slot["hero"]]
         draw_text(c, "STORY - SAVE %d" % (self.story_slot + 1), 1, GREY, LW // 2, 12)
         bob = int(math.sin(self.t * 3) * 3)
-        draw_hero(c, slot["hero"], LW // 2, 76 + bob, scale=4)
+        draw_hero(c, slot["hero"], LW // 2, 72 + bob, scale=2)
         draw_text(c, "HI, I'M %s!" % hero["name"], 2, hero["color"], LW // 2, 134)
         sign = pygame.Rect(26, 154, LW - 52, 70)
         for px in (sign.x + 18, sign.right - 22):
