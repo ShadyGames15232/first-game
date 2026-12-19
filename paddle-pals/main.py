@@ -2448,7 +2448,7 @@ class App:
             draw_portrait(c, hero, pygame.Rect(3, LH - 49, 45, 46),
                           HEROES[hero]["name"], HEROES[hero]["color"])
         flip = self.mode == 2
-        draw_text(c, str(self.top.score), 4, PINK, LW - 22, half - 18, flip=flip)
+        draw_text(c, str(self.top.score), 4, self.top.color, LW - 22, half - 18, flip=flip)
         draw_text(c, str(self.bottom.score), 4, BLUE, LW - 22, half + 18)
         if self.state != "over":
             # pause button
