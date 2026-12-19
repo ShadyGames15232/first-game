@@ -113,6 +113,7 @@ FONT = {
     "/": ["..#", "..#", ".#.", "#..", "#.."],
     "'": [".#.", ".#.", "...", "...", "..."],
     ",": ["...", "...", "...", ".#.", "#.."],
+    "%": ["#.#", "..#", ".#.", "#..", "#.#"],
 }
 
 _text_cache = {}
@@ -615,6 +616,8 @@ class Sounds:
         self.music = {}
         self.music_todo = []
         self.music_playing = False
+        self.music_volume = 1.0
+        self.sfx_volume = 1.0
         try:
             if not pygame.mixer.get_init():
                 pygame.mixer.init()
@@ -678,10 +681,19 @@ class Sounds:
         return (self.ok and not self.music_todo
                 and all(self.music.get(n) is not None for n in ("lead", "bass", "drums")))
 
+    def set_volumes(self, music, sfx):
+        """music and sfx go from 0.0 (silent) to 1.0 (loudest)."""
+        self.music_volume = music
+        self.sfx_volume = sfx
+        for snd in self.music.values():
+            if snd is not None:
+                snd.set_volume(music)
+
     def start_music(self):
         if self.music_playing or not self.music_ready():
             return
         for ch, name in zip(self.music_channels, ("lead", "bass", "drums")):
+            self.music[name].set_volume(self.music_volume)
             ch.play(self.music[name], loops=-1)
         self.music_playing = True
 
@@ -716,7 +728,7 @@ class Sounds:
 
     def make_track(self, name):
         step_n = int(self.rate * MUSIC_STEP)
-        vol = {"lead": 0.07, "bass": 0.09, "drums": 0.07}[name]
+        vol = {"lead": 0.11, "bass": 0.15, "drums": 0.11}[name]
         kind, peak, mid = self.sample_format(vol)
         silence = array(kind, [mid if kind == "f" else int(mid)]) * self.channels
         out = array(kind)
@@ -781,7 +793,8 @@ class Sounds:
             return
         if name not in self.bank:
             self.build(name)
-        if self.bank.get(name) is not None:
+        if self.bank.get(name) is not None and self.sfx_volume > 0:
+            self.bank[name].set_volume(self.sfx_volume)
             self.bank[name].play()
 
 
@@ -799,6 +812,9 @@ class SilentSounds:
         pass
 
     def stop_music(self):
+        pass
+
+    def set_volumes(self, music, sfx):
         pass
 
 
@@ -927,8 +943,16 @@ class App:
         self.puck = saved.get("puck", "classic")
         if self.puck not in self.owned:
             self.puck = "classic"
-        self.music_on = bool(saved.get("music", True))
+        # volumes from 0.0 to 1.0 (an old "music off" setting becomes 0)
+        self.music_vol = clamp(float(saved.get("music_vol", 0.6 if saved.get("music", True) else 0.0)), 0, 1)
+        self.sfx_vol = clamp(float(saved.get("sfx_vol", 1.0)), 0, 1)
+        self.last_music_vol = self.music_vol or 0.6
+        self.sounds.set_volumes(self.music_vol, self.sfx_vol)
         self.music_rect = pygame.Rect(LW - 22, 3, 19, 17)
+        self.sliders = {"music": pygame.Rect(22, 112, LW - 44, 8),
+                        "sfx": pygame.Rect(22, 196, LW - 44, 8)}
+        self.sound_back = Button("BACK", 282, GREY, width=80, height=26)
+        self.last_preview = 0.0
         self.reward = 0
         self.reveal = None              # (puck id, was it a duplicate?)
         self.scare_until = self.scare_show_until = 0.0
@@ -1074,7 +1098,7 @@ class App:
                 self.pause()
             elif self.state == "paused":
                 self.resume()
-            elif self.state in ("level", "chest", "pucks"):
+            elif self.state in ("level", "chest", "pucks", "sound"):
                 self.go_menu()
             elif self.state == "opening":
                 self.set_state("chest")
@@ -1092,7 +1116,16 @@ class App:
         elif key == pygame.K_2 and self.state == "menu":
             self.start(2)
         elif key == pygame.K_m and self.state == "menu":
-            self.music_on = not self.music_on
+            # quick mute / unmute
+            if self.music_vol > 0:
+                self.last_music_vol = self.music_vol
+                self.set_volume("music", 0.0)
+            else:
+                self.set_volume("music", self.last_music_vol)
+            self.save()
+        elif key in (pygame.K_LEFT, pygame.K_RIGHT) and self.state == "sound":
+            step = 0.1 if key == pygame.K_RIGHT else -0.1
+            self.set_volume("music", round(clamp(self.music_vol + step, 0, 1), 1))
             self.save()
         elif key == pygame.K_c and self.state == "menu":
             self.set_state("chest")
@@ -1117,7 +1150,8 @@ class App:
     # ---------- coins, chests, pucks ----------
     def save(self):
         self.storage.save({"coins": self.coins, "owned": self.owned, "puck": self.puck,
-                           "music": self.music_on})
+                           "music_vol": round(self.music_vol, 2),
+                           "sfx_vol": round(self.sfx_vol, 2)})
 
     def open_chest(self, rng=random):
         if self.coins < CHEST_COST:
@@ -1173,9 +1207,16 @@ class App:
 
     def pointer_down(self, pid, x, y, finger=False):
         if self.state == "menu" and self.music_rect.inflate(8, 8).collidepoint(x, y):
-            self.music_on = not self.music_on
-            self.save()
+            self.set_state("sound")
             self.sounds.play("click")
+        elif self.state == "sound":
+            for name, r in self.sliders.items():
+                if r.inflate(16, 28).collidepoint(x, y):
+                    self.pointers[pid] = name          # this finger now drags that slider
+                    self.slide(name, x)
+            if self.sound_back.hit(x, y):
+                self.save()
+                self.go_menu()
         elif self.state == "menu":
             if self.menu_buttons[0].hit(x, y):
                 self.choose_level()
@@ -1237,8 +1278,29 @@ class App:
 
     def pointer_move(self, pid, x, y, finger=False):
         side = self.pointers.get(pid)
+        if side in self.sliders and self.state == "sound":
+            self.slide(side, x)
+            return
         if side and self.state in ("serve", "play"):
             self.steer(side, x, y, finger)
+
+    def set_volume(self, name, value):
+        value = clamp(value, 0.0, 1.0)
+        if name == "music":
+            self.music_vol = value
+        else:
+            self.sfx_vol = value
+        self.sounds.set_volumes(self.music_vol, self.sfx_vol)
+
+    def slide(self, name, x):
+        """Move a volume slider to finger position x."""
+        r = self.sliders[name]
+        value = round(clamp((x - r.x) / r.w, 0.0, 1.0) * 20) / 20     # steps of 5%
+        self.set_volume(name, value)
+        if name == "sfx" and self.clock_s - self.last_preview > 0.15:
+            self.last_preview = self.clock_s
+            self.sounds.play("beep")        # let you hear how loud the beeps are
+        self.save()
 
     def side_for(self, y):
         if self.mode == 1:
@@ -1281,7 +1343,8 @@ class App:
         secs = dt / FPS
         self.clock_s += secs
         self.sounds.tick()
-        if self.music_on and self.state in ("menu", "level", "chest", "opening", "pucks"):
+        if self.music_vol > 0 and self.state in ("menu", "level", "chest", "opening", "pucks",
+                                                 "sound"):
             self.sounds.start_music()
         else:
             self.sounds.stop_music()
@@ -1299,7 +1362,7 @@ class App:
             elif a[1] < -30:
                 a[1] = LW + 12
 
-        if self.state in ("menu", "level", "chest", "pucks"):
+        if self.state in ("menu", "level", "chest", "pucks", "sound"):
             self.update_demo(dt)
             return
         if self.state == "opening":
@@ -1609,7 +1672,7 @@ class App:
     def draw(self):
         c = self.canvas
         half = LH // 2
-        if self.state in ("menu", "level", "chest", "opening", "pucks"):
+        if self.state in ("menu", "level", "chest", "opening", "pucks", "sound"):
             c.fill(BG_BOTTOM)
         elif self.mode == 1:
             c.blit(background(self.level), (0, 0))
@@ -1633,6 +1696,8 @@ class App:
             self.draw_opening(c)
         elif self.state == "pucks":
             self.draw_pucks(c)
+        elif self.state == "sound":
+            self.draw_sound(c)
         else:
             self.draw_field(c)
             if self.state == "serve":
@@ -1748,15 +1813,42 @@ class App:
     def draw_music_button(self, c):
         r = self.music_rect
         pygame.draw.rect(c, DARK, r.move(1, 1))
-        pygame.draw.rect(c, GREY if self.music_on else (90, 90, 120), r)
+        pygame.draw.rect(c, GREY if self.music_vol > 0 else (90, 90, 120), r)
         # a little music note
         c.fill(DARK, (r.x + 5, r.y + 10, 4, 3))
         c.fill(DARK, (r.x + 8, r.y + 3, 1, 8))
         c.fill(DARK, (r.x + 8, r.y + 3, 5, 2))
         c.fill(DARK, (r.x + 12, r.y + 3, 1, 7))
         c.fill(DARK, (r.x + 10, r.y + 9, 3, 2))
-        if not self.music_on:
+        if self.music_vol <= 0:
             pygame.draw.line(c, (230, 50, 50), (r.x + 2, r.bottom - 3), (r.right - 3, r.y + 2), 2)
+
+    def draw_slider(self, c, name, label, value, color):
+        r = self.sliders[name]
+        draw_text(c, label, 2, WHITE, LW // 2, r.y - 18)
+        # the bar: filled part shows how loud
+        pygame.draw.rect(c, DARK, r.move(1, 1))
+        pygame.draw.rect(c, (50, 50, 90), r)
+        filled = int(r.w * value)
+        if filled:
+            pygame.draw.rect(c, color, (r.x, r.y, filled, r.h))
+        pygame.draw.rect(c, WHITE, r, 1)
+        # the knob you drag
+        kx = r.x + filled
+        knob = pygame.Rect(0, 0, 12, 20)
+        knob.center = (kx, r.centery)
+        pygame.draw.rect(c, DARK, knob.move(1, 2))
+        pygame.draw.rect(c, WHITE, knob)
+        pygame.draw.rect(c, color, knob.inflate(-4, -4))
+        text = "OFF" if value <= 0 else "%d%%" % round(value * 100)
+        draw_text(c, text, 2, color if value > 0 else GREY, LW // 2, r.bottom + 20)
+
+    def draw_sound(self, c):
+        draw_text(c, "SOUND", 4, YELLOW, LW // 2, 40)
+        self.draw_slider(c, "music", "MUSIC", self.music_vol, PINK)
+        self.draw_slider(c, "sfx", "BEEPS", self.sfx_vol, BLUE)
+        draw_text(c, "DRAG THE SLIDERS", 1, GREY, LW // 2, 250)
+        self.sound_back.draw(c)
 
     def draw_coins_bar(self, c, y):
         label = "%d" % self.coins
