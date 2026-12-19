@@ -583,6 +583,29 @@ def clamp(v, lo, hi):
 
 
 # ---------------------------------------------------------------
+# Menu music: a little 8-bit tune, written as notes
+# ---------------------------------------------------------------
+MUSIC_STEP = 0.2            # seconds per step (an eighth note at 150 beats a minute)
+MUSIC_LEAD = [
+    "E5", "G5", "C6", "G5", "E5", "G5", "A5", "G5",
+    "F5", "A5", "C6", "A5", "F5", "A5", "D6", "C6",
+    "E5", "G5", "C6", "E6", "D6", "C6", "B5", "G5",
+    "A5", "B5", "C6", "D6", "C6", "B5", "C6", None,
+]
+MUSIC_BASS = [  # each note lasts 2 steps
+    "C3", "G3", "C3", "G3", "F2", "C3", "F2", "C3",
+    "C3", "G3", "C3", "G3", "G2", "D3", "C3", "C3",
+]
+MUSIC_DRUMS = ["K", None, "H", None, "K", "K", "H", None] * 4   # K = kick, H = hi-hat
+NOTE_NAMES = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
+
+
+def note_freq(name):
+    midi = 12 * (int(name[-1]) + 1) + NOTE_NAMES[name[0]]
+    return 440.0 * 2 ** ((midi - 69) / 12)
+
+
+# ---------------------------------------------------------------
 # Beepy sounds, made from square waves in code
 # ---------------------------------------------------------------
 class Sounds:
@@ -614,6 +637,12 @@ class Sounds:
             for i in range(6):
                 self.recipes["paddle%d" % i] = ([(523 * (1.12 ** i), 0.06)], 0.2)
             self.todo = list(self.recipes)
+            # Music: 3 tracks (tune, bass, drums) on their own channels
+            self.music = {}
+            self.music_todo = ["lead", "bass", "drums"]
+            self.music_playing = False
+            pygame.mixer.set_reserved(3)
+            self.music_channels = [pygame.mixer.Channel(i) for i in range(3)]
             self.ok = True
         except Exception as err:  # no sound is OK: the game still works
             print("Sound is off:", err)
@@ -629,22 +658,105 @@ class Sounds:
             self.todo.remove(name)
 
     def tick(self):
-        """Build one waiting sound. Called once a frame."""
-        if self.ok and self.todo:
+        """Build one waiting sound or music track. Called once a frame."""
+        if not self.ok:
+            return
+        if self.todo:
             self.build(self.todo[0])
+        elif self.music_todo:
+            name = self.music_todo.pop(0)
+            try:
+                self.music[name] = self.make_track(name)
+            except Exception as err:
+                print("Music", name, "is off:", err)
+                self.music[name] = None
 
-    def make(self, notes, vol=0.2):
+    def music_ready(self):
+        return (self.ok and not self.music_todo
+                and all(self.music.get(n) is not None for n in ("lead", "bass", "drums")))
+
+    def start_music(self):
+        if self.music_playing or not self.music_ready():
+            return
+        for ch, name in zip(self.music_channels, ("lead", "bass", "drums")):
+            ch.play(self.music[name], loops=-1)
+        self.music_playing = True
+
+    def stop_music(self):
+        if self.ok and self.music_playing:
+            for ch in self.music_channels:
+                ch.fadeout(300)
+            self.music_playing = False
+
+    def sample_format(self, vol):
         fmt = self.fmt
         if fmt in (32, -32) or abs(fmt) > 32:
-            kind, peak, mid = "f", vol, 0.0
-        elif fmt == 8:
-            kind, peak, mid = "B", 127 * vol, 128
-        elif fmt == -8:
-            kind, peak, mid = "b", 127 * vol, 0
-        elif fmt == 16:
-            kind, peak, mid = "H", 32767 * vol, 32768
+            return "f", vol, 0.0
+        if fmt == 8:
+            return "B", 127 * vol, 128
+        if fmt == -8:
+            return "b", 127 * vol, 0
+        if fmt == 16:
+            return "H", 32767 * vol, 32768
+        return "h", 32767 * vol, 0
+
+    def square(self, kind, mid, amp, freq, n):
+        """n samples of a square wave, built quickly by repeating one wave."""
+        period = max(2, int(round(self.rate / freq)))
+        hi, lo = mid + amp, mid - amp
+        if kind != "f":
+            hi, lo = int(hi), int(lo)
+        half = period // 2
+        one = [hi] * (half * self.channels) + [lo] * ((period - half) * self.channels)
+        reps = n // period + 1
+        return (array(kind, one) * reps)[:n * self.channels]
+
+    def make_track(self, name):
+        step_n = int(self.rate * MUSIC_STEP)
+        vol = {"lead": 0.07, "bass": 0.09, "drums": 0.07}[name]
+        kind, peak, mid = self.sample_format(vol)
+        silence = array(kind, [mid if kind == "f" else int(mid)]) * self.channels
+        out = array(kind)
+
+        def note(freq, n, fades=(1.0, 0.8, 0.6, 0.4)):
+            sound_n = int(n * 0.85)             # short gap so notes sound separate
+            part = sound_n // len(fades)
+            for f in fades:
+                out.extend(self.square(kind, mid, peak * f, freq, part))
+            out.extend(silence * (n - part * len(fades)))
+
+        if name == "lead":
+            for n_ in MUSIC_LEAD:
+                if n_ is None:
+                    out.extend(silence * step_n)
+                else:
+                    note(note_freq(n_), step_n)
+        elif name == "bass":
+            for n_ in MUSIC_BASS:
+                note(note_freq(n_), step_n * 2, fades=(1.0, 0.9, 0.8, 0.6))
         else:
-            kind, peak, mid = "h", 32767 * vol, 0
+            rng = random.Random(4)
+            hat_n = int(self.rate * 0.03)
+            hat = array(kind)
+            for i in range(hat_n):
+                v = mid + rng.choice((-1, 1)) * peak * 0.6 * (1 - i / hat_n)
+                for _ in range(self.channels):
+                    hat.append(v if kind == "f" else int(v))
+            for d in MUSIC_DRUMS:
+                if d == "K":
+                    kick_n = int(self.rate * 0.08)
+                    for f in (150, 110, 80, 55):
+                        out.extend(self.square(kind, mid, peak, f, kick_n // 4))
+                    out.extend(silence * (step_n - (kick_n // 4) * 4))
+                elif d == "H":
+                    out.extend(hat)
+                    out.extend(silence * (step_n - hat_n))
+                else:
+                    out.extend(silence * step_n)
+        return pygame.mixer.Sound(buffer=out.tobytes())
+
+    def make(self, notes, vol=0.2):
+        kind, peak, mid = self.sample_format(vol)
         out = array(kind)
         for freq, dur in notes:
             n = int(self.rate * dur)
@@ -672,11 +784,18 @@ class Sounds:
 
 class SilentSounds:
     ok = False
+    music_playing = False
 
     def play(self, name):
         pass
 
     def tick(self):
+        pass
+
+    def start_music(self):
+        pass
+
+    def stop_music(self):
         pass
 
 
@@ -805,6 +924,8 @@ class App:
         self.puck = saved.get("puck", "classic")
         if self.puck not in self.owned:
             self.puck = "classic"
+        self.music_on = bool(saved.get("music", True))
+        self.music_rect = pygame.Rect(LW - 22, 3, 19, 17)
         self.reward = 0
         self.reveal = None              # (puck id, was it a duplicate?)
         self.scare_until = self.scare_show_until = 0.0
@@ -967,6 +1088,9 @@ class App:
             self.choose_level()
         elif key == pygame.K_2 and self.state == "menu":
             self.start(2)
+        elif key == pygame.K_m and self.state == "menu":
+            self.music_on = not self.music_on
+            self.save()
         elif key == pygame.K_c and self.state == "menu":
             self.set_state("chest")
         elif key == pygame.K_c and self.state == "chest":
@@ -989,7 +1113,8 @@ class App:
 
     # ---------- coins, chests, pucks ----------
     def save(self):
-        self.storage.save({"coins": self.coins, "owned": self.owned, "puck": self.puck})
+        self.storage.save({"coins": self.coins, "owned": self.owned, "puck": self.puck,
+                           "music": self.music_on})
 
     def open_chest(self, rng=random):
         if self.coins < CHEST_COST:
@@ -1044,7 +1169,11 @@ class App:
         self.sounds.play("click")
 
     def pointer_down(self, pid, x, y, finger=False):
-        if self.state == "menu":
+        if self.state == "menu" and self.music_rect.inflate(8, 8).collidepoint(x, y):
+            self.music_on = not self.music_on
+            self.save()
+            self.sounds.play("click")
+        elif self.state == "menu":
             if self.menu_buttons[0].hit(x, y):
                 self.choose_level()
             elif self.menu_buttons[1].hit(x, y):
@@ -1149,6 +1278,10 @@ class App:
         secs = dt / FPS
         self.clock_s += secs
         self.sounds.tick()
+        if self.music_on and self.state in ("menu", "level", "chest", "opening", "pucks"):
+            self.sounds.start_music()
+        else:
+            self.sounds.stop_music()
         for e in events:
             self.handle_event(e)
         if self.state == "paused":
@@ -1599,6 +1732,7 @@ class App:
         self.demo_top.draw(c)
         self.demo_bottom.draw(c)
         self.draw_coins_bar(c, 12)
+        self.draw_music_button(c)
         bob = int(math.sin(self.t * 3) * 3)
         draw_text(c, "PADDLE", 5, YELLOW, LW // 2, 72 + bob)
         draw_text(c, "PALS", 5, PINK, LW // 2, 106 + bob)
@@ -1612,6 +1746,19 @@ class App:
             r = self.chest_menu_button.rect
             pygame.draw.circle(c, YELLOW, (r.right - 2, r.top + 1), 6)
             draw_text(c, "!", 1, DARK, r.right - 2, r.top + 1)
+
+    def draw_music_button(self, c):
+        r = self.music_rect
+        pygame.draw.rect(c, DARK, r.move(1, 1))
+        pygame.draw.rect(c, GREY if self.music_on else (90, 90, 120), r)
+        # a little music note
+        c.fill(DARK, (r.x + 5, r.y + 10, 4, 3))
+        c.fill(DARK, (r.x + 8, r.y + 3, 1, 8))
+        c.fill(DARK, (r.x + 8, r.y + 3, 5, 2))
+        c.fill(DARK, (r.x + 12, r.y + 3, 1, 7))
+        c.fill(DARK, (r.x + 10, r.y + 9, 3, 2))
+        if not self.music_on:
+            pygame.draw.line(c, (230, 50, 50), (r.x + 2, r.bottom - 3), (r.right - 3, r.y + 2), 2)
 
     def draw_coins_bar(self, c, y):
         label = "%d" % self.coins
