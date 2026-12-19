@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game Arcade</title>
+<style>
+  :root { --bg:#120c26; --card:#1e2350; --yellow:#ffe040; --pink:#ff6096; --blue:#40c8ff; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--bg); color: #fff;
+    font-family: "Courier New", ui-monospace, monospace; text-align: center;
+    image-rendering: pixelated;
+    background-image: radial-gradient(#2a2160 1px, transparent 1px);
+    background-size: 12px 12px;
+  }
+  h1 {
+    margin: 32px 16px 8px; font-size: clamp(2rem, 9vw, 3.4rem); letter-spacing: 4px;
+    color: var(--yellow); text-shadow: 4px 4px 0 #000, -2px -2px 0 var(--pink);
+  }
+  p.tag { margin: 0 16px 28px; color: #b8b8e0; font-size: 1.1rem; }
+  .games { display: grid; gap: 20px; padding: 0 20px 40px; max-width: 720px; margin: 0 auto;
+           grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  a.game {
+    display: block; padding: 22px 16px; background: var(--card); color: #fff; text-decoration: none;
+    border: 4px solid #fff; box-shadow: 6px 6px 0 #000; font-size: 1.6rem; font-weight: bold;
+  }
+  a.game:active { transform: translate(4px, 4px); box-shadow: 2px 2px 0 #000; }
+  a.game small { display: block; margin-top: 10px; font-size: 1rem; font-weight: normal; color: #c8c8f0; }
+  .pong { position: relative; height: 70px; margin-bottom: 14px; background: #10183a; border: 2px solid #6e6eaa; }
+  .pong i { position: absolute; display: block; }
+  .pong .p1 { width: 40px; height: 6px; background: var(--pink); top: 6px; left: 30%; }
+  .pong .p2 { width: 40px; height: 6px; background: var(--blue); bottom: 6px; left: 50%; }
+  .pong .ball { width: 8px; height: 8px; background: var(--yellow); animation: bounce 1.6s steps(16) infinite alternate; }
+  @keyframes bounce { from { top: 14px; left: 38%; } to { top: 48px; left: 58%; } }
+</style>
+</head>
+<body>
+  <h1>GAME ARCADE</h1>
+  <p class="tag">Pick a game and tap to play!</p>
+  <div class="games">
+    <a class="game" href="paddle-pals/">
+      <div class="pong"><i class="p1"></i><i class="ball"></i><i class="p2"></i></div>
+      PADDLE PALS
+      <small>Bounce the ball! 1 or 2 players</small>
+    </a>
+  </div>
+</body>
+</html>
