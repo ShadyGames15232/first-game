@@ -531,12 +531,40 @@ def test_menu_music():
     app.go_menu()
     app.step(1)
     assert app.sounds.music_playing
-    tap(app, *app.music_rect.center)                # the music button turns it off
-    assert not app.music_on and not app.sounds.music_playing
-    assert app.storage.load()["music"] is False
+    tap(app, *app.music_rect.center)                # the music button opens SOUND
+    assert app.state == "sound"
+    app.step(1)
+    assert app.sounds.music_playing                 # music keeps playing there
+    r = app.sliders["music"]
+    # drag the music slider to a quarter
+    app.step(1, [finger(pygame.FINGERDOWN, r.right - 5, r.centery, fid=3)])
+    app.step(1, [finger(pygame.FINGERMOTION, r.x + r.w * 0.25, r.centery, fid=3)])
+    app.step(1, [finger(pygame.FINGERUP, r.x + r.w * 0.25, r.centery, fid=3)])
+    assert abs(app.music_vol - 0.25) < 0.001, app.music_vol
+    assert abs(app.sounds.music_volume - 0.25) < 0.001
+    assert abs(app.storage.load()["music_vol"] - 0.25) < 0.001
     app.render()
-    tap(app, *app.music_rect.center)
-    assert app.music_on and app.sounds.music_playing
+    # all the way left = off
+    tap(app, r.x - 4, r.centery)
+    app.step(1)
+    assert app.music_vol == 0 and not app.sounds.music_playing
+    app.render()
+    # beeps slider
+    b = app.sliders["sfx"]
+    tap(app, b.x + b.w / 2, b.centery)
+    assert abs(app.sfx_vol - 0.5) < 0.001 and abs(app.sounds.sfx_volume - 0.5) < 0.001
+    tap(app, *app.sound_back.rect.center)
+    assert app.state == "menu"
+    # settings are remembered next time
+    app2 = new_app(app.storage)
+    assert app2.music_vol == 0 and abs(app2.sfx_vol - 0.5) < 0.001
+
+
+def test_old_music_off_setting_still_works():
+    st = game.Storage(memory=True)
+    st.save({"coins": 0, "music": False})
+    app = new_app(st)
+    assert app.music_vol == 0
 
 
 def test_keyboard_shortcuts():
