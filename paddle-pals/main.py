@@ -825,11 +825,14 @@ class App:
         self.winner = None
         self.bottom = Paddle(BOTTOM_Y, BLUE)
         self.top = Paddle(TOP_Y, PINK)
+        # two pretend players who keep a rally going behind the menu
+        self.demo_top = Paddle(34, PINK)
+        self.demo_bottom = Paddle(LH - 16, BLUE)
         self.hits = 0
         self.top_speed = 0.0
         self.reset_ball(direction=random.choice((-1, 1)))
         # The menu has a demo ball bouncing around
-        self.vx, self.vy = 1.3, 1.1
+        self.vx, self.vy = 1.0, 2.0
 
         self.menu_buttons = [
             Button("1 PLAYER", 172, BLUE),
@@ -1133,7 +1136,7 @@ class App:
         self.pointers.clear()
         self.particles.clear()
         self.reset_ball(1)
-        self.vx, self.vy = 1.3, 1.1
+        self.vx, self.vy = 1.0, 2.0
         self.set_state("menu")
         self.sounds.play("click")
 
@@ -1392,14 +1395,41 @@ class App:
             self.set_state("serve")
 
     def update_demo(self, dt):
+        """The menu's pretend air hockey match (no sounds, never ends)."""
         self.bx += self.vx * dt
         self.by += self.vy * dt
         if self.bx < 0 or self.bx > LW - BALL:
             self.vx = -self.vx
             self.bx = clamp(self.bx, 0, LW - BALL)
+        bxc, byc = self.bx + BALL / 2, self.by + BALL / 2
+        reach = MALLET_R + BALL / 2
+        for paddle, toward in ((self.demo_top, self.vy < 0), (self.demo_bottom, self.vy > 0)):
+            # chase the puck when it's coming, otherwise drift back to the middle
+            if toward:
+                tx = bxc + paddle.err
+            else:
+                tx = LW / 2 + (bxc - LW / 2) * 0.3
+            paddle.head_to(tx, paddle.home_y, 2.6 * dt)
+            dx, dy = bxc - paddle.cx, byc - paddle.cy
+            if toward and math.hypot(dx, dy) < reach:
+                # bounce off at an angle that depends where it hit
+                direction = 1 if paddle.top_side else -1
+                vx = dx / reach * 2.4 + random.uniform(-0.3, 0.3)
+                self.vx, self.vy = vx, direction * 2.2
+                self.by = paddle.cy + direction * reach - BALL / 2
+                other = self.demo_bottom if paddle is self.demo_top else self.demo_top
+                other.err = random.uniform(-6, 6)
+                self.sparks(bxc, byc, paddle.color, 6)
+        # a missed puck just bounces off the end
         if self.by < 0 or self.by > LH - BALL:
             self.vy = -self.vy
             self.by = clamp(self.by, 0, LH - BALL)
+        # sparkly trail in the equipped puck's colours
+        if random.random() < 0.5 * dt:
+            col = random.choice(PUCK_BY_ID[self.puck]["trail"])
+            self.particles.append([bxc + random.uniform(-2, 2), byc + random.uniform(-2, 2),
+                                   random.uniform(-0.3, 0.3), random.uniform(-0.3, 0.3),
+                                   random.uniform(8, 14), col])
 
     # ---------- sparkly bits ----------
     def sparks(self, x, y, color, n):
@@ -1551,8 +1581,8 @@ class App:
         # demo puck
         draw_puck(c, self.bx + BALL / 2, self.by + BALL / 2, self.puck)
         # decorative paddles
-        draw_mallet(c, LW // 2 - 50, 34, PINK)
-        draw_mallet(c, LW // 2 + 50, LH - 16, BLUE)
+        self.demo_top.draw(c)
+        self.demo_bottom.draw(c)
         self.draw_coins_bar(c, 12)
         bob = int(math.sin(self.t * 3) * 3)
         draw_text(c, "PADDLE", 5, YELLOW, LW // 2, 72 + bob)
