@@ -219,6 +219,27 @@ def test_mouse_moves_paddle_without_clicking():
     assert abs(app.bottom.center - 140) < 0.01
 
 
+def test_level_backgrounds_and_screenshots():
+    shots = os.environ.get("SCREENSHOT_DIR")
+    app = new_app()
+    tap(app, *app.menu_buttons[0].rect.center)
+    app.render()
+    if shots:
+        os.makedirs(shots, exist_ok=True)
+        pygame.image.save(app.screen, os.path.join(shots, "level-select.png"))
+    for i, name in enumerate(("EASY", "MEDIUM", "HARD")):
+        app = new_app()
+        tap(app, *app.menu_buttons[0].rect.center)
+        tap(app, *app.level_buttons[i].rect.center)
+        for _ in range(130):
+            app.step(1)
+        app.render()
+        bg = game.background(name)
+        assert bg.get_size() == (game.LW, game.LH)
+        if shots:
+            pygame.image.save(app.screen, os.path.join(shots, "%s.png" % name.lower()))
+
+
 def test_keyboard_shortcuts():
     app = new_app()
     app.key_down(pygame.K_1)

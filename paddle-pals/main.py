@@ -142,6 +142,88 @@ def draw_text(surf, text, size, color, cx, cy, flip=False):
     surf.blit(main, rect)
 
 
+# ---------------------------------------------------------------
+# Backgrounds ("maps") for each 1-player level, drawn in code
+# ---------------------------------------------------------------
+MAP_NAMES = {"EASY": "GRASSY MEADOW", "MEDIUM": "DEEP OCEAN", "HARD": "OUTER SPACE"}
+_backgrounds = {}
+
+
+def make_meadow():
+    rng = random.Random(1)
+    s = pygame.Surface((LW, LH))
+    for ty in range(0, LH, 10):
+        for tx in range(0, LW, 10):
+            shade = (40, 104, 56) if (tx // 10 + ty // 10) % 2 else (36, 96, 52)
+            s.fill(shade, (tx, ty, 10, 10))
+    for _ in range(70):                       # grass tufts
+        x, y = rng.randrange(2, LW - 4), rng.randrange(0, LH - 3)
+        dark = (26, 74, 38)
+        s.fill(dark, (x, y, 1, 2))
+        s.fill(dark, (x + 2, y, 1, 2))
+        s.fill(dark, (x + 1, y + 1, 1, 2))
+    for _ in range(26):                       # little flowers
+        x, y = rng.randrange(3, LW - 4), rng.randrange(3, LH - 4)
+        petal = rng.choice(((255, 150, 200), (240, 240, 255), (190, 150, 255)))
+        s.fill(petal, (x - 1, y, 3, 1))
+        s.fill(petal, (x, y - 1, 1, 3))
+        s.fill((255, 200, 80), (x, y, 1, 1))
+    return s
+
+
+def make_ocean():
+    rng = random.Random(2)
+    s = pygame.Surface((LW, LH))
+    for y in range(LH):                       # deeper blue towards the middle
+        d = abs(y - LH / 2) / (LH / 2)
+        s.fill((18 + int(10 * d), 50 + int(20 * d), 112 + int(20 * d)), (0, y, LW, 1))
+    for row, y in enumerate(range(8, LH, 18)):  # pixel waves
+        shift = row * 7
+        for x in range(0, LW):
+            wy = y + int(round(math.sin((x + shift) / 6.0) * 1.5))
+            if (x + shift) % 24 < 14:
+                s.fill((70, 125, 190), (x, wy, 1, 1))
+    for _ in range(18):                       # bubbles
+        x, y = rng.randrange(4, LW - 4), rng.randrange(4, LH - 4)
+        pygame.draw.circle(s, (110, 170, 220), (x, y), rng.choice((1, 2)), 1)
+    for fx, fy, col in ((30, 100, (255, 140, 60)), (140, 222, (120, 220, 200))):  # fish
+        s.fill(col, (fx, fy, 6, 3))
+        s.fill(col, (fx + 6, fy - 1, 2, 1))
+        s.fill(col, (fx + 6, fy + 3, 2, 1))
+        s.fill(col, (fx + 7, fy, 1, 3))
+        s.fill(DARK, (fx + 1, fy + 1, 1, 1))
+    return s
+
+
+def make_space():
+    rng = random.Random(3)
+    s = pygame.Surface((LW, LH))
+    s.fill((8, 6, 22))
+    for _ in range(110):                      # stars
+        g = rng.randrange(70, 200)
+        s.fill((g, g, min(255, g + 30)), (rng.randrange(LW), rng.randrange(LH), 1, 1))
+    for _ in range(10):                       # bright twinkly stars
+        x, y = rng.randrange(3, LW - 3), rng.randrange(3, LH - 3)
+        s.fill((150, 150, 210), (x - 1, y, 3, 1))
+        s.fill((150, 150, 210), (x, y - 1, 1, 3))
+        s.fill(WHITE, (x, y, 1, 1))
+    # a ringed planet and a little moon
+    pygame.draw.circle(s, (150, 70, 70), (34, 86), 15)
+    pygame.draw.circle(s, (190, 100, 90), (30, 82), 8)
+    pygame.draw.ellipse(s, (210, 180, 120), (12, 82, 46, 8), 1)
+    pygame.draw.circle(s, (120, 120, 140), (148, 246), 8)
+    s.fill((90, 90, 110), (145, 243, 3, 3))
+    s.fill((90, 90, 110), (150, 249, 2, 2))
+    return s
+
+
+def background(level):
+    if level not in _backgrounds:
+        maker = {"EASY": make_meadow, "MEDIUM": make_ocean, "HARD": make_space}[level]
+        _backgrounds[level] = maker()
+    return _backgrounds[level]
+
+
 def clamp(v, lo, hi):
     return lo if v < lo else hi if v > hi else v
 
@@ -699,6 +781,8 @@ class App:
         half = LH // 2
         if self.state in ("menu", "level"):
             c.fill(BG_BOTTOM)
+        elif self.mode == 1:
+            c.blit(background(self.level), (0, 0))
         else:
             c.fill(BG_TOP, (0, 0, LW, half))
             c.fill(BG_BOTTOM, (0, half, LW, LH - half))
@@ -813,6 +897,7 @@ class App:
         draw_text(c, "COMPUTER IS", 1, WHITE, LW // 2, 90)
         for b in self.level_buttons:
             b.draw(c)
+            draw_text(c, MAP_NAMES[b.label], 1, GREY, LW // 2, b.rect.bottom + 7)
         self.back_button.draw(c)
 
     def render(self):
