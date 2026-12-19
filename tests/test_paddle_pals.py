@@ -621,7 +621,7 @@ def test_story_mode():
     app.render()
     tap(app, *app.pick_buttons["emily"].rect.center)
     assert app.state == "story_home"
-    assert app.story[0] == {"hero": "emily", "chapter": 1}
+    assert app.story[0]["hero"] == "emily" and app.story[0]["stage"] == 0
     for _ in range(20):
         app.step(1)
     app.render()

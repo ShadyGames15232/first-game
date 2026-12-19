@@ -888,6 +888,20 @@ MENU_STATES = ("menu", "level", "chest", "opening", "pucks", "sound",
                "story_slots", "story_pick", "story_home", "cutscene", "versus")
 
 
+def wrap_text(text, width):
+    """Split text into lines of at most width letters."""
+    lines, line = [], ""
+    for word in text.split():
+        if line and len(line) + 1 + len(word) > width:
+            lines.append(line)
+            line = word
+        else:
+            line = (line + " " + word).strip()
+    if line:
+        lines.append(line)
+    return lines
+
+
 def person_art(key):
     return HEROES[key]["art"] if key in HEROES else OPPONENTS[key]["art"]
 
