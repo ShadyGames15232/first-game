@@ -32,10 +32,10 @@ def settle(app, frames=40):
         app.step(1)
 
 
-def new_app():
+def new_app(storage=None):
     pygame.init()
     screen = pygame.display.set_mode((game.W, game.H))
-    return game.App(screen)
+    return game.App(screen, storage=storage or game.Storage(memory=True))
 
 
 def test_sounds_are_made_in_code():
@@ -299,6 +299,130 @@ def test_air_hockey_bounces():
     app.collide(m)
     assert abs(app.speed - game.START_SPEED * app.speed_up) < 0.01, app.speed
     assert app.vy < 0
+
+
+def win_game(app):
+    app.set_state("play")
+    app.bottom.score = game.WIN_SCORE - 1
+    app.point(app.bottom, loser=app.top)
+
+
+def test_coins_for_winning():
+    app = new_app()
+    assert app.coins == 0
+    for level, coins in (("EASY", 250), ("MEDIUM", 750), ("HARD", 1500)):
+        app.start(1, level)
+        win_game(app)
+        assert app.state == "over" and app.reward == game.COIN_REWARD[level]
+        assert app.coins == coins, (level, app.coins)
+        app.render()
+    # losing gives nothing
+    app.start(1, "HARD")
+    app.set_state("play")
+    app.top.score = game.WIN_SCORE - 1
+    app.point(app.top, loser=app.bottom)
+    assert app.coins == 1500 and app.reward == 0
+    # two players gives nothing
+    app.start(2)
+    win_game(app)
+    assert app.coins == 1500
+
+
+def test_coins_are_saved():
+    import tempfile
+    path = os.path.join(tempfile.mkdtemp(), "save.json")
+    app = new_app(game.Storage(path=path))
+    app.start(1, "HARD")
+    win_game(app)
+    app2 = new_app(game.Storage(path=path))
+    assert app2.coins == 750
+
+
+def test_chest_and_pucks():
+    import random as rnd
+    app = new_app()
+    tap(app, *app.chest_menu_button.rect.center)
+    assert app.state == "chest"
+    app.render()
+    app.coins = 2499
+    tap(app, *app.open_button.rect.center)
+    assert app.state == "chest" and app.coins == 2499    # not enough
+    app.coins = 2500
+    tap(app, *app.open_button.rect.center)
+    assert app.state == "opening"
+    pid, dup = app.reveal
+    assert pid in app.owned and not dup and app.coins == 0
+    app.render()
+    tap(app, 90, 150)                      # skip the shaking
+    for _ in range(40):
+        app.step(1)
+    app.render()
+    tap(app, *app.equip_button.rect.center)
+    assert app.puck == pid
+    tap(app, *app.reveal_ok.rect.center)
+    assert app.state == "chest"
+    # a duplicate gives coins back
+    if "ice" not in app.owned:
+        app.owned.append("ice")
+    app.coins = 2500
+    app.open_chest(rng=type("R", (), {"random": staticmethod(lambda: 0.0)})())
+    assert app.reveal == ("ice", True) and app.coins == game.DUPLICATE_REFUND
+    # pucks screen: tap to equip owned pucks only
+    app.go_menu()
+    tap(app, *app.pucks_menu_button.rect.center)
+    assert app.state == "pucks"
+    app.render()
+    tap(app, *app.puck_row_rect(0).center)
+    assert app.puck == "classic"
+    locked = [i for i, p in enumerate(game.PUCKS) if p["id"] not in app.owned][0]
+    tap(app, *app.puck_row_rect(locked).center)
+    assert app.puck == "classic"
+    tap(app, *app.pucks_back.rect.center)
+    assert app.state == "menu"
+
+
+def test_chest_odds():
+    import random as rnd
+    rng = rnd.Random(5)
+    n = 40000
+    counts = {}
+    for _ in range(n):
+        p = game.roll_puck(rng)
+        counts[p] = counts.get(p, 0) + 1
+    print("chest odds:", {k: round(v / n, 4) for k, v in counts.items()})
+    assert "classic" not in counts
+    assert 0.003 < counts["cat"] / n < 0.008       # about 1 in 200
+    assert counts["ice"] > counts["ghost"] > counts["magnet"] > counts["cat"]
+
+
+def test_every_puck_power_runs():
+    for p in game.PUCKS:
+        app = new_app()
+        app.owned = [q["id"] for q in game.PUCKS]
+        app.equip(p["id"])
+        app.start(1, "MEDIUM")
+        app.bottom_ai = True
+        for _ in range(60 * 30):
+            app.step(1)
+            if app.state == "over":
+                break
+        app.render()
+    # the cat freezes the computer for a quarter of a second
+    app = new_app()
+    app.owned.append("cat")
+    app.equip("cat")
+    app.start(1, "HARD")
+    app.set_state("play")
+    app.bx, app.by, app.vx, app.vy = 80.0, 200.0, 0.5, -3.0
+    app.bottom.vx = app.bottom.vy = 0.0
+    app.bounce(app.bottom)
+    assert app.scare_until > app.clock_s
+    x, y = app.top.cx, app.top.cy
+    for _ in range(12):                    # 0.2 seconds
+        app.ai(app.top, 1, coming=True)
+    assert (app.top.cx, app.top.cy) == (x, y)
+    app.clock_s += 0.3
+    app.render()
 
 
 def test_keyboard_shortcuts():
