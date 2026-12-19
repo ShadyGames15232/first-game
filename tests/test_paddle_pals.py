@@ -425,6 +425,24 @@ def test_every_puck_power_runs():
     app.render()
 
 
+def test_menu_has_a_live_rally():
+    app = new_app()
+    start = (app.demo_top.cx, app.demo_bottom.cx)
+    hits = 0
+    last_vy = app.vy
+    for i in range(60 * 20):
+        app.step(1)
+        if (app.vy > 0) != (last_vy > 0):
+            hits += 1
+        last_vy = app.vy
+        assert 0 <= app.bx <= game.LW - game.BALL and 0 <= app.by <= game.LH - game.BALL
+        if i % 50 == 0:
+            app.render()
+    assert hits >= 8, hits
+    assert (app.demo_top.cx, app.demo_bottom.cx) != start
+    print("menu rally bounces in 20 seconds:", hits)
+
+
 def test_keyboard_shortcuts():
     app = new_app()
     app.key_down(pygame.K_1)
