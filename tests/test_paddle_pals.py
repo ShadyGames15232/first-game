@@ -160,7 +160,7 @@ def test_level_buttons():
 
 
 def test_levels_get_harder():
-    """A pretend player who chases the ball (like a quick kid with a mouse)
+    """A pretend player who chases the ball, a little late like a real person,
     plays 3 games on each level. Harder levels should win more points."""
     import random as rnd
     results = {}
@@ -172,8 +172,12 @@ def test_levels_get_harder():
             app.start(1, name)
             app.clock_s = 5.0
             frames = 0
+            seen = []
             while app.state != "over" and frames < 60 * 60 * 10:
-                app.steer("bottom", app.bx + game.BALL / 2)
+                # a real person reacts about a fifth of a second late
+                seen.append(app.bx + game.BALL / 2)
+                if len(seen) > 12:
+                    app.steer("bottom", seen.pop(0))
                 app.step(1)
                 frames += 1
             player_pts += app.bottom.score

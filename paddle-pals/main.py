@@ -29,7 +29,7 @@ TOP_Y = 18
 BOTTOM_Y = LH - 18 - PADDLE_H
 START_SPEED = 2.2          # pixels per frame
 MAX_ANGLE = math.radians(60)
-PLAYER_SPEED = 6.0         # how fast your paddle glides to your finger or mouse
+PLAYER_SPEED = 5.0         # how fast your paddle glides to your finger or mouse
 # Computer levels:
 #   ai_speed - how fast the computer's paddle moves
 #   aim      - how far off it may aim (bigger = more misses)
@@ -38,9 +38,9 @@ PLAYER_SPEED = 6.0         # how fast your paddle glides to your finger or mouse
 #   max      - top speed of the ball
 #   speed_up - how much faster the ball gets on every hit
 LEVELS = {
-    "EASY":   dict(ai_speed=2.6, aim=12, predict=False, tricky=0.2, max=5.5, speed_up=1.07),
-    "MEDIUM": dict(ai_speed=3.0, aim=12, predict=True, tricky=0.5, max=6.5, speed_up=1.08),
-    "HARD":   dict(ai_speed=4.4, aim=5, predict=True, tricky=0.9, max=7.5, speed_up=1.10),
+    "EASY":   dict(ai_speed=2.6, aim=15, predict=False, tricky=0.25, max=5.8, speed_up=1.07),
+    "MEDIUM": dict(ai_speed=3.2, aim=12, predict=True, tricky=0.55, max=6.8, speed_up=1.08),
+    "HARD":   dict(ai_speed=4.4, aim=8, predict=True, tricky=0.9, max=8.0, speed_up=1.10),
 }
 TWO_PLAYER = dict(ai_speed=3.0, aim=12, predict=True, tricky=0.5, max=6.5, speed_up=1.08)
 MAX_SPEED = max(v["max"] for v in LEVELS.values())
@@ -721,7 +721,7 @@ class App:
             # Tricky shot: hit the ball with the edge of the paddle so it
             # flies off at a steep angle, away from where the player is.
             away = -1 if paddle.center < LW / 2 else 1
-            other.err = away * random.uniform(11, 17) + random.uniform(-1, 1) * self.ai_aim / 2
+            other.err = away * random.uniform(12, 19) + random.uniform(-1, 1) * self.ai_aim / 2
         level = int((self.speed - START_SPEED) / (MAX_SPEED - START_SPEED) * 5.99)
         self.sounds.play("paddle%d" % clamp(level, 0, 5))
         self.sparks(self.bx + BALL / 2, self.by + BALL / 2, paddle.color, 8)
