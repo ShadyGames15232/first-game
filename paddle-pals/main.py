@@ -32,7 +32,10 @@ TOP_Y = 30                 # where each paddle starts
 BOTTOM_Y = LH - 30
 FINGER_GAP = 14            # paddle sits a little above your finger so you can see it
 START_SPEED = 2.2          # pixels per frame
-PLAYER_SPEED = 5.0         # how fast your paddle glides to your finger or mouse
+PLAYER_SPEED = 5.0
+POWER_PULL = 55            # how far (pixels) you pull back to fill the power bar
+POWER_BOOST = 0.8          # a full bar makes the hit up to 80% faster
+POWER_LIMIT = 1.35         # ...but never faster than 1.35 x the level's top speed         # how fast your paddle glides to your finger or mouse
 # Computer levels:
 #   ai_speed - how fast the computer's paddle moves
 #   aim      - how far off it may aim (bigger = more misses)
@@ -1453,6 +1456,9 @@ class App:
         self.sound_back = Button("BACK", 282, GREY, width=80, height=26)
         self.last_preview = 0.0
         self.reward = 0
+        self.power = {"bottom": 0.0, "top": 0.0}
+        self.pow_until = 0.0
+        self.pow_at = (0, 0)
         self.reveal = None              # (puck id, was it a duplicate?)
         self.scare_until = self.scare_show_until = 0.0
         self.slow_until = self.ghost_until = self.zig_until = 0.0
@@ -1552,6 +1558,8 @@ class App:
         self.pointers.clear()
         self.particles.clear()
         self.reward = 0
+        self.power = {"bottom": 0.0, "top": 0.0}
+        self.pow_until = 0.0
         self.scare_until = self.scare_show_until = 0.0
         self.slow_until = self.ghost_until = self.zig_until = 0.0
         self.reset_ball(random.choice((-1, 1)))
@@ -2113,6 +2121,7 @@ class App:
         if self.bottom_ai:
             self.ai(self.bottom, dt, coming=self.vy > 0)
         self.bottom.end_frame(dt)
+        self.charge_power(dt)
         self.top.end_frame(dt)
 
         if self.state == "serve":
@@ -2133,6 +2142,23 @@ class App:
                 self.vx = random.uniform(-0.6, 0.6)
                 self.vy = away * START_SPEED
         self.move_ball(dt)
+
+    def is_human(self, paddle):
+        """Only real players get a power bar - never the computer."""
+        if paddle is self.bottom:
+            return not self.bottom_ai
+        return self.mode == 2
+
+    def charge_power(self, dt):
+        """Pulling your paddle back (towards your own goal) fills your power bar."""
+        if self.state != "play" or not hasattr(self, "power"):
+            return
+        for side, paddle in (("bottom", self.bottom), ("top", self.top)):
+            if not self.is_human(paddle):
+                continue
+            back = -paddle.vy if paddle.top_side else paddle.vy
+            if back > 0:
+                self.power[side] = min(1.0, self.power[side] + back * dt / POWER_PULL)
 
     def keyboard(self, dt):
         try:
@@ -2284,6 +2310,23 @@ class App:
             self.vy = math.copysign(min_vy, self.vy) if self.vy else away * min_vy
             self.vx = math.copysign(math.sqrt(self.speed ** 2 - min_vy ** 2), self.vx or 1)
         self.hits += 1
+        side = "top" if paddle.top_side else "bottom"
+        if self.is_human(paddle) and self.power.get(side, 0) > 0.05:
+            # let the power go: a harder hit, then the bar is empty again
+            p = self.power[side]
+            boost = 1 + POWER_BOOST * p
+            fast = math.hypot(self.vx, self.vy) * boost
+            limit = self.max_speed * POWER_LIMIT
+            if fast > limit:
+                boost *= limit / fast
+            self.vx *= boost
+            self.vy *= boost
+            self.power[side] = 0.0
+            if p > 0.6:
+                self.pow_until = self.clock_s + 0.6
+                self.pow_at = (self.bx + BALL / 2, self.by + BALL / 2)
+                self.sparks(self.bx + BALL / 2, self.by + BALL / 2, YELLOW, 16)
+                self.sounds.play("go")
         if paddle is self.bottom:
             self.player_hit()
         # the other paddle's computer brain aims a little differently each time
@@ -2321,6 +2364,7 @@ class App:
             self.reset_ball(1 if loser is self.bottom else -1)
             self.bottom.move_to(LW / 2)
             self.top.move_to(LW / 2)
+            self.power = {"bottom": 0.0, "top": 0.0}
             self.set_state("serve")
 
     def update_demo(self, dt):
@@ -2463,6 +2507,13 @@ class App:
             ghosting = (self.power() == "ghost" and self.clock_s < self.ghost_until)
             draw_puck(c, self.bx + BALL / 2, self.by + BALL / 2, self.puck,
                       alpha=70 if ghosting else 255)
+        if self.state in ("serve", "play", "paused"):
+            if self.is_human(self.bottom):
+                self.draw_power_bar(c, pygame.Rect(LW - 9, LH - 112, 6, 100), self.power["bottom"])
+            if self.is_human(self.top):
+                self.draw_power_bar(c, pygame.Rect(3, 12, 6, 100), self.power["top"], flip=True)
+        if self.clock_s < self.pow_until:
+            draw_text(c, "POW!", 3, YELLOW, self.pow_at[0], clamp(self.pow_at[1] - 20, 20, LH - 20))
         if self.clock_s < self.scare_show_until and self.state == "play":
             # the jump-scare cat!
             grow = min(1.0, (self.scare_show_until - self.clock_s) / 0.7 * 4)
@@ -2534,6 +2585,22 @@ class App:
         if self.t >= 0.5:
             for b in self.over_buttons:
                 b.draw(c)
+
+    def draw_power_bar(self, c, r, power, flip=False):
+        pygame.draw.rect(c, DARK, r.move(1, 1))
+        pygame.draw.rect(c, (40, 35, 70), r)
+        h = int((r.h - 2) * power)
+        if h:
+            # fills from the bottom (or the top for the flipped player); yellow then red
+            col = (255, int(220 - 160 * power), int(80 - 60 * power))
+            if flip:
+                pygame.draw.rect(c, col, (r.x + 1, r.y + 1, r.w - 2, h))
+            else:
+                pygame.draw.rect(c, col, (r.x + 1, r.bottom - 1 - h, r.w - 2, h))
+        pygame.draw.rect(c, WHITE if power >= 1 else GREY, r, 1)
+        label = text_surface("POWER", 1, GREY)
+        label = pygame.transform.rotate(label, 90 if not flip else -90)
+        c.blit(label, (r.x - label.get_width() - 1, r.centery - label.get_height() // 2))
 
     def draw_paused(self, c):
         shade = pygame.Surface((LW, LH), pygame.SRCALPHA)
