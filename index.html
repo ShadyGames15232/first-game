@@ -29,8 +29,8 @@
   a.game small { display: block; margin-top: 10px; font-size: 1rem; font-weight: normal; color: #c8c8f0; }
   .pong { position: relative; height: 70px; margin-bottom: 14px; background: #10183a; border: 2px solid #6e6eaa; }
   .pong i { position: absolute; display: block; }
-  .pong .p1 { width: 40px; height: 6px; background: var(--pink); top: 6px; left: 30%; }
-  .pong .p2 { width: 40px; height: 6px; background: var(--blue); bottom: 6px; left: 50%; }
+  .pong .p1 { width: 18px; height: 18px; border-radius: 50%; background: var(--pink); top: 4px; left: 30%; box-shadow: inset 0 0 0 4px #b03060; }
+  .pong .p2 { width: 18px; height: 18px; border-radius: 50%; background: var(--blue); bottom: 4px; left: 55%; box-shadow: inset 0 0 0 4px #1a7aa8; }
   .pong .ball { width: 8px; height: 8px; background: var(--yellow); animation: bounce 1.6s steps(16) infinite alternate; }
   @keyframes bounce { from { top: 14px; left: 38%; } to { top: 48px; left: 58%; } }
 </style>
@@ -42,7 +42,7 @@
     <a class="game" href="paddle-pals/">
       <div class="pong"><i class="p1"></i><i class="ball"></i><i class="p2"></i></div>
       PADDLE PALS
-      <small>Bounce the ball! 1 or 2 players</small>
+      <small>Air hockey paddles! 1 or 2 players</small>
     </a>
   </div>
 </body>

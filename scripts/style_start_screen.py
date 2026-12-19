@@ -28,6 +28,12 @@ swap('msg  = "Ready to start ! Please click/touch page"', 'msg  = "TAP TO PLAY!"
 swap('<div id="infobox">Loading, please wait ...</div>', '<div id="infobox">LOADING...</div>',
      "loading message")
 swap('<title>%s</title>' % folder, '<title>%s</title>' % title.title(), "page title")
+# Phones: stop pinch/double-tap zoom, which can swallow taps and look like a freeze
+swap('<meta name="viewport" content="width=device-width, initial-scale=1.0">',
+     '<meta name="viewport" content="width=device-width, initial-scale=1.0, '
+     'maximum-scale=1.0, user-scalable=no, viewport-fit=cover">', "phone zoom")
+swap('<meta name="viewport" content="height=device-height, initial-scale=1.0">', '',
+     "second viewport line")
 # Dark sides around the game instead of grey
 swap('platform.document.body.style.background = "#7f7f7f"',
      'platform.document.body.style.background = "#120c26"', "game background")
@@ -38,6 +44,13 @@ swap("    # start async top level machinery",
 
 STYLE = """
 <style id="arcade-style">
+  html, body, canvas {
+    /* no zooming, scrolling, text selecting or long-press menus on phones,
+       so every tap goes straight to the game */
+    touch-action: none; -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+  }
   body {
     background-color: #120c26 !important;
     background-image: radial-gradient(#2a2160 1px, transparent 1px) !important;
@@ -62,9 +75,11 @@ STYLE = """
     border: 3px solid #6e6eaa; background: #10183a; box-shadow: 6px 6px 0 #000;
   }
   #splash .sp-court i { position: absolute; display: block; }
-  #splash .sp-court .p1 { width: 28%; height: 8px; background: #ff6096; top: 8px;
+  #splash .sp-court .p1 { width: 26px; height: 26px; border-radius: 50%; background: #ff6096; top: 8px;
+    box-shadow: inset 0 0 0 5px #b03060;
     animation: slide1 2.4s steps(12) infinite alternate; }
-  #splash .sp-court .p2 { width: 28%; height: 8px; background: #40c8ff; bottom: 8px;
+  #splash .sp-court .p2 { width: 26px; height: 26px; border-radius: 50%; background: #40c8ff; bottom: 8px;
+    box-shadow: inset 0 0 0 5px #1a7aa8;
     animation: slide2 2s steps(12) infinite alternate; }
   #splash .sp-court .ball { width: 10px; height: 10px; background: #ffe040;
     animation: bx 1.3s steps(13) infinite alternate, by 0.9s steps(9) infinite alternate; }
