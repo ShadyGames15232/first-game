@@ -607,6 +607,63 @@ def test_hard_needs_only_one_goal():
     app.render()
 
 
+def test_story_mode():
+    import tempfile
+    path = os.path.join(tempfile.mkdtemp(), "save.json")
+    app = new_app(game.Storage(path=path))
+    tap(app, *app.story_button.rect.center)
+    assert app.state == "story_slots"
+    assert app.story == [None, None, None]
+    app.render()
+    # slot 1: new game -> pick Emily
+    tap(app, *app.slot_rects[0].center)
+    assert app.state == "story_pick" and app.story_slot == 0
+    app.render()
+    tap(app, *app.pick_buttons["emily"].rect.center)
+    assert app.state == "story_home"
+    assert app.story[0] == {"hero": "emily", "chapter": 1}
+    for _ in range(20):
+        app.step(1)
+    app.render()
+    # change hero to Rod
+    tap(app, *app.change_hero.rect.center)
+    assert app.state == "story_pick"
+    tap(app, *app.pick_buttons["rod"].rect.center)
+    assert app.story[0]["hero"] == "rod"
+    tap(app, *app.story_back.rect.center)
+    assert app.state == "story_slots"
+    # slot 3: Emily
+    tap(app, *app.slot_rects[2].center)
+    tap(app, *app.pick_buttons["emily"].rect.center)
+    tap(app, *app.story_back.rect.center)
+    app.render()
+    # saves are remembered
+    app2 = new_app(game.Storage(path=path))
+    assert [s and s["hero"] for s in app2.story] == ["rod", None, "emily"]
+    # tapping a used slot continues it
+    tap(app, *app.slot_rects[2].center)
+    assert app.state == "story_home" and app.story_slot == 2
+    tap(app, *app.story_back.rect.center)
+    # delete slot 1: asks first, NO keeps it, YES deletes it
+    tap(app, *app.delete_rect(0).center)
+    assert app.confirm_delete == 0
+    app.render()
+    tap(app, *app.no_button.rect.center)
+    assert app.story[0] is not None and app.confirm_delete is None
+    tap(app, *app.delete_rect(0).center)
+    tap(app, *app.yes_button.rect.center)
+    assert app.story[0] is None and app.story[2]["hero"] == "emily"
+    app3 = new_app(game.Storage(path=path))
+    assert app3.story[0] is None
+    # back to the menu; music is the menu tune on story screens
+    tap(app, *app.story_back.rect.center)
+    assert app.state == "menu"
+    app.set_state("story_slots")
+    assert app.song() in ("menu", None)
+    app.key_down(pygame.K_ESCAPE)
+    assert app.state == "menu"
+
+
 def test_keyboard_shortcuts():
     app = new_app()
     app.key_down(pygame.K_1)
