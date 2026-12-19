@@ -1854,8 +1854,8 @@ class App:
         if self.by < 0 or self.by > LH - BALL:
             self.vy = -self.vy
             self.by = clamp(self.by, 0, LH - BALL)
-        # sparkly trail in the equipped puck's colours
-        if random.random() < 0.5 * dt:
+        # sparkly trail in the equipped puck's colours (only where the puck is shown)
+        if self.state in ("menu", "level") and random.random() < 0.5 * dt:
             col = random.choice(PUCK_BY_ID[self.puck]["trail"])
             self.particles.append([bxc + random.uniform(-2, 2), byc + random.uniform(-2, 2),
                                    random.uniform(-0.3, 0.3), random.uniform(-0.3, 0.3),
