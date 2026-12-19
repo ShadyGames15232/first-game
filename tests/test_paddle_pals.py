@@ -518,19 +518,29 @@ def test_menu_music():
     if not app.sounds.ok:
         print("no sound device here, skipping music test")
         return
-    for _ in range(40):
+    for _ in range(60):
         app.step(1)
-    assert app.sounds.music_ready()
-    lengths = {n: app.sounds.music[n].get_length() for n in ("lead", "bass", "drums")}
-    print("music track lengths:", lengths)
-    assert max(lengths.values()) - min(lengths.values()) < 0.01   # tracks stay in step
-    assert app.sounds.music_playing                 # plays on the menu
-    app.start(1, "EASY")
+    for song in game.SONGS:
+        assert app.sounds.music_ready(song), song
+        lengths = [app.sounds.music[(song, t)].get_length() for t in game.TRACKS]
+        print("song %s lengths:" % song, [round(x, 3) for x in lengths])
+        assert max(lengths) - min(lengths) < 0.01    # the 3 parts stay in step
+    assert app.sounds.music_playing and app.sounds.current_song == "menu"
+    # each level plays its own song during the game
+    for level in ("EASY", "MEDIUM", "HARD"):
+        app.start(1, level)
+        app.step(1)
+        assert app.sounds.current_song == level, (level, app.sounds.current_song)
+        app.pause()
+        app.step(1)
+        assert app.sounds.current_song == level      # keeps playing when paused
+        app.resume()
+    app.start(2)
     app.step(1)
-    assert not app.sounds.music_playing             # quiet during a game
+    assert app.sounds.current_song == "menu"         # 2 players: the menu tune
     app.go_menu()
     app.step(1)
-    assert app.sounds.music_playing
+    assert app.sounds.music_playing and app.sounds.current_song == "menu"
     tap(app, *app.music_rect.center)                # the music button opens SOUND
     assert app.state == "sound"
     app.step(1)
