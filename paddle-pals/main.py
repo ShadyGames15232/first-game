@@ -534,6 +534,16 @@ def draw_chest(surf, cx, cy, s=2, opened=False, shake=0):
 SAVE_KEY = "paddle-pals-save"
 
 
+def game_version():
+    """The build number, written next to this file when the website is built."""
+    try:
+        here = os.path.dirname(os.path.abspath(__file__))
+        with open(os.path.join(here, "version.txt")) as f:
+            return "V" + f.read().strip()
+    except Exception:
+        return ""
+
+
 class Storage:
     """Remembers coins and pucks: in the browser (localStorage) on the web,
     or in a small file on a computer."""
@@ -851,6 +861,9 @@ class SilentSounds:
     def start_music(self, song="menu"):
         pass
 
+    def music_ready(self, song="menu"):
+        return False
+
     def stop_music(self):
         pass
 
@@ -989,6 +1002,7 @@ class App:
         self.last_music_vol = self.music_vol or 0.6
         self.sounds.set_volumes(self.music_vol, self.sfx_vol)
         self.music_rect = pygame.Rect(LW - 22, 3, 19, 17)
+        self.version = game_version()
         self.sliders = {"music": pygame.Rect(22, 112, LW - 44, 8),
                         "sfx": pygame.Rect(22, 196, LW - 44, 8)}
         self.sound_back = Button("BACK", 282, GREY, width=80, height=26)
@@ -1393,7 +1407,13 @@ class App:
         secs = dt / FPS
         self.clock_s += secs
         self.sounds.tick()
-        self.sounds.start_music(self.song()) if self.song() else self.sounds.stop_music()
+        song = self.song()
+        if song and song != "menu" and not self.sounds.music_ready(song):
+            song = "menu"            # level song not built yet: keep the menu tune going
+        if song:
+            self.sounds.start_music(song)
+        else:
+            self.sounds.stop_music()
         for e in events:
             self.handle_event(e)
         if self.state == "paused":
@@ -1851,6 +1871,8 @@ class App:
         draw_text(c, "2 PLAYERS: ONE AT EACH END", 1, GREY, LW // 2, 242)
         self.chest_menu_button.draw(c)
         self.pucks_menu_button.draw(c)
+        if self.version:
+            c.blit(text_surface(self.version, 1, (90, 90, 130)), (3, LH - 8))
         if self.coins >= CHEST_COST and int(self.t * 3) % 2 == 0:
             r = self.chest_menu_button.rect
             pygame.draw.circle(c, YELLOW, (r.right - 2, r.top + 1), 6)

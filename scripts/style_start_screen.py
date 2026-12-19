@@ -23,6 +23,14 @@ def swap(old, new, why):
         print("style_start_screen: could not change %s (pygbag page changed?)" % why)
 
 
+# Always download the newest game: put this build's number on the game file's
+# address so browsers can't reuse an old saved copy.
+import os
+build = os.environ.get("GITHUB_RUN_NUMBER") or os.environ.get("GITHUB_SHA", "")[:8] or "dev"
+for ext in ("tar.gz", "apk"):
+    swap('platform.fopen("%s.%s", "rb")' % (folder, ext),
+         'platform.fopen("%s.%s?v=%s", "rb")' % (folder, ext, build), "fresh download (%s)" % ext)
+
 # Friendlier words
 swap('msg  = "Ready to start ! Please click/touch page"', 'msg  = "TAP TO PLAY!"', "start message")
 swap('<div id="infobox">Loading, please wait ...</div>', '<div id="infobox">LOADING...</div>',
