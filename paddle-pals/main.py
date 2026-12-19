@@ -1462,7 +1462,8 @@ class App:
             if isinstance(slot, dict) and slot.get("hero") in HEROES:
                 self.story.append({"hero": slot["hero"], "chapter": int(slot.get("chapter", 1)),
                                    "stage": int(slot.get("stage", 0)),
-                                   "done": bool(slot.get("done", False))})
+                                   "done": bool(slot.get("done", False)),
+                                   "octo_losses": int(slot.get("octo_losses", 0))})
             else:
                 self.story.append(None)
         octo_step = STORY_STEPS.index(("match", "octo"))
@@ -1472,6 +1473,7 @@ class App:
         self.story_slot = 0
         self.confirm_delete = None
         self.story_opp = None        # who you're playing in a story match
+        self.taunt = False           # Octo teasing you after 5 losses in a row
         self.versus_opp = "robert"
         self.cut = None              # the cutscene being shown
         if "classic" not in self.owned:
@@ -2388,6 +2390,15 @@ class App:
             self.set_state("over")
             self.sounds.play("win")
             self.reward = 0
+            self.taunt = False
+            if self.story_opp == "octo":
+                slot = self.story[self.story_slot]
+                if self.winner == "top":
+                    slot["octo_losses"] = slot.get("octo_losses", 0) + 1
+                    self.taunt = slot["octo_losses"] % 5 == 0     # every 5 losses in a row
+                else:
+                    slot["octo_losses"] = 0
+                self.save()
             if self.mode == 1 and self.winner == "bottom" and not self.story_opp:
                 self.reward = COIN_REWARD[self.level]
                 self.coins += self.reward
@@ -2597,6 +2608,8 @@ class App:
                 wins = opp["name"] + " WINS"
                 draw_text(c, wins, fit_size(wins, LW - 8), ORANGE, LW // 2, LH - 84)
                 draw_text(c, "YOU CAN DO IT - TRY AGAIN!", 1, WHITE, LW // 2, LH - 62)
+                if self.taunt:
+                    self.draw_taunt(c)
             if self.t >= 0.5:
                 if self.winner == "bottom":
                     self.story_next.draw(c)
@@ -2626,6 +2639,21 @@ class App:
         if self.t >= 0.5:
             for b in self.over_buttons:
                 b.draw(c)
+
+    def draw_taunt(self, c):
+        """Octo teases you after you lose to him 5 times in a row."""
+        bubble = pygame.Rect(6, 54, LW - 12, 56)
+        pygame.draw.rect(c, DARK, bubble.move(2, 2))
+        pygame.draw.rect(c, WHITE, bubble)
+        pygame.draw.rect(c, (120, 70, 170), bubble, 2)
+        # little tail pointing up to him in the corner
+        for k in range(6):
+            c.fill(WHITE, (bubble.right - 30 + k, bubble.y - 6 + k, 12 - 2 * k, 1))
+        draw_portrait(c, "octo", pygame.Rect(bubble.x + 5, bubble.y + 5, 45, 46),
+                      OPPONENTS["octo"]["name"], (120, 70, 170))
+        shake = int(math.sin(self.t * 20) * 1)
+        draw_text(c, "HA HA HA!", 2, (120, 70, 170), bubble.x + 108 + shake, bubble.y + 17)
+        draw_text(c, "YOU'RE TRASH!", 2, (220, 50, 60), bubble.x + 108, bubble.y + 37)
 
     def draw_power_bar(self, c, r, power, flip=False):
         pygame.draw.rect(c, DARK, r.move(1, 1))
