@@ -764,8 +764,8 @@ OPPONENTS = {
         "...KKKKKK..KKKKKK...",
                      ]),
     "gary": dict(name="GARY", tag="A LITTLE BETTER THAN SAMANTHA", color=YELLOW,
-                 scene="MEDIUM", ai_speed=2.8, aim=16, predict=True, tricky=0.3,
-                 max=6.0, speed_up=1.075, art=[
+                 scene="MEDIUM", ai_speed=2.65, aim=17, predict=True, tricky=0.25,
+                 max=5.9, speed_up=1.072, art=[
         "......KKKKKK........",
         "....KKnnnnnnKK......",
         "...KnnnHHHnnnnK.....",
