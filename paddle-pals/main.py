@@ -930,6 +930,12 @@ def draw_trophy(surf, cx, cy, s=2):
     cols = {"G": dark, "g": gold, "w": shine, "d": (120, 80, 40)}
     w, h = len(rows[0]) * s, len(rows) * s
     x0, y0 = int(cx - w / 2), int(cy - h / 2)
+    # dark outline so it stands out
+    for ox, oy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+        for y, row in enumerate(rows):
+            for x, ch in enumerate(row):
+                if ch != ".":
+                    surf.fill(DARK, (x0 + x * s + ox, y0 + y * s + oy, s, s))
     for y, row in enumerate(rows):
         for x, ch in enumerate(row):
             if ch != ".":
@@ -2764,7 +2770,7 @@ class App:
             self.draw_arena(c)
             lift = int(abs(math.sin(t * 3)) * 3)
             draw_hero(c, hero, LW // 2, 160 - lift, scale=2)
-            draw_trophy(c, LW // 2, 157 - lift, 2)       # held in both hands!
+            draw_trophy(c, LW // 2, 166 - lift, 3)       # held in both hands!
             if random.random() < 0.3:
                 self.sparks(LW // 2 + random.uniform(-14, 14), 150 - lift, YELLOW, 1)
             draw_text(c, "CHAMPION!", 3, YELLOW, LW // 2, 30)
