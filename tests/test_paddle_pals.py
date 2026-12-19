@@ -173,9 +173,18 @@ def test_levels_get_harder():
             app.clock_s = 5.0
             frames = 0
             seen = []
+            guess_err = 0.0
+            last_vy = 0.0
             while app.state != "over" and frames < 60 * 60 * 10:
-                # a real person reacts about a fifth of a second late
-                seen.append(app.bx + game.BALL / 2)
+                # A real person guesses where the ball will land, is a bit
+                # off each time, and reacts about a fifth of a second late.
+                if app.vy > 0 and last_vy <= 0:
+                    guess_err = rnd.gauss(0, 9)
+                last_vy = app.vy
+                if app.vy > 0:
+                    seen.append(app.landing_x(app.bottom) + guess_err)
+                else:
+                    seen.append(game.LW / 2)
                 if len(seen) > 12:
                     app.steer("bottom", seen.pop(0))
                 app.step(1)
