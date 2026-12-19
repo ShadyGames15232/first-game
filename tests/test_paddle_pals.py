@@ -664,6 +664,99 @@ def test_story_mode():
     assert app.state == "menu"
 
 
+def test_chapter_one():
+    app = new_app()
+    tap(app, *app.story_button.rect.center)
+    tap(app, *app.slot_rects[0].center)
+    tap(app, *app.pick_buttons["rod"].rect.center)
+    assert app.state == "story_home" and app.story[0]["stage"] == 0
+    app.render()
+    tap(app, *app.story_play.rect.center)
+    # opening cutscene: tap through every page
+    assert app.state == "cutscene" and app.cut["id"] == "intro"
+    pages = 0
+    while app.state == "cutscene":
+        for _ in range(10):
+            app.step(1)
+        app.render()
+        tap(app, 90, 120)
+        pages += 1
+    assert pages == len(game.CUTSCENES["intro"])
+    assert app.story[0]["stage"] == 1
+    # four matches; losing just means trying the same person again
+    for key in ("robert", "trevor", "samantha", "gary"):
+        assert app.state == "versus" and app.versus_opp == key, (app.state, key)
+        app.render()
+        tap(app, *app.versus_play.rect.center)
+        assert app.state == "serve" and app.story_opp == key
+        assert app.goal_target(app.bottom) == game.STORY_WIN
+        for _ in range(30):
+            app.step(1)
+        app.render()
+        if key == "trevor":
+            # lose once
+            app.set_state("play")
+            app.top.score = game.STORY_WIN - 1
+            app.point(app.top, loser=app.bottom)
+            assert app.state == "over" and app.winner == "top"
+            for _ in range(40):
+                app.step(1)
+            app.render()
+            stage_before = app.story[0]["stage"]
+            tap(app, *app.story_retry.rect.center)
+            assert app.state == "serve" and app.story_opp == "trevor"
+            assert app.story[0]["stage"] == stage_before        # nothing lost
+        coins = app.coins
+        app.set_state("play")
+        app.bottom.score = game.STORY_WIN - 1
+        app.point(app.bottom, loser=app.top)
+        assert app.state == "over" and app.winner == "bottom"
+        assert app.coins == coins                                # no coins for story matches
+        for _ in range(40):
+            app.step(1)
+        app.render()
+        tap(app, *app.story_next.rect.center)
+    # the stranger arrives
+    assert app.state == "cutscene" and app.cut["id"] == "stranger"
+    assert app.song() == "HARD" or app.music_vol == 0
+    while app.state == "cutscene":
+        app.render()
+        tap(app, 90, 120)
+    # the boss has a bigger paddle
+    assert app.state == "versus" and app.versus_opp == "octo"
+    tap(app, *app.versus_play.rect.center)
+    assert app.top.r > game.MALLET_R
+    for _ in range(200):
+        app.step(1)
+    app.render()
+    app.set_state("play")
+    app.bottom.score = game.STORY_WIN - 1
+    app.point(app.bottom, loser=app.top)
+    for _ in range(40):
+        app.step(1)
+    tap(app, *app.story_next.rect.center)
+    # he tells you his name, then the trophy
+    assert app.cut["id"] == "octo_reveal"
+    seen = []
+    coins = app.coins
+    while app.state == "cutscene":
+        seen.append(app.cut["id"])
+        app.render()
+        tap(app, 90, 120)
+    assert "trophy" in seen
+    assert app.state == "story_home" and app.story[0]["done"]
+    assert app.coins == coins + game.CHAPTER_PRIZE
+    app.render()
+    # playing again does not pay the prize twice
+    tap(app, *app.story_play.rect.center)
+    assert app.state == "cutscene" and app.story[0]["stage"] == 0
+    tap(app, *app.skip_rect.center)
+    assert app.state == "versus"
+    # normal games still have the normal paddle
+    app.start(1, "EASY")
+    assert app.top.r == game.MALLET_R and app.story_opp is None
+
+
 def test_keyboard_shortcuts():
     app = new_app()
     app.key_down(pygame.K_1)

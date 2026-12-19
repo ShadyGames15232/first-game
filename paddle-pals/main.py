@@ -240,6 +240,8 @@ ANIMAL_COLORS = {
     "M": (40, 95, 180), "D": (35, 50, 105),
     "A": (60, 190, 180), "a": (35, 135, 130), "Y": (250, 220, 120), "I": (70, 55, 95),
     "F": (215, 60, 60), "f": (150, 35, 45),
+    "O": (205, 165, 75), "Z": (45, 40, 55), "z": (95, 90, 110), "X": (180, 95, 30),
+    "E": (185, 75, 40), "U": (100, 60, 150),
 }
 SPRITES = {
     "bunny": [
@@ -626,16 +628,298 @@ HEROES = {
         "...KKKKKK..KKKKKK...",
     ]),
 }
+# Chapter 1: the people you play, from easiest to hardest.
+# (made-up characters; same computer settings as the levels, plus paddle size r)
+OPPONENTS = {
+    "robert": dict(name="ROBERT", tag="HE KINDA STINKS AT THIS", color=(90, 190, 90),
+                   scene="EASY", ai_speed=1.6, aim=24, predict=False, tricky=0.0,
+                   max=4.6, speed_up=1.05, art=[
+        "......KKKKKK........",
+        "....KKOOOOOOKK......",
+        "...KOOOYYYOOOOK.....",
+        "..KOOYYOOOOOOOOK....",
+        "..KOOOOOOOOOOOOOK...",
+        "..KOOOOOOOOOOSSOK...",
+        "..KOSSSSSSSSSSSOK...",
+        "..KOSOOSSSSOOSSSK...",
+        "..KSSSkSSSSSkSSSK...",
+        "..KSSSkSSSSSkSSSK...",
+        "..KSSSSSSTSSSSSSK...",
+        "..KSSSSSVVVSSSSSK...",
+        "...KTSSSSSSSSSTK....",
+        "....KKKSSSSKKKK.....",
+        "...KggggwggwgggK....",
+        "..KgggggwggwggggK...",
+        "..KgggggggggggggK...",
+        ".KgKgggggggggggKgK..",
+        ".KgKgggggggggggKgK..",
+        ".KgKgggggggggggKgK..",
+        ".KgKgggggggggggKgK..",
+        ".KGKGgggggggggGKGK..",
+        ".KSKGGGGGGGGGGGKSK..",
+        ".KSKKnnnnnnnnnKKSK..",
+        "..KK.KnnnnnnnnK.KK..",
+        ".....KnnnnnnnnK.....",
+        "....KnnnnKKnnnnK....",
+        "....KnnnK..KnnnK....",
+        "....KnnnK..KnnnK....",
+        "....KnnNK..KnnNK....",
+        "....KnnNK..KnnNK....",
+        "....KnnNK..KnnNK....",
+        "....KnnNK..KnnNK....",
+        "....KnnNK..KnnNK....",
+        "....KNNNK..KNNNK....",
+        "....KNNNK..KNNNK....",
+        "...KwwwwK..KwwwwK...",
+        "...KggwwK..KggwwK...",
+        "...KccccK..KccccK...",
+        "...KKKKKK..KKKKKK...",
+                   ]),
+    "trevor": dict(name="TREVOR", tag="A LITTLE BETTER THAN ROBERT", color=ORANGE,
+                   scene="EASY", ai_speed=2.0, aim=22, predict=False, tricky=0.1,
+                   max=5.0, speed_up=1.06, art=[
+        "......KKKKKK........",
+        "....KKZZZZZZKK......",
+        "...KZZZzzzZZZZK.....",
+        "..KZZzzZZZZZZZZK....",
+        "..KZZZZZZZZZZZZZK...",
+        "..KZZZZZZZZZZSSZK...",
+        "..KZSSSSSSSSSSSZK...",
+        "..KZSZZSSSSZZSSSK...",
+        "..KSSSkSSSSSkSSSK...",
+        "..KSSSkSSSSSkSSSK...",
+        "..KSSSSSSTSSSSSSK...",
+        "..KSSSSSVVVSSSSSK...",
+        "...KTSSSSSSSSSTK....",
+        "....KKKSSSSKKKK.....",
+        "...KoooowoowoooK....",
+        "..KooooowoowooooK...",
+        "..KoooooooooooooK...",
+        ".KoKoooooooooooKoK..",
+        ".KoKoooooooooooKoK..",
+        ".KoKoooooooooooKoK..",
+        ".KoKoooooooooooKoK..",
+        ".KXKXoooooooooXKXK..",
+        ".KSKXXXXXXXXXXXKSK..",
+        ".KSKKJJJJJJJJJKKSK..",
+        "..KK.KJJJJJJJJK.KK..",
+        ".....KJJJJJJJJK.....",
+        "....KJJJJKKJJJJK....",
+        "....KJJJK..KJJJK....",
+        "....KJJJK..KJJJK....",
+        "....KJJDK..KJJDK....",
+        "....KJJDK..KJJDK....",
+        "....KJJDK..KJJDK....",
+        "....KJJDK..KJJDK....",
+        "....KJJDK..KJJDK....",
+        "....KDDDK..KDDDK....",
+        "....KDDDK..KDDDK....",
+        "...KwwwwK..KwwwwK...",
+        "...KoowwK..KoowwK...",
+        "...KccccK..KccccK...",
+        "...KKKKKK..KKKKKK...",
+                   ]),
+    "samantha": dict(name="SAMANTHA", tag="A LITTLE BETTER THAN TREVOR", color=EPIC,
+                     scene="MEDIUM", ai_speed=2.4, aim=19, predict=False, tricky=0.2,
+                     max=5.6, speed_up=1.07, art=[
+        "......KKKKKKK.......",
+        ".....KEEEEEEEKK.....",
+        "....KEEoooEEEEEK....",
+        "...KEEooEEEEEEEEK...",
+        "...KEoEEEEEEEEEEK...",
+        "..KEEESSSSSSSSEEEK..",
+        "..KEESSSSSSSSSSEEK..",
+        "..KEESEESSSSEESEEK..",
+        "..KEESSkSSSSkSSEEK..",
+        "..KEESSkSSSSkSSEEK..",
+        "..KEESpSSSSSSpSEEK..",
+        "..KEESSSSVVSSSSEEK..",
+        "..KEEKSSSSSSSSKEEK..",
+        "..KEEEKKSSSSKKEEEK..",
+        "..KEEKuuuuuuuuKEEK..",
+        "...KKuuuuuuuuuuKK...",
+        "...KuuuuuuuuuuuuK...",
+        "..KuKuuuuuuuuuuKuK..",
+        "..KuKuuuuYuuuuuKuK..",
+        "..KuKuuuYYYuuuuKuK..",
+        "..KuKuuuuYuuuuuKuK..",
+        "..KuKUuuuuuuuuUKuK..",
+        "..KSKUUUUUUUUUUKSK..",
+        "..KSKJJJJJJJJJJKSK..",
+        "...KKJJJJJJJJJJKK...",
+        "....KJJJJJJJJJJK....",
+        "...KJJJJJJJJJJJJK...",
+        "...KDDDDDDDDDDDDK...",
+        "....KIIIK..KIIIK....",
+        "....KIIIK..KIIIK....",
+        "....KIIIK..KIIIK....",
+        "....KIIIK..KIIIK....",
+        "....KIIIK..KIIIK....",
+        "....KIIIK..KIIIK....",
+        "....KIIIK..KIIIK....",
+        "....KIIIK..KIIIK....",
+        "...KwwwwK..KwwwwK...",
+        "...KwwwwK..KwwwwK...",
+        "...KccccK..KccccK...",
+        "...KKKKKK..KKKKKK...",
+                     ]),
+    "gary": dict(name="GARY", tag="A LITTLE BETTER THAN SAMANTHA", color=YELLOW,
+                 scene="MEDIUM", ai_speed=2.8, aim=16, predict=True, tricky=0.3,
+                 max=6.0, speed_up=1.075, art=[
+        "......KKKKKK........",
+        "....KKnnnnnnKK......",
+        "...KnnnHHHnnnnK.....",
+        "..KnnHHnnnnnnnnK....",
+        "..KnnnnnnnnnnnnnK...",
+        "..KnnnnnnnnnnSSnK...",
+        "..KnSSSSSSSSSSSnK...",
+        "..KnSnnSSSSnnSSSK...",
+        "..KSSSkSSSSSkSSSK...",
+        "..KSSSkSSSSSkSSSK...",
+        "..KSSSSSSTSSSSSSK...",
+        "..KSSSSSVVVSSSSSK...",
+        "...KTSSSSSSSSSTK....",
+        "....KKKSSSSKKKK.....",
+        "...KyyyywyywyyyK....",
+        "..KyyyyywyywyyyyK...",
+        "..KyyyyyyyyyyyyyK...",
+        ".KyKyyyyyyyyyyyKyK..",
+        ".KyKyyyyyyyyyyyKyK..",
+        ".KyKyyyyyyyyyyyKyK..",
+        ".KyKyyyyyyyyyyyKyK..",
+        ".KXKXyyyyyyyyyXKXK..",
+        ".KSKXXXXXXXXXXXKSK..",
+        ".KSKKZZZZZZZZZKKSK..",
+        "..KK.KZZZZZZZZK.KK..",
+        ".....KZZZZZZZZK.....",
+        "....KZZZZKKZZZZK....",
+        "....KZZZK..KZZZK....",
+        "....KZZZK..KZZZK....",
+        "....KZZKK..KZZKK....",
+        "....KZZKK..KZZKK....",
+        "....KZZKK..KZZKK....",
+        "....KZZKK..KZZKK....",
+        "....KZZKK..KZZKK....",
+        "....KKKKK..KKKKK....",
+        "....KKKKK..KKKKK....",
+        "...KwwwwK..KwwwwK...",
+        "...KyywwK..KyywwK...",
+        "...KccccK..KccccK...",
+        "...KKKKKK..KKKKKK...",
+                 ]),
+    "octo": dict(name="?????", tag="WHO IS THIS HUGE GUY?!", color=(120, 70, 170),
+                 scene="HARD", ai_speed=3.2, aim=14, predict=True, tricky=0.5,
+                 max=6.6, speed_up=1.085, r=15, art=[
+        "..........KKKKKKKKKK..........",
+        "........KKuuuuuuuuuuKK........",
+        ".......KuuuuuuuuuuuuuuK.......",
+        "......KuuuuUUUUUUUUuuuuK......",
+        "......KuuuUkkkkkkkkUuuuK......",
+        ".....KuuuUkkkkkkkkkkUuuuK.....",
+        ".....KuuuUkkYYkkYYkkUuuuK.....",
+        ".....KuuuUkkkkkkkkkkUuuuK.....",
+        ".....KuuuUkkkkkkkkkkUuuuK.....",
+        "......KuuuUkkkkkkkkUuuuK......",
+        "......KuuuuUUUUUUUUuuuuK......",
+        "....KKKuuuuuuuuuuuuuuuuKKK....",
+        "...KuuuuuuuuuuuuuuuuuuuuuuK...",
+        "..KuuuuuuuuuuuuuuuuuuuuuuuuK..",
+        ".KuuuuuuuuuuuuuuuuuuuuuuuuuuK.",
+        ".KuuuKuuuuuuuuuuuuuuuuuuKuuuK.",
+        ".KuuuKuuuuuuuppppuuuuuuuKuuuK.",
+        ".KuuuKuuuuuuppppppuuuuuuKuuuK.",
+        ".KuuuKuuuuuupkppkpuuuuuuKuuuK.",
+        ".KuuuKuuuuuuppppppuuuuuuKuuuK.",
+        ".KuuuKuuuuuupupuupuuuuuuKuuuK.",
+        ".KuuuKuuuuuupupuupuuuuuuKuuuK.",
+        ".KuuuKuuuuuuuuuuuuuuuuuuKuuuK.",
+        ".KUUUKuuuuuuuuuuuuuuuuuuKUUUK.",
+        ".KSSSKUUUUUUUUUUUUUUUUUUKSSSK.",
+        ".KSSSKZZZZZZZZZZZZZZZZZZKSSSK.",
+        "..KKKKZZZZZZZZZZZZZZZZZZKKKK..",
+        "......KZZZZZZZZZZZZZZZZK......",
+        "......KZZZZZZZKKZZZZZZZK......",
+        "......KZZZZZZK..KZZZZZZK......",
+        "......KZZZZZZK..KZZZZZZK......",
+        "......KZZZZZZK..KZZZZZZK......",
+        "......KZZZZZZK..KZZZZZZK......",
+        "......KZZZZZZK..KZZZZZZK......",
+        "......KZZZZZZK..KZZZZZZK......",
+        "......KZZZZZZK..KZZZZZZK......",
+        "......KzzzzzzK..KzzzzzzK......",
+        ".....KKKKKKKKK..KKKKKKKKK.....",
+                 ]),
+}
+STORY_WIN = 3                 # story matches are first to 3
+CHAPTER_PRIZE = 10000         # coins for winning the tournament (first time)
+# Chapter 1, step by step. A save slot remembers which step it is on.
+STORY_STEPS = [("scene", "intro"), ("match", "robert"), ("match", "trevor"),
+               ("match", "samantha"), ("match", "gary"), ("scene", "stranger"),
+               ("match", "octo"), ("scene", "octo_reveal"), ("scene", "trophy")]
+STORY_MATCHES = [k for kind, k in STORY_STEPS if kind == "match"]
+CUTSCENES = {
+    "intro": [
+        ("walk", "ONE SUNNY DAY, {HERO} WAS WALKING THROUGH THE PARK..."),
+        ("sign", "THEN {HERO} SAW A BIG SIGN!"),
+        ("sign", "COME TO THE PADDLE PALS TOURNAMENT! THE BEST AIR HOCKEY PLAYERS IN TOWN!"),
+        ("signup", "{HERO} WENT RIGHT IN AND SIGNED UP!"),
+        ("lineup", "TO WIN, {HERO} HAS TO BEAT EVERY PLAYER. FIRST UP: ROBERT!"),
+    ],
+    "stranger": [
+        ("cheer", "{HERO} BEAT GARY! THE CROWD GOES WILD!"),
+        ("shake", "SUDDENLY... THE GROUND STARTS TO SHAKE!"),
+        ("boss", "A HUGE GUY STOMPS IN. NOBODY KNOWS WHO HE IS..."),
+        ("boss", "?????: SO YOU THINK YOU'RE THE BEST? PROVE IT!"),
+    ],
+    "octo_reveal": [
+        ("boss_beaten", "?????: WOW... YOU'RE REALLY GOOD, {HERO}."),
+        ("reveal", "OCTO: MY NAME... IS OCTO."),
+        ("reveal", "OCTO: WE WILL MEET AGAIN, PADDLE PAL!"),
+    ],
+    "trophy": [
+        ("trophy", "{HERO} WON THE PADDLE PALS TOURNAMENT!"),
+        ("trophy", "THE PRIZE: 10,000 COINS!"),
+        ("trophy", "CHAPTER 1 COMPLETE!"),
+    ],
+}
+BOSS_SCENES = ("stranger", "octo_reveal")
 STORY_SLOTS = 3
 MENU_STATES = ("menu", "level", "chest", "opening", "pucks", "sound",
-               "story_slots", "story_pick", "story_home")
+               "story_slots", "story_pick", "story_home", "cutscene", "versus")
+
+
+def person_art(key):
+    return HEROES[key]["art"] if key in HEROES else OPPONENTS[key]["art"]
 
 
 def draw_hero(surf, hero, cx, cy, scale=3):
-    art = pixel_art(HEROES[hero]["art"], scale)
+    art = pixel_art(person_art(hero), scale)
     r = art.get_rect(center=(int(cx), int(cy)))
     surf.fill(DARK, (r.x + 2 * scale, r.bottom - 2 * scale, r.w - 4 * scale, scale))   # shadow
     surf.blit(art, r)
+
+
+def draw_trophy(surf, cx, cy, s=2):
+    """A shiny gold cup. s = how big each pixel is."""
+    gold, dark, shine = (250, 200, 60), (190, 130, 20), (255, 250, 200)
+    rows = ["..GGGGGGGG..",
+            "GGgggggggGGG",
+            "G.gggwggg..G",
+            "G.ggggwgg..G",
+            ".GgggggggGG.",
+            "...gggggg...",
+            "....gggg....",
+            ".....gg.....",
+            ".....gg.....",
+            "...dddddd...",
+            "..dddddddd.."]
+    cols = {"G": dark, "g": gold, "w": shine, "d": (120, 80, 40)}
+    w, h = len(rows[0]) * s, len(rows) * s
+    x0, y0 = int(cx - w / 2), int(cy - h / 2)
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch != ".":
+                surf.fill(cols[ch], (x0 + x * s, y0 + y * s, s, s))
 
 
 SAVE_KEY = "paddle-pals-save"
@@ -1022,6 +1306,7 @@ class Paddle:
     def __init__(self, home_y, color):
         self.home_y = home_y
         self.color = color
+        self.r = MALLET_R            # size (the big boss has a bigger paddle)
         self.top_side = home_y < LH / 2
         self.cx = LW / 2
         self.cy = home_y
@@ -1040,14 +1325,14 @@ class Paddle:
         return self.cy
 
     def limits(self):
-        r = MALLET_R
+        r = self.r
         if self.top_side:
             return r + 1, LH / 2 - r - 3
         return LH / 2 + r + 3, LH - r - 1
 
     def place(self, x, y):
         lo, hi = self.limits()
-        self.cx = clamp(x, MALLET_R + 1, LW - MALLET_R - 1)
+        self.cx = clamp(x, self.r + 1, LW - self.r - 1)
         self.cy = clamp(y, lo, hi)
 
     def move_to(self, x, y=None):
@@ -1059,7 +1344,7 @@ class Paddle:
     def head_to(self, tx, ty, max_step):
         # aim at the nearest spot the paddle is allowed to reach
         lo, hi = self.limits()
-        tx = clamp(tx, MALLET_R + 1, LW - MALLET_R - 1)
+        tx = clamp(tx, self.r + 1, LW - self.r - 1)
         ty = clamp(ty, lo, hi)
         dx, dy = tx - self.cx, ty - self.cy
         dist = math.hypot(dx, dy)
@@ -1083,7 +1368,7 @@ class Paddle:
             self.vy = (self.cy - self.prev[1]) / dt
 
     def draw(self, surf):
-        draw_mallet(surf, self.cx, self.cy, self.color)
+        draw_mallet(surf, self.cx, self.cy, self.color, self.r)
 
 
 # ---------------------------------------------------------------
@@ -1103,11 +1388,16 @@ class App:
         for i in range(STORY_SLOTS):
             slot = story[i] if i < len(story) else None
             if isinstance(slot, dict) and slot.get("hero") in HEROES:
-                self.story.append({"hero": slot["hero"], "chapter": int(slot.get("chapter", 1))})
+                self.story.append({"hero": slot["hero"], "chapter": int(slot.get("chapter", 1)),
+                                   "stage": int(slot.get("stage", 0)),
+                                   "done": bool(slot.get("done", False))})
             else:
                 self.story.append(None)
         self.story_slot = 0
         self.confirm_delete = None
+        self.story_opp = None        # who you're playing in a story match
+        self.versus_opp = "robert"
+        self.cut = None              # the cutscene being shown
         if "classic" not in self.owned:
             self.owned.insert(0, "classic")
         self.puck = saved.get("puck", "classic")
@@ -1165,7 +1455,14 @@ class App:
         self.story_back = Button("BACK", 294, GREY, width=80, height=24)
         self.pick_buttons = {"emily": Button("EMILY", 222, PINK, width=72, height=30, cx=46),
                              "rod": Button("ROD", 222, BLUE, width=72, height=30, cx=134)}
-        self.change_hero = Button("CHANGE HERO", 262, ORANGE, width=136, height=26)
+        self.change_hero = Button("CHANGE HERO", 258, ORANGE, width=136, height=24)
+        self.story_play = Button("PLAY", 224, GREEN, width=136, height=30)
+        self.versus_play = Button("PLAY!", 254, GREEN, width=120, height=32)
+        self.versus_back = Button("BACK", 294, GREY, width=80, height=22)
+        self.story_next = Button("NEXT", LH // 2 - 24, GREEN)
+        self.story_retry = Button("TRY AGAIN", LH // 2 - 24, GREEN)
+        self.story_quit = Button("STORY", LH // 2 + 24, ORANGE)
+        self.skip_rect = pygame.Rect(LW - 34, 4, 30, 14)
         self.yes_button = Button("YES", 186, (230, 60, 60), width=60, height=28, cx=56)
         self.no_button = Button("NO", 186, GREY, width=60, height=28, cx=124)
         self.open_button = Button("OPEN!", 224, GREEN, width=110, height=30)
@@ -1201,10 +1498,11 @@ class App:
         self.serve_dir = direction
         self.trail = []
 
-    def start(self, mode, level=None):
+    def start(self, mode, level=None, opp=None):
         self.mode = mode
         if level is not None:
             self.level = level
+        self.story_opp = opp
         self.apply_level()
         self.bottom.score = self.top.score = 0
         self.bottom.move_to(LW / 2)
@@ -1220,7 +1518,7 @@ class App:
         self.slow_until = self.ghost_until = self.zig_until = 0.0
         self.reset_ball(random.choice((-1, 1)))
         self.animals = [[name, random.uniform(0, LW), y, speed, random.uniform(0, 6)]
-                        for name, y, speed in LEVEL_ANIMALS[self.level]]
+                        for name, y, speed in LEVEL_ANIMALS[self.scene_level()]]
         self.set_state("serve")
         self.sounds.play("click")
 
@@ -1284,8 +1582,14 @@ class App:
                 self.set_state("chest")
             elif self.state in ("story_pick", "story_home"):
                 self.set_state("story_slots")
+            elif self.state in ("cutscene", "versus"):
+                self.enter_story_home()
         elif key in (pygame.K_RETURN, pygame.K_SPACE):
-            if self.state == "menu":
+            if self.state == "cutscene":
+                self.next_page()
+            elif self.state == "versus":
+                self.start(1, opp=self.versus_opp)
+            elif self.state == "menu":
                 self.choose_level()
             elif self.state == "level":
                 self.start(1, "MEDIUM")
@@ -1322,8 +1626,17 @@ class App:
         elif self.state == "level" and key in (pygame.K_3, pygame.K_h):
             self.start(1, "HARD")
 
+    def scene_level(self):
+        """Which background and music to use (story matches pick their own)."""
+        return OPPONENTS[self.story_opp]["scene"] if self.story_opp else self.level
+
     def apply_level(self):
-        cfg = LEVELS[self.level] if self.mode == 1 else TWO_PLAYER
+        if self.story_opp:
+            cfg = OPPONENTS[self.story_opp]
+        else:
+            cfg = LEVELS[self.level] if self.mode == 1 else TWO_PLAYER
+        self.top.r = cfg.get("r", MALLET_R)
+        self.top.color = cfg.get("color", PINK) if self.story_opp else PINK
         self.ai_speed = cfg["ai_speed"]
         self.ai_aim = cfg["aim"]
         self.ai_predict = cfg["predict"]
@@ -1407,12 +1720,28 @@ class App:
                 self.set_state("story_slots")
                 self.sounds.play("click")
         elif self.state == "story_home":
-            if self.change_hero.hit(x, y):
+            if self.story_play.hit(x, y):
+                slot = self.story[self.story_slot]
+                if slot["stage"] >= len(STORY_STEPS):
+                    slot["stage"] = 0                    # play the chapter again
+                    self.save()
+                self.run_story_step()
+            elif self.change_hero.hit(x, y):
                 self.set_state("story_pick")
                 self.sounds.play("click")
             elif self.story_back.hit(x, y):
                 self.set_state("story_slots")
                 self.sounds.play("click")
+        elif self.state == "cutscene":
+            if self.skip_rect.inflate(8, 8).collidepoint(x, y):
+                self.end_cutscene()
+            else:
+                self.next_page()
+        elif self.state == "versus":
+            if self.versus_play.hit(x, y):
+                self.start(1, opp=self.versus_opp)
+            elif self.versus_back.hit(x, y):
+                self.enter_story_home()
         elif self.state == "sound":
             for name, r in self.sliders.items():
                 if r.inflate(16, 28).collidepoint(x, y):
@@ -1464,6 +1793,15 @@ class App:
                     self.start(1, b.label)
             if self.back_button.hit(x, y):
                 self.go_menu()
+        elif self.state == "over" and self.story_opp:
+            if self.t < 0.5:
+                return
+            if self.winner == "bottom" and self.story_next.hit(x, y):
+                self.story_advance()
+            elif self.winner == "top" and self.story_retry.hit(x, y):
+                self.start(1, opp=self.story_opp)        # same person again, no restart
+            elif self.winner == "top" and self.story_quit.hit(x, y):
+                self.enter_story_home()
         elif self.state == "over":
             if self.t < 0.5:   # stops a stray tap skipping the winner screen
                 return
@@ -1475,7 +1813,10 @@ class App:
             if self.pause_buttons[0].hit(x, y):
                 self.resume()
             elif self.pause_buttons[1].hit(x, y):
-                self.go_menu()
+                if self.story_opp:
+                    self.enter_story_home()
+                else:
+                    self.go_menu()
         elif self.state in ("serve", "play"):
             if self.pause_rect.inflate(10, 10).collidepoint(x, y):
                 self.pause()
@@ -1494,6 +1835,8 @@ class App:
 
     def goal_target(self, paddle):
         """How many goals this side needs to win. On Hard you only need 1!"""
+        if self.story_opp:
+            return STORY_WIN
         if self.mode == 1 and self.level == "HARD" and paddle is self.bottom:
             return 1
         return WIN_SCORE
@@ -1502,10 +1845,12 @@ class App:
         """Which song should be playing now (None = quiet)."""
         if self.music_vol <= 0:
             return None
+        if self.state == "cutscene" and self.cut and self.cut["id"] in BOSS_SCENES:
+            return "HARD"              # spooky boss music
         if self.state in MENU_STATES:
             return "menu"
         if self.mode == 1:
-            return self.level          # each level has its own song
+            return self.scene_level()  # each level has its own song
         return "menu"
 
     # ---------- story mode ----------
@@ -1537,10 +1882,67 @@ class App:
         if self.story_back.hit(x, y):
             self.go_menu()
 
+    def enter_story_home(self):
+        self.story_opp = None
+        self.cut = None
+        self.pointers.clear()
+        self.particles.clear()
+        self.set_state("story_home")
+
+    def run_story_step(self):
+        """Go to whatever comes next in this save's chapter."""
+        slot = self.story[self.story_slot]
+        if slot["stage"] >= len(STORY_STEPS):
+            self.enter_story_home()
+            return
+        kind, key = STORY_STEPS[slot["stage"]]
+        self.particles.clear()
+        if kind == "scene":
+            self.cut = {"id": key, "page": 0}
+            self.set_state("cutscene")
+            self.sounds.play("click")
+        else:
+            self.versus_opp = key
+            self.story_opp = None
+            self.set_state("versus")
+            self.sounds.play("click")
+
+    def story_advance(self):
+        """This step is done: save it and go on to the next one."""
+        slot = self.story[self.story_slot]
+        slot["stage"] += 1
+        if slot["stage"] >= len(STORY_STEPS) and not slot.get("done"):
+            slot["done"] = True
+            self.coins += CHAPTER_PRIZE            # the tournament prize, once
+            self.sounds.play("coin")
+        self.save()
+        self.story_opp = None
+        if slot["stage"] >= len(STORY_STEPS):
+            self.enter_story_home()
+        else:
+            self.run_story_step()
+
+    def next_page(self):
+        if self.cut is None:
+            return
+        self.cut["page"] += 1
+        self.sounds.play("click")
+        self.particles.clear()
+        if self.cut["page"] >= len(CUTSCENES[self.cut["id"]]):
+            self.end_cutscene()
+
+    def end_cutscene(self):
+        self.cut = None
+        self.story_advance()
+
+    def story_text(self, text):
+        hero = self.story[self.story_slot]["hero"]
+        return text.replace("{HERO}", HEROES[hero]["name"])
+
     def pick_hero(self, hero):
         slot = self.story[self.story_slot]
         if slot is None:
-            self.story[self.story_slot] = {"hero": hero, "chapter": 1}
+            self.story[self.story_slot] = {"hero": hero, "chapter": 1, "stage": 0, "done": False}
         else:
             slot["hero"] = hero
         self.save()
@@ -1594,6 +1996,8 @@ class App:
         self.sounds.play("click")
 
     def go_menu(self):
+        self.story_opp = None
+        self.cut = None
         self.pointers.clear()
         self.particles.clear()
         self.reset_ball(1)
@@ -1620,6 +2024,10 @@ class App:
             return
         self.t += secs
         self.update_particles(dt)
+        if self.state == "cutscene" and self.cut:
+            scene = CUTSCENES[self.cut["id"]][self.cut["page"]][0]
+            if scene in ("cheer", "trophy", "signup") and random.random() < 0.5 * dt:
+                self.confetti()
         for a in getattr(self, "animals", ()):
             a[1] += a[3] * dt
             a[4] += dt / 20
@@ -1724,7 +2132,7 @@ class App:
             if (paddle.cy - byc) * goal < 3:
                 # paddle is in front of the ball: go round it first
                 side = 1 if paddle.cx < bxc else -1
-                tx, ty = bxc - side * (MALLET_R + 8), byc + goal * (MALLET_R + 6)
+                tx, ty = bxc - side * (paddle.r + 8), byc + goal * (paddle.r + 6)
             else:
                 tx, ty = px + aim, py + goal * 4
         elif coming:
@@ -1738,9 +2146,9 @@ class App:
     def landing_x(self, paddle):
         """Where the ball will be when it reaches this paddle (counting wall bounces)."""
         if paddle.top_side:
-            dist = self.by - (paddle.cy + MALLET_R)
+            dist = self.by - (paddle.cy + paddle.r)
         else:
-            dist = (paddle.cy - MALLET_R - BALL) - self.by
+            dist = (paddle.cy - paddle.r - BALL) - self.by
         if self.vy == 0 or dist < 0:
             return self.bx + BALL / 2
         x = self.bx + self.vx * dist / abs(self.vy)
@@ -1796,7 +2204,7 @@ class App:
         """Bounce the ball off a round paddle."""
         bxc, byc = self.bx + BALL / 2, self.by + BALL / 2
         dx, dy = bxc - paddle.cx, byc - paddle.cy
-        reach = MALLET_R + BALL / 2
+        reach = paddle.r + BALL / 2
         dist = math.hypot(dx, dy)
         if dist >= reach:
             return
@@ -1858,7 +2266,7 @@ class App:
             self.set_state("over")
             self.sounds.play("win")
             self.reward = 0
-            if self.mode == 1 and self.winner == "bottom":
+            if self.mode == 1 and self.winner == "bottom" and not self.story_opp:
                 self.reward = COIN_REWARD[self.level]
                 self.coins += self.reward
                 self.save()
@@ -1941,7 +2349,7 @@ class App:
         if self.state in MENU_STATES:
             c.fill(BG_BOTTOM)
         elif self.mode == 1:
-            c.blit(background(self.level), (0, 0))
+            c.blit(background(self.scene_level()), (0, 0))
             for name, x, y, speed, phase in getattr(self, "animals", ()):
                 bob = int(round(math.sin(phase) * 2))
                 c.blit(sprite(name, speed < 0), (int(x), y + bob))
@@ -1970,6 +2378,10 @@ class App:
             self.draw_story_pick(c)
         elif self.state == "story_home":
             self.draw_story_home(c)
+        elif self.state == "cutscene":
+            self.draw_cutscene(c)
+        elif self.state == "versus":
+            self.draw_versus(c)
         else:
             self.draw_field(c)
             if self.state == "serve":
@@ -2021,7 +2433,12 @@ class App:
             if self.mode == 1:
                 draw_text(c, "YOU", 2, BLUE, LW // 2, BOTTOM_Y - 40)
                 draw_text(c, "DRAG TO MOVE", 1, WHITE, LW // 2, BOTTOM_Y - 26)
-                draw_text(c, "COMPUTER", 2, PINK, LW // 2, TOP_Y + 30)
+                if self.story_opp:
+                    opp = OPPONENTS[self.story_opp]
+                    draw_text(c, opp["name"], 2, opp["color"], LW // 2, TOP_Y + 30 + opp.get("r", 11) - 11)
+                    draw_text(c, "FIRST TO %d WINS" % STORY_WIN, 1, WHITE, LW // 2, LH // 2 - 50)
+                else:
+                    draw_text(c, "COMPUTER", 2, PINK, LW // 2, TOP_Y + 30)
                 if self.goal_target(self.bottom) == 1:
                     draw_text(c, "SCORE ONCE TO WIN!", 2, YELLOW, LW // 2, LH // 2 - 56)
             else:
@@ -2031,6 +2448,21 @@ class App:
                 draw_text(c, "DRAG TO MOVE", 1, WHITE, LW // 2, TOP_Y + 26, flip=True)
 
     def draw_over(self, c):
+        if self.story_opp:
+            opp = OPPONENTS[self.story_opp]
+            if self.winner == "bottom":
+                draw_text(c, "YOU BEAT", 3, GREEN, LW // 2, LH - 84)
+                draw_text(c, opp["name"] + "!", 3, GREEN, LW // 2, LH - 62)
+            else:
+                draw_text(c, opp["name"] + " WINS", 3, ORANGE, LW // 2, LH - 84)
+                draw_text(c, "YOU CAN DO IT - TRY AGAIN!", 1, WHITE, LW // 2, LH - 62)
+            if self.t >= 0.5:
+                if self.winner == "bottom":
+                    self.story_next.draw(c)
+                else:
+                    self.story_retry.draw(c)
+                    self.story_quit.draw(c)
+            return
         if self.mode == 1:
             if self.winner == "bottom":
                 draw_text(c, "YOU WIN!", 3, GREEN, LW // 2, LH - 70)
@@ -2135,7 +2567,7 @@ class App:
                 draw_hero(c, slot["hero"], r.x + 26, r.centery + 3, scale=1)
                 c.blit(text_surface(hero["name"], 2, hero["color"]), (r.x + 48, r.y + 18))
                 c.blit(text_surface("CHAPTER %d" % slot["chapter"], 1, WHITE), (r.x + 48, r.y + 34))
-                c.blit(text_surface("TAP TO PLAY", 1, GREY), (r.x + 48, r.y + 44))
+                c.blit(text_surface(self.progress_text(slot), 1, GREY), (r.x + 48, r.y + 44))
                 d = self.delete_rect(i)
                 pygame.draw.rect(c, (200, 50, 60), d)
                 pygame.draw.rect(c, WHITE, d, 1)
@@ -2164,28 +2596,199 @@ class App:
         draw_text(c, "SAVE %d" % (self.story_slot + 1), 1, GREY, LW // 2, 256)
         self.story_back.draw(c)
 
+    def progress_text(self, slot):
+        stage = slot.get("stage", 0)
+        if stage >= len(STORY_STEPS):
+            return "COMPLETE!"
+        beaten = sum(1 for kind, k in STORY_STEPS[:stage] if kind == "match")
+        if stage == 0:
+            return "NEW STORY"
+        return "BEAT %d OF %d" % (beaten, len(STORY_MATCHES))
+
     def draw_story_home(self, c):
         slot = self.story[self.story_slot]
         if slot is None:
             self.set_state("story_slots")
             return
         hero = HEROES[slot["hero"]]
-        draw_text(c, "STORY - SAVE %d" % (self.story_slot + 1), 1, GREY, LW // 2, 12)
-        bob = int(math.sin(self.t * 3) * 3)
-        draw_hero(c, slot["hero"], LW // 2, 72 + bob, scale=2)
-        draw_text(c, "HI, I'M %s!" % hero["name"], 2, hero["color"], LW // 2, 134)
-        sign = pygame.Rect(26, 154, LW - 52, 70)
-        for px in (sign.x + 18, sign.right - 22):
-            c.fill((95, 55, 30), (px, sign.bottom, 4, 14))
-        pygame.draw.rect(c, DARK, sign.move(2, 2))
-        pygame.draw.rect(c, (150, 90, 45), sign)
-        for yy in range(sign.y + 10, sign.bottom, 12):
-            c.fill((125, 75, 38), (sign.x + 3, yy, sign.w - 6, 1))
-        pygame.draw.rect(c, (95, 55, 30), sign, 2)
-        draw_text(c, "CHAPTER %d" % slot["chapter"], 2, YELLOW, LW // 2, sign.y + 20)
-        draw_text(c, "COMING SOON!", 2, WHITE, LW // 2, sign.y + 44)
+        stage = slot.get("stage", 0)
+        complete = stage >= len(STORY_STEPS)
+        draw_text(c, "STORY - SAVE %d" % (self.story_slot + 1), 1, GREY, LW // 2, 8)
+        bob = int(math.sin(self.t * 3) * 2)
+        draw_hero(c, slot["hero"], 40, 58 + bob, scale=2)
+        c.blit(text_surface("CHAPTER 1", 2, YELLOW), (72, 22))
+        c.blit(text_surface("THE TOURNAMENT", 1, WHITE), (72, 36))
+        c.blit(text_surface(hero["name"], 2, hero["color"]), (72, 52))
+        if slot.get("done"):
+            c.blit(text_surface("TROPHY WON!", 1, YELLOW), (72, 70))
+            draw_trophy(c, 160, 72, 1)
+        # the tournament ladder
+        panel = pygame.Rect(16, 104, LW - 32, 98)
+        pygame.draw.rect(c, (24, 20, 58), panel)
+        pygame.draw.rect(c, (70, 70, 120), panel, 1)
+        for n, key in enumerate(STORY_MATCHES):
+            opp = OPPONENTS[key]
+            step_index = STORY_STEPS.index(("match", key))
+            beaten = stage > step_index
+            y = panel.y + 8 + n * 18
+            name = opp["name"]
+            if key == "octo":
+                name = "OCTO" if slot.get("done") or stage > step_index else "?????"
+            col = opp["color"] if beaten or stage == step_index else (90, 90, 130)
+            c.blit(text_surface("%d" % (n + 1), 1, GREY), (panel.x + 6, y + 2))
+            c.blit(text_surface(name, 2, col), (panel.x + 16, y))
+            if beaten:
+                # a green tick
+                for k in range(3):
+                    c.fill(GREEN, (panel.right - 22 + k, y + 5 + k, 2, 2))
+                for k in range(5):
+                    c.fill(GREEN, (panel.right - 19 + k, y + 7 - k, 2, 2))
+            elif stage == step_index or (stage == step_index - 1 and n == 0):
+                if int(self.t * 3) % 2 == 0:
+                    c.blit(text_surface("NEXT", 1, YELLOW), (panel.right - 26, y + 3))
+        if complete:
+            self.story_play.label = "PLAY AGAIN"
+            draw_text(c, "CHAPTER 2 COMING SOON!", 1, GREY, LW // 2, 206)
+        else:
+            self.story_play.label = "START" if stage == 0 else "CONTINUE"
+        self.story_play.draw(c)
         self.change_hero.draw(c)
         self.story_back.draw(c)
+
+    # ---------- cutscenes ----------
+    def draw_arena(self, c, dark=False):
+        c.fill((30, 20, 55))
+        c.fill((45, 30, 80), (0, 0, LW, 70))
+        rng = random.Random(9)
+        for _ in range(70):                       # the crowd
+            x, y = rng.randrange(0, LW), rng.randrange(8, 64)
+            col = rng.choice(((200, 120, 120), (120, 160, 220), (230, 200, 120), (160, 220, 160)))
+            c.fill(col, (x, y, 3, 3))
+        c.fill((70, 50, 110), (0, 70, LW, 3))
+        glow = pygame.Surface((120, 60), pygame.SRCALPHA)
+        pygame.draw.ellipse(glow, (255, 240, 180, 50), glow.get_rect())
+        c.blit(glow, (LW // 2 - 60, 150))
+        if dark:
+            shade = pygame.Surface((LW, LH), pygame.SRCALPHA)
+            shade.fill((0, 0, 0, 120))
+            c.blit(shade, (0, 0))
+
+    def draw_cutscene(self, c):
+        if self.cut is None:
+            return
+        scene, text = CUTSCENES[self.cut["id"]][self.cut["page"]]
+        hero = self.story[self.story_slot]["hero"]
+        t = self.t
+        bob = int(math.sin(t * 4) * 2)
+        if scene == "walk":
+            c.blit(background("EASY"), (0, 0))
+            x = 20 + (t * 28) % (LW - 20)
+            step_bob = int(abs(math.sin(t * 8)) * 3)
+            draw_hero(c, hero, x, 150 - step_bob, scale=2)
+        elif scene == "sign":
+            c.blit(background("EASY"), (0, 0))
+            sign = pygame.Rect(40, 40, 130, 84)
+            for px in (sign.x + 20, sign.right - 24):
+                c.fill((95, 55, 30), (px, sign.bottom, 5, 70))
+            pygame.draw.rect(c, DARK, sign.move(2, 2))
+            pygame.draw.rect(c, (150, 90, 45), sign)
+            pygame.draw.rect(c, (95, 55, 30), sign, 2)
+            draw_text(c, "COME TO THE", 1, WHITE, sign.centerx, sign.y + 12)
+            draw_text(c, "PADDLE PALS", 2, YELLOW, sign.centerx, sign.y + 30)
+            draw_text(c, "TOURNAMENT!", 2, YELLOW, sign.centerx, sign.y + 46)
+            draw_text(c, "SIGN UP TODAY!", 1, WHITE, sign.centerx, sign.y + 66)
+            draw_hero(c, hero, 26, 168 + bob, scale=2)
+            if int(t * 3) % 2 == 0:
+                draw_text(c, "!", 3, YELLOW, 26, 112)
+        elif scene == "signup":
+            self.draw_arena(c)
+            table = pygame.Rect(84, 150, 80, 34)
+            pygame.draw.rect(c, (150, 90, 45), table)
+            pygame.draw.rect(c, (95, 55, 30), table, 2)
+            c.fill((95, 55, 30), (table.x + 6, table.bottom, 4, 26))
+            c.fill((95, 55, 30), (table.right - 10, table.bottom, 4, 26))
+            c.fill(WHITE, (table.x + 30, table.y - 10, 20, 14))            # sign-up sheet
+            for k in range(3):
+                c.fill(GREY, (table.x + 33, table.y - 7 + k * 4, 14, 1))
+            draw_text(c, "SIGN UP", 2, WHITE, table.centerx, table.y - 24)
+            draw_hero(c, hero, 50, 160 + bob, scale=2)
+        elif scene == "lineup":
+            self.draw_arena(c)
+            for n, key in enumerate(("robert", "trevor", "samantha", "gary")):
+                x = 26 + n * 43
+                draw_hero(c, key, x, 150 + int(math.sin(t * 4 + n) * 2), scale=1)
+                draw_text(c, OPPONENTS[key]["name"], 1, OPPONENTS[key]["color"], x, 182)
+            draw_text(c, "THE PLAYERS", 2, YELLOW, LW // 2, 96)
+        elif scene == "cheer":
+            self.draw_arena(c)
+            jump = int(abs(math.sin(t * 6)) * 10)
+            draw_hero(c, hero, LW // 2, 160 - jump, scale=2)
+            draw_text(c, "YAY!", 3, YELLOW, LW // 2, 96)
+        elif scene == "shake":
+            shake = (random.randint(-3, 3), random.randint(-3, 3))
+            self.draw_arena(c, dark=True)
+            draw_hero(c, hero, LW // 2 + shake[0], 160 + shake[1], scale=2)
+            draw_text(c, "RUMBLE!", 3, ORANGE, LW // 2 + shake[0], 100 + shake[1])
+        elif scene in ("boss", "boss_beaten", "reveal"):
+            self.draw_arena(c, dark=(scene == "boss"))
+            big = 3 if scene != "boss_beaten" else 3
+            sag = 6 if scene == "boss_beaten" else 0
+            draw_hero(c, "octo", 112, 140 + sag + (bob if scene != "boss_beaten" else 0), scale=big)
+            draw_hero(c, hero, 30, 180 + bob, scale=1)
+            name = "OCTO" if scene == "reveal" else "?????"
+            tag = text_surface(name, 2, YELLOW if scene == "reveal" else WHITE)
+            tr = tag.get_rect(center=(112, 216 - 4))
+            c.fill(DARK, tr.inflate(8, 6))
+            c.blit(tag, tr)
+            if scene == "reveal" and self.cut["page"] == 1:
+                for _ in range(2):
+                    self.sparks(112, 80, (150, 95, 215), 1)
+        elif scene == "trophy":
+            self.draw_arena(c)
+            lift = int(abs(math.sin(t * 3)) * 4)
+            draw_hero(c, hero, LW // 2, 160, scale=2)
+            draw_trophy(c, LW // 2, 104 - lift, 2)       # held up high!
+            draw_text(c, "CHAMPION!", 3, YELLOW, LW // 2, 30)
+        # the words
+        box = pygame.Rect(4, 228, LW - 8, 88)
+        pygame.draw.rect(c, DARK, box.move(2, 2))
+        pygame.draw.rect(c, (20, 16, 48), box)
+        pygame.draw.rect(c, WHITE, box, 1)
+        text = self.story_text(text)
+        speaker = None
+        if ":" in text.split(" ")[0]:
+            speaker, text = text.split(":", 1)
+            text = text.strip()
+        y = box.y + 8
+        if speaker:
+            c.blit(text_surface(speaker, 2, YELLOW), (box.x + 8, y))
+            y += 16
+        for line in wrap_text(text, (box.w - 16) // 4):
+            c.blit(text_surface(line, 1, WHITE), (box.x + 8, y))
+            y += 10
+        if int(t * 3) % 2 == 0:
+            c.blit(text_surface("TAP >", 1, GREY), (box.right - 28, box.bottom - 10))
+        # skip button
+        pygame.draw.rect(c, (60, 60, 100), self.skip_rect)
+        draw_text(c, "SKIP", 1, WHITE, self.skip_rect.centerx, self.skip_rect.centery)
+
+    def draw_versus(self, c):
+        key = self.versus_opp
+        opp = OPPONENTS[key]
+        slot = self.story[self.story_slot]
+        self.draw_arena(c)
+        n = STORY_MATCHES.index(key) + 1
+        draw_text(c, "MATCH %d OF %d" % (n, len(STORY_MATCHES)), 2, WHITE, LW // 2, 12)
+        bob = int(math.sin(self.t * 4) * 2)
+        draw_hero(c, slot["hero"], 42, 150 + bob, scale=2)
+        draw_hero(c, key, 132, 150 - bob, scale=2 if key != "octo" else 2)
+        draw_text(c, "VS", 4, YELLOW, LW // 2, 120)
+        draw_text(c, HEROES[slot["hero"]]["name"], 1, HEROES[slot["hero"]]["color"], 42, 198)
+        draw_text(c, opp["name"], 2, opp["color"], 132, 198)
+        draw_text(c, opp["tag"], 1, WHITE, LW // 2, 216)
+        draw_text(c, "FIRST TO %d WINS" % STORY_WIN, 1, GREY, LW // 2, 232)
+        self.versus_play.draw(c)
+        self.versus_back.draw(c)
 
     def draw_sound(self, c):
         draw_text(c, "SOUND", 4, YELLOW, LW // 2, 40)
