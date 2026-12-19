@@ -467,9 +467,13 @@ def test_puck_goes_to_the_scored_on_side():
     # you score: the puck goes to the computer's side and it serves
     app.point(app.bottom, loser=app.top)
     assert abs(app.by + game.BALL / 2 - game.LH * 0.25) < 0.01
+    served = False
     for _ in range(int(game.SERVE_TIME * 60) + 120):
         app.step(1)
-    assert app.vy != 0, "the computer should hit its serve"
+        if app.vy > 0:
+            served = True
+            break
+    assert served, "the computer should hit its serve"
     # if nobody hits it, it slides off after 3 seconds
     app.reset_ball(1)
     app.set_state("play")
