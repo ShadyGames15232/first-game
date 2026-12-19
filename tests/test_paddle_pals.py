@@ -293,7 +293,7 @@ def test_air_hockey_bounces():
     slow = app.speed
     m.move_to(90, 260)
     m.vx, m.vy = 0.0, -5.0
-    app.bx, app.by = 90 - game.BALL / 2, 245.0 - game.BALL / 2
+    app.bx, app.by = 90 - game.BALL / 2, 248.0 - game.BALL / 2
     app.vx, app.vy = 0.0, 1.0
     app.speed = game.START_SPEED
     app.collide(m)

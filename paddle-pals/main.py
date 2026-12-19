@@ -520,6 +520,10 @@ class Paddle:
         self.prev = (self.cx, self.cy)
 
     def head_to(self, tx, ty, max_step):
+        # aim at the nearest spot the paddle is allowed to reach
+        lo, hi = self.limits()
+        tx = clamp(tx, MALLET_R + 1, LW - MALLET_R - 1)
+        ty = clamp(ty, lo, hi)
         dx, dy = tx - self.cx, ty - self.cy
         dist = math.hypot(dx, dy)
         if dist > max_step:
