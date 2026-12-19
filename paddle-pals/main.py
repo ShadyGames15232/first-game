@@ -43,7 +43,7 @@ PLAYER_SPEED = 5.0         # how fast your paddle glides to your finger or mouse
 LEVELS = {
     "EASY":   dict(ai_speed=2.2, aim=22, predict=False, tricky=0.15, max=5.0, speed_up=1.06),
     "MEDIUM": dict(ai_speed=3.2, aim=14, predict=True, tricky=0.55, max=6.8, speed_up=1.085),
-    "HARD":   dict(ai_speed=4.4, aim=8, predict=True, tricky=0.9, max=8.0, speed_up=1.10),
+    "HARD":   dict(ai_speed=4.0, aim=10, predict=True, tricky=0.8, max=7.6, speed_up=1.095),
 }
 TWO_PLAYER = dict(ai_speed=3.0, aim=12, predict=True, tricky=0.5, max=6.5, speed_up=1.08)
 MAX_SPEED = max(v["max"] for v in LEVELS.values())
