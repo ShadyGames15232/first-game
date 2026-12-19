@@ -31,7 +31,8 @@ START_SPEED = 2.2          # pixels per frame
 SPEED_UP = 1.07            # 7% faster on every hit
 MAX_SPEED = 6.0
 MAX_ANGLE = math.radians(60)
-AI_SPEED = 2.3
+AI_SPEED = 1.6            # how fast the computer's paddle moves
+AI_AIM = 22               # how far off the computer may aim (bigger = easier)
 KEY_SPEED = 3.5
 SERVE_TIME = 1.6           # seconds before the ball starts moving
 
@@ -327,8 +328,8 @@ class App:
         angle = random.uniform(-0.5, 0.5)
         self.vx = self.speed * math.sin(angle)
         self.vy = self.speed * math.cos(angle) * self.serve_dir
-        self.top.err = random.uniform(-12, 12)
-        self.bottom.err = random.uniform(-12, 12)
+        self.top.err = random.uniform(-AI_AIM, AI_AIM)
+        self.bottom.err = random.uniform(-AI_AIM, AI_AIM)
         self.set_state("play")
         self.sounds.play("go")
 
@@ -542,7 +543,7 @@ class App:
         self.hits += 1
         # the other paddle's computer brain aims a little differently each time
         other = self.top if paddle is self.bottom else self.bottom
-        other.err = random.uniform(-12, 12)
+        other.err = random.uniform(-AI_AIM, AI_AIM)
         level = int((self.speed - START_SPEED) / (MAX_SPEED - START_SPEED) * 5.99)
         self.sounds.play("paddle%d" % clamp(level, 0, 5))
         self.sparks(self.bx + BALL / 2, self.by + BALL / 2, paddle.color, 8)
