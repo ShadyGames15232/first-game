@@ -26,3 +26,6 @@ done
 
 echo "Site contents:"
 find _site -maxdepth 2 | sort
+echo "=====TEMPLATE START"
+cat _site/paddle-pals/index.html
+echo "=====TEMPLATE END"
