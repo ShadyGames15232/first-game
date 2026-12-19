@@ -1248,6 +1248,8 @@ class App:
         goal = -1 if paddle.top_side else 1        # which way its own goal is
         bxc, byc = self.bx + BALL / 2, self.by + BALL / 2
         aim = paddle.err * 0.55
+        if self.vx == 0 and self.vy == 0:
+            aim = clamp(aim, -4, 4)        # serving a still puck: hit it near the middle
         if self.state != "play":
             tx, ty = LW / 2, paddle.home_y
         elif (byc - LH / 2) * goal > 0 and (coming or abs(self.vy) < 1.2):
