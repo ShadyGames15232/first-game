@@ -166,6 +166,35 @@ def test_easy_is_easier_than_hard():
     assert misses["EASY"][2] < misses["HARD"][2], misses
 
 
+def mouse_move(x, y):
+    return pygame.event.Event(pygame.MOUSEMOTION, pos=(x * game.SCALE, y * game.SCALE),
+                              rel=(0, 0), buttons=(0, 0, 0), touch=False)
+
+
+def test_mouse_moves_paddle_without_clicking():
+    app = new_app()
+    app.start(1, "EASY")
+    app.clock_s = 5.0
+    app.step(1, [mouse_move(50, 150)])
+    assert abs(app.bottom.center - 50) < 0.01, app.bottom.center
+    app.step(1, [mouse_move(120, 290)])
+    assert abs(app.bottom.center - 120) < 0.01
+    # a touch-made mouse event is ignored
+    fake = pygame.event.Event(pygame.MOUSEMOTION, pos=(30 * game.SCALE, 290 * game.SCALE),
+                              rel=(0, 0), buttons=(0, 0, 0), touch=True)
+    app.step(1, [fake])
+    assert abs(app.bottom.center - 120) < 0.01
+    # menu: moving the mouse does nothing to paddles
+    app.go_menu()
+    app.step(1, [mouse_move(30, 290)])
+    # two players: mouse moves the paddle on its half
+    app.start(2)
+    app.step(1, [mouse_move(40, 40)])
+    assert abs(app.top.center - 40) < 0.01
+    app.step(1, [mouse_move(140, 280)])
+    assert abs(app.bottom.center - 140) < 0.01
+
+
 def test_keyboard_shortcuts():
     app = new_app()
     app.key_down(pygame.K_1)

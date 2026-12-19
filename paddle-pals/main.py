@@ -370,8 +370,13 @@ class App:
             x, y = e.pos[0] / SCALE, e.pos[1] / SCALE
             if e.type == pygame.MOUSEBUTTONDOWN and e.button == 1:
                 self.pointer_down("mouse", x, y)
-            elif e.type == pygame.MOUSEMOTION and "mouse" in self.pointers:
-                self.pointer_move("mouse", x, y)
+            elif e.type == pygame.MOUSEMOTION:
+                if "mouse" in self.pointers:
+                    self.pointer_move("mouse", x, y)
+                elif self.state in ("serve", "play") and 0 <= y < LH:
+                    # On a computer the paddle follows the mouse, no click needed.
+                    # (Two players: it moves the paddle on the half the mouse is in.)
+                    self.steer(self.side_for(y), x)
             elif e.type == pygame.MOUSEBUTTONUP and e.button == 1:
                 self.pointers.pop("mouse", None)
         elif e.type == pygame.KEYDOWN:
