@@ -3776,8 +3776,10 @@ class App:
         box = pygame.Rect(8, 36, LW - 16, 24)
         pygame.draw.rect(c, (24, 20, 58), box)
         pygame.draw.rect(c, YELLOW, box, 1)
-        shown = self.code_text + ("_" if int(self.t * 2) % 2 == 0 else " ")
-        draw_text(c, shown, 2, WHITE, LW // 2, box.centery)
+        draw_text(c, self.code_text, 2, WHITE, LW // 2, box.centery)
+        if int(self.t * 2) % 2 == 0:                  # blinking cursor
+            end = LW // 2 + max(0, len(self.code_text) * 8 - 2) // 2 + 3
+            c.fill(YELLOW, (end, box.centery + 5, 6, 2))
         text, color = self.code_msg
         draw_text(c, text, 1, color, LW // 2, 71)
         for key, r in self.code_keys:
