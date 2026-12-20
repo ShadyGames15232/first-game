@@ -21,3 +21,7 @@ def test_snaps():
     snap(app, "code")
     app.code_type("S"); app.code_type("OK"); app.step(1); snap(app, "code_ok")
     app.set_state("pucks"); app.puck_scroll = app.max_puck_scroll(); snap(app, "pucks")
+
+
+if __name__ == "__main__":
+    test_snaps()
