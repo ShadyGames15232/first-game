@@ -1225,6 +1225,120 @@ def json_copy(data):
     return json.loads(json.dumps(data))
 
 
+class FakeHub:
+    """Pretend internet: connects two games that typed the same code."""
+    def __init__(self):
+        self.waiting = {}
+
+
+class FakeNet:
+    def __init__(self, hub):
+        self.hub, self.inbox, self.other = hub, [], None
+        self.state, self.who = "idle", ""
+
+    def start(self, code):
+        other = self.hub.waiting.pop(code, None)
+        if other:
+            self.other, other.other = other, self
+            self.state = other.state = "connected"
+            self.who = "guest"
+        else:
+            self.hub.waiting[code] = self
+            self.state, self.who = "waiting", "host"
+
+    def status(self):
+        return self.state
+
+    def role(self):
+        return self.who
+
+    def send(self, msg):
+        import json
+        if self.other and self.state == "connected":
+            self.other.inbox.append(json.loads(json.dumps(msg)))
+
+    def poll(self):
+        out, self.inbox = self.inbox, []
+        return out
+
+    def stop(self):
+        if self.other:
+            self.other.state = "closed"
+        self.state = "idle"
+
+
+def test_online_mode():
+    hub = FakeHub()
+    host, guest = new_app(), new_app()
+    for app in (host, guest):
+        app.net_factory = lambda: FakeNet(hub)
+        app.go_menu()
+        app.render()
+        tap(app, *app.online_button.rect.center)
+        assert app.state == "online_code"
+        keys = dict(app.code_keys)
+        for ch in "ZOO":
+            tap(app, *keys[ch].center)
+        app.render()
+        tap(app, *app.code_ok.rect.center)
+        assert app.state == "online_wait"
+        app.render()
+        app.step(1)
+    host.step(1)
+    assert host.mode == 3 and guest.mode == 3
+    assert host.net_role == "host" and guest.net_role == "guest"
+    both = lambda n=1: [(host.step(1), guest.step(1)) for _ in range(n)]
+    both(10)
+    host.render(); guest.render()
+    # the guest moves its paddle: the host sees it on the top, turned around
+    guest.steer("bottom", 40, 260)
+    both(40)
+    assert abs(host.top.cx - (game.LW - guest.bottom.cx)) < 6
+    assert abs(host.top.cy - (game.LH - guest.bottom.cy)) < 6
+    # after the countdown both are playing, and the guest sees the puck flipped
+    both(int(game.SERVE_TIME * 60) + 5)
+    assert host.state == "play" and guest.state == "play"
+    host.vx, host.vy = 1.0, 2.0
+    both(3)
+    assert abs(guest.bx - (game.LW - game.BALL - host.bx)) < 4
+    # a goal for the host shows as a goal for "your friend" on the guest
+    host.point(host.bottom, host.top)
+    both(2)
+    assert guest.top.score == 1 and guest.bottom.score == 0
+    # the host wins: the guest sees "your friend wins"
+    host.bottom.score = game.WIN_SCORE - 1
+    host.point(host.bottom, host.top)
+    both(40)
+    assert guest.state == "over" and guest.winner == "top"
+    guest.render(); host.render()
+    # the guest asks for a rematch, the host's game starts again for both
+    tap(guest, *guest.over_buttons[0].rect.center)
+    assert guest.again_asked
+    guest.render()
+    both(3)
+    assert host.state == "serve" and guest.state == "serve"
+    assert host.bottom.score == 0 and guest.top.score == 0
+    # the guest leaves: the host is told
+    both(5)
+    tap(guest, *guest.pause_rect.center)
+    assert guest.state == "menu" and guest.net is None
+    host.step(1)
+    assert host.state == "online_code" and "LEFT" in host.online_msg[0]
+    host.render()
+    # too short a code, and no online on a computer without a browser
+    app = new_app()
+    app.open_online()
+    app.online_type("A")
+    app.online_type("OK")
+    assert app.state == "online_code" and "AT LEAST" in app.online_msg[0]
+    for ch in "BC":
+        app.online_type(ch)
+    app.online_type("OK")
+    assert app.state == "online_code" and "BROWSER" in app.online_msg[0]
+    app.key_down(pygame.K_ESCAPE)
+    assert app.state == "menu"
+
+
 def test_old_saves_get_story_pucks():
     st = game.Storage(memory=True)
     st.save({"coins": 0, "story": [{"hero": "rod", "chapter": 2, "stage": 7, "done": True}]})
