@@ -368,7 +368,7 @@ COIN_REWARD = {"EASY": 250, "MEDIUM": 500, "HARD": 750}
 CHEST_COST = 2500
 DUPLICATE_REFUND = 1000
 EPIC = (190, 120, 255)
-RARITY_COLORS = {"STARTER": GREY, "COMMON": WHITE, "RARE": BLUE, "EPIC": EPIC,
+RARITY_COLORS = {"SECRET": (255, 110, 170), "STARTER": GREY, "COMMON": WHITE, "RARE": BLUE, "EPIC": EPIC,
                  "LEGENDARY": ORANGE, "EXCLUSIVE": (200, 120, 255)}
 
 # chance = how likely a chest gives it (all chances add up to 1.0)
@@ -486,6 +486,20 @@ PUCKS = [
               ".UuuuuuuuU.",
               ".UUuuuuuUU.",
               "...UUUUU..."]),
+    # Secret! Type PADDLE PALS in the hidden code button. Hidden until you have it.
+    dict(id="pals", name="PALS", rarity="SECRET", chance=0.0, secret=True,
+         odds="SECRET CODE",
+         desc=("EVERY HIT MAKES A", "SILLY MEME SOUND!"),
+         trail=[(255, 220, 90), (255, 110, 170), (150, 210, 255)],
+         art=["..yyyyy..",
+              ".yyyyyyy.",
+              "ykkkykkky",
+              "ykwkkkwky",
+              "yykkykkyy",
+              "yyyyyyyyy",
+              "yrkyyykry",
+              ".yykkkyy.",
+              "..yyyyy.."]),
     # Only for beating Frickin Chicken in Chapter 3 - never in chests.
     dict(id="roast", name="ROAST POT", rarity="EXCLUSIVE", chance=0.0,
          odds="BEAT FRICKIN CHICKEN IN STORY",
@@ -1511,6 +1525,12 @@ CHAPTERS[3] = [("scene", "c3_intro"), ("match", "gears"), ("scene", "c3_2"),
                ("scene", "c3_chicken"), ("match", "chicken"), ("scene", "c3_end")]
 LAST_CHAPTER = max(CHAPTERS)
 CHAPTER_TITLES = {1: "THE TOURNAMENT", 2: "FAMOUS!", 3: "THE STADIUM"}
+# the secret code that unlocks the PALS puck (spaces don't matter)
+SECRET_CODE = "PADDLEPALS"
+CODE_MAX = 12
+# homemade meme-style sounds for the PALS puck
+MEME_SOUNDS = ["meme_boom", "meme_bruh", "meme_horn", "meme_slide",
+               "meme_bonk", "meme_oof", "meme_sad", "meme_boing"]
 # the part of the MY PUCKS screen that scrolls
 PUCK_LIST = pygame.Rect(0, 28, LW, 194)
 # the roast pot puck flashbangs the computer this often (seconds), blinding it
@@ -1620,7 +1640,7 @@ CUTSCENES.update({
 })
 BOSS_SCENES = ("stranger", "octo_reveal", "c2_hazel", "c2_reveal", "c3_chicken")
 STORY_SLOTS = 3
-MENU_STATES = ("menu", "level", "chest", "opening", "pucks", "sound",
+MENU_STATES = ("menu", "level", "chest", "opening", "pucks", "sound", "code",
                "story_slots", "story_pick", "story_home", "cutscene", "versus")
 
 
@@ -1976,6 +1996,21 @@ class Sounds:
             self.recipes["chest"] = ([(392, 0.08), (523, 0.08), (659, 0.08), (784, 0.08),
                                       (1047, 0.25)], 0.2)
             self.recipes["shake"] = ([(180, 0.04)], 0.15)
+            # meme sounds: (start pitch, end pitch, seconds, wobble) - pitch 0 is a gap
+            self.slides = {
+                "meme_boom": ([(130, 38, 0.55, 0)], 0.32),
+                "meme_bruh": ([(210, 150, 0.32, 14)], 0.25),
+                "meme_horn": ([(466, 466, 0.13, 3), (0, 0, 0.04, 0), (466, 466, 0.13, 3),
+                               (0, 0, 0.04, 0), (466, 470, 0.35, 3)], 0.2),
+                "meme_slide": ([(380, 1700, 0.42, 0)], 0.18),
+                "meme_bonk": ([(1100, 320, 0.09, 0)], 0.25),
+                "meme_oof": ([(330, 190, 0.22, 0)], 0.25),
+                "meme_sad": ([(392, 392, 0.25, 0), (370, 370, 0.25, 0), (349, 349, 0.25, 0),
+                              (330, 320, 0.6, 9)], 0.18),
+                "meme_boing": ([(200, 700, 0.12, 0), (700, 250, 0.25, 30)], 0.2),
+            }
+            for name in self.slides:
+                self.recipes[name] = None
             for i in range(6):
                 self.recipes["paddle%d" % i] = ([(523 * (1.12 ** i), 0.06)], 0.2)
             self.todo = list(self.recipes)
@@ -1992,8 +2027,12 @@ class Sounds:
 
     def build(self, name):
         try:
-            notes, vol = self.recipes[name]
-            self.bank[name] = self.make(notes, vol)
+            if name in getattr(self, "slides", {}):
+                parts, vol = self.slides[name]
+                self.bank[name] = self.make_slides(parts, vol)
+            else:
+                notes, vol = self.recipes[name]
+                self.bank[name] = self.make(notes, vol)
         except Exception as err:
             print("Sound", name, "is off:", err)
             self.bank[name] = None
@@ -2126,6 +2165,29 @@ class Sounds:
                 if i % 16 == 0:   # work out the fade every 16 samples (faster)
                     env = min(1.0, i / attack) * (1.0 - i / n) ** 1.5 * peak
                 value = mid + (env if (i % period) < period / 2 else -env)
+                if kind != "f":
+                    value = int(value)
+                for _ in range(self.channels):
+                    out.append(value)
+        return pygame.mixer.Sound(buffer=out.tobytes())
+
+    def make_slides(self, parts, vol=0.2):
+        """Sounds that slide up or down in pitch (for the silly meme sounds)."""
+        kind, peak, mid = self.sample_format(vol)
+        out = array(kind)
+        phase = 0.0
+        for f0, f1, dur, wobble in parts:
+            n = int(self.rate * dur)
+            attack = max(1, int(self.rate * 0.004))
+            for i in range(n):
+                if f0 <= 0:
+                    value = mid
+                else:
+                    k = i / n
+                    freq = f0 + (f1 - f0) * k + wobble * math.sin(i / self.rate * 40)
+                    phase = (phase + freq / self.rate) % 1.0
+                    env = min(1.0, i / attack) * (1.0 - k) ** 0.6 * peak
+                    value = mid + (env if phase < 0.5 else -env)
                 if kind != "f":
                     value = int(value)
                 for _ in range(self.channels):
@@ -2396,6 +2458,20 @@ class App:
         self.reveal_ok = Button("OK", 294, ORANGE, width=80, height=24)
         self.puck_scroll = 0.0
         self.puck_drag = {}
+        self.meme = None
+        self.secret_rect = pygame.Rect(2, 2, 9, 9)       # the tiny secret button
+        self.code_text = ""
+        self.code_msg = ("", WHITE)
+        self.code_keys = []
+        letters = "ABCDEFGHIJKLMNOPQRSTUVWX"
+        for i, ch in enumerate(letters):
+            self.code_keys.append((ch, pygame.Rect(6 + (i % 6) * 28, 84 + (i // 6) * 29, 26, 26)))
+        self.code_keys.append(("Y", pygame.Rect(6, 84 + 4 * 29, 26, 26)))
+        self.code_keys.append(("Z", pygame.Rect(34, 84 + 4 * 29, 26, 26)))
+        self.code_keys.append(("SPACE", pygame.Rect(62, 84 + 4 * 29, 54, 26)))
+        self.code_keys.append(("DEL", pygame.Rect(118, 84 + 4 * 29, 54, 26)))
+        self.code_ok = Button("OK", 248, GREEN, width=110, height=28)
+        self.code_back = Button("BACK", 292, GREY, width=80, height=22)
         self.pucks_back = Button("BACK", 300, GREY, width=80, height=22)
         self.level_buttons = [
             Button("EASY", 128, GREEN),
@@ -2508,6 +2584,18 @@ class App:
             self.key_down(e.key)
 
     def key_down(self, key):
+        if self.state == "code":                     # typing the secret code on a keyboard
+            if key == pygame.K_ESCAPE:
+                self.go_menu()
+            elif key == pygame.K_BACKSPACE:
+                self.code_type("DEL")
+            elif key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+                self.code_type("OK")
+            elif key == pygame.K_SPACE:
+                self.code_type("SPACE")
+            elif pygame.K_a <= key <= pygame.K_z:
+                self.code_type(chr(key).upper())
+            return
         if key in (pygame.K_ESCAPE, pygame.K_p):
             if self.state in ("serve", "play"):
                 self.pause()
@@ -2621,8 +2709,12 @@ class App:
     def puck_row_rect(self, i):
         return pygame.Rect(6, 30 + i * 21 - int(round(self.puck_scroll)), LW - 12, 20)
 
+    def shown_pucks(self):
+        """Pucks on the MY PUCKS list. Secret ones stay hidden until you have them."""
+        return [p for p in PUCKS if not p.get("secret") or p["id"] in self.owned]
+
     def max_puck_scroll(self):
-        return max(0, 30 + len(PUCKS) * 21 - PUCK_LIST.bottom)
+        return max(0, 30 + len(self.shown_pucks()) * 21 - PUCK_LIST.bottom)
 
     def scroll_pucks(self, dy):
         self.puck_scroll = clamp(self.puck_scroll + dy, 0, self.max_puck_scroll())
@@ -2631,7 +2723,7 @@ class App:
         """A finger or the mouse let go."""
         drag = self.puck_drag.pop(pid, None)
         if drag and not drag[2] and self.state == "pucks" and PUCK_LIST.collidepoint(x, y):
-            for i, p in enumerate(PUCKS):        # a tap (not a scroll) picks a puck
+            for i, p in enumerate(self.shown_pucks()):   # a tap (not a scroll) picks a puck
                 if self.puck_row_rect(i).collidepoint(x, y) and p["id"] in self.owned:
                     self.equip(p["id"])
 
@@ -2668,8 +2760,52 @@ class App:
         self.set_state("level")
         self.sounds.play("click")
 
+    def open_code(self):
+        self.code_text = ""
+        self.code_msg = ("TYPE THE SECRET CODE", GREY)
+        self.set_state("code")
+        self.sounds.play("click")
+
+    def code_type(self, key):
+        """A letter, SPACE, DEL or OK on the secret code screen."""
+        if key == "DEL":
+            self.code_text = self.code_text[:-1]
+        elif key == "OK":
+            self.check_code()
+            return
+        elif len(self.code_text) < CODE_MAX:
+            self.code_text += " " if key == "SPACE" else key
+        self.sounds.play("beep")
+
+    def check_code(self):
+        if self.code_text.replace(" ", "") == SECRET_CODE:
+            if "pals" in self.owned:
+                self.code_msg = ("YOU ALREADY HAVE IT!", YELLOW)
+            else:
+                self.owned.append("pals")
+                self.puck = "pals"
+                self.save()
+                self.code_msg = ("YOU GOT THE PALS PUCK!", GREEN)
+                self.confetti()
+            self.sounds.play(random.choice(MEME_SOUNDS))
+        else:
+            self.code_msg = ("NOPE! TRY AGAIN", (230, 50, 50))
+            self.code_text = ""
+            self.sounds.play("wall")
+
     def pointer_down(self, pid, x, y, finger=False):
-        if self.state == "menu" and self.music_rect.inflate(8, 8).collidepoint(x, y):
+        if self.state == "menu" and self.secret_rect.inflate(6, 6).collidepoint(x, y):
+            self.open_code()
+        elif self.state == "code":
+            for key, r in self.code_keys:
+                if r.inflate(2, 2).collidepoint(x, y):
+                    self.code_type(key)
+                    return
+            if self.code_ok.hit(x, y):
+                self.code_type("OK")
+            elif self.code_back.hit(x, y):
+                self.go_menu()
+        elif self.state == "menu" and self.music_rect.inflate(8, 8).collidepoint(x, y):
             self.set_state("sound")
             self.sounds.play("click")
         elif self.state == "story_slots":
@@ -3286,7 +3422,11 @@ class App:
             away = -1 if paddle.center < LW / 2 else 1
             other.err = away * random.uniform(12, 19) + random.uniform(-1, 1) * self.ai_aim / 2
         level = int((self.speed - START_SPEED) / (MAX_SPEED - START_SPEED) * 5.99)
-        self.sounds.play("paddle%d" % clamp(level, 0, 5))
+        if self.puck == "pals":
+            self.meme = random.choice(MEME_SOUNDS)   # the PALS puck: a silly sound!
+            self.sounds.play(self.meme)
+        else:
+            self.sounds.play("paddle%d" % clamp(level, 0, 5))
         self.sparks(self.bx + BALL / 2, self.by + BALL / 2, paddle.color, 8)
 
     def point(self, scorer, loser):
@@ -3412,6 +3552,8 @@ class App:
             self.draw_opening(c)
         elif self.state == "pucks":
             self.draw_pucks(c)
+        elif self.state == "code":
+            self.draw_code(c)
         elif self.state == "sound":
             self.draw_sound(c)
         elif self.state == "story_slots":
@@ -3608,6 +3750,10 @@ class App:
         self.demo_bottom.draw(c)
         self.draw_coins_bar(c, 12)
         self.draw_music_button(c)
+        # the tiny secret button in the top left corner
+        r = self.secret_rect
+        pygame.draw.rect(c, (60, 60, 110), r)
+        draw_text(c, "?", 1, (140, 140, 190), r.centerx + 1, r.centery)
         bob = int(math.sin(self.t * 3) * 3)
         draw_text(c, "PADDLE", 5, YELLOW, LW // 2, 66 + bob)
         draw_text(c, "PALS", 5, PINK, LW // 2, 98 + bob)
@@ -3624,6 +3770,25 @@ class App:
             r = self.chest_menu_button.rect
             pygame.draw.circle(c, YELLOW, (r.right - 2, r.top + 1), 6)
             draw_text(c, "!", 1, DARK, r.right - 2, r.top + 1)
+
+    def draw_code(self, c):
+        draw_text(c, "SECRET CODE", 3, PINK, LW // 2, 18)
+        box = pygame.Rect(8, 36, LW - 16, 24)
+        pygame.draw.rect(c, (24, 20, 58), box)
+        pygame.draw.rect(c, YELLOW, box, 1)
+        shown = self.code_text + ("_" if int(self.t * 2) % 2 == 0 else " ")
+        draw_text(c, shown, 2, WHITE, LW // 2, box.centery)
+        text, color = self.code_msg
+        draw_text(c, text, 1, color, LW // 2, 71)
+        for key, r in self.code_keys:
+            pygame.draw.rect(c, DARK, r.move(2, 2))
+            pygame.draw.rect(c, (60, 60, 120), r)
+            pygame.draw.rect(c, WHITE, r, 1)
+            draw_text(c, key, 2 if len(key) == 1 else 1, WHITE, r.centerx, r.centery)
+        self.code_ok.draw(c)
+        self.code_back.draw(c)
+        if "pals" in self.owned:
+            draw_puck(c, LW - 18, 248, "pals", scale=2)
 
     def draw_music_button(self, c):
         r = self.music_rect
@@ -4182,7 +4347,7 @@ class App:
     def draw_pucks(self, c):
         draw_text(c, "MY PUCKS", 3, EPIC, LW // 2, 16)
         c.set_clip(PUCK_LIST)                         # the list scrolls inside this box
-        for i, p in enumerate(PUCKS):
+        for i, p in enumerate(self.shown_pucks()):
             r = self.puck_row_rect(i)
             if r.bottom < PUCK_LIST.top or r.top > PUCK_LIST.bottom:
                 continue

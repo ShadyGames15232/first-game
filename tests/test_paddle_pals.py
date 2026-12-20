@@ -1030,6 +1030,56 @@ def test_scroll_the_puck_list():
     app.render()
 
 
+def test_secret_pals_puck():
+    app = new_app()
+    app.set_state("pucks")
+    assert all(p["id"] != "pals" for p in app.shown_pucks())   # hidden at first
+    app.go_menu()
+    tap(app, *app.secret_rect.center)
+    assert app.state == "code"
+    app.render()
+    # wrong code
+    for key in "CAT":
+        app.code_type(key)
+    tap(app, *app.code_ok.rect.center)
+    assert "pals" not in app.owned and app.code_text == ""
+    # type PADDLE PALS with the on-screen letters
+    keys = dict(app.code_keys)
+    for ch in "PADDLE PALS":
+        tap(app, *keys["SPACE" if ch == " " else ch].center)
+    assert app.code_text == "PADDLE PALS"
+    app.render()
+    tap(app, *app.code_ok.rect.center)
+    assert "pals" in app.owned and app.puck == "pals"
+    assert game.PUCK_BY_ID["pals"]["chance"] == 0
+    app.render()
+    app.set_state("pucks")
+    assert any(p["id"] == "pals" for p in app.shown_pucks())  # now it shows up
+    app.render()
+    # every hit makes a meme sound
+    app.start(1, "EASY")
+    app.set_state("play")
+    app.bx, app.by, app.vx, app.vy = 80.0, 200.0, 0.5, 3.0
+    app.bounce(app.bottom)
+    assert app.meme in game.MEME_SOUNDS
+    # the keyboard works too
+    app2 = new_app()
+    app2.go_menu()
+    app2.open_code()
+    for ch in "paddlepals":
+        app2.key_down(getattr(pygame, "K_" + ch))
+    app2.key_down(pygame.K_RETURN)
+    assert "pals" in app2.owned
+    app2.key_down(pygame.K_ESCAPE)
+    assert app2.state == "menu"
+    # the meme sounds can be built
+    snd = game.Sounds()
+    if snd.ok:
+        for name in game.MEME_SOUNDS:
+            snd.build(name)
+            assert snd.bank[name] is not None
+
+
 def test_old_saves_get_story_pucks():
     st = game.Storage(memory=True)
     st.save({"coins": 0, "story": [{"hero": "rod", "chapter": 2, "stage": 7, "done": True}]})
