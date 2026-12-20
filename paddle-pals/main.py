@@ -1752,6 +1752,15 @@ CODE_MAX = 12
 # homemade meme-style sounds for the PALS puck
 MEME_SOUNDS = ["meme_boom", "meme_bruh", "meme_horn", "meme_slide",
                "meme_bonk", "meme_oof", "meme_sad", "meme_boing"]
+# the tutorial: (title, words, picture)
+TUTORIAL = [
+    ("WELCOME!", "PADDLE PALS IS AIR HOCKEY! HERE'S HOW TO PLAY.", "table"),
+    ("MOVE", "DRAG YOUR PADDLE WITH YOUR FINGER. ON A COMPUTER, JUST MOVE THE MOUSE.", "move"),
+    ("SCORE!", "HIT THE PUCK INTO THE GOAL AT THE TOP TO SCORE A POINT.", "score"),
+    ("POWER SHOT", "PULL YOUR PADDLE BACK, THEN SWING! THE FARTHER BACK, THE HARDER YOU HIT.", "power"),
+    ("COINS AND PUCKS", "WIN GAMES TO GET COINS. OPEN CHESTS TO GET COOL PUCKS WITH POWERS!", "chest"),
+    ("STORY MODE", "PLAY AS EMILY OR ROD AND BEAT EVERYONE IN THE STORY!", "story"),
+]
 # the part of the MY PUCKS screen that scrolls
 PUCK_LIST = pygame.Rect(0, 28, LW, 194)
 # the roast pot puck flashbangs the computer this often (seconds), blinding it
@@ -1901,7 +1910,7 @@ PLACE_NAMES = {"SNOW": "SNOWY MOUNTAINS", "BEACH": "SUNNY BEACH", "VOLCANO": "TH
                "MOON": "THE MOON"}
 BOSS_SCENES = ("stranger", "octo_reveal", "c2_hazel", "c2_reveal", "c3_chicken", "c4_max")
 STORY_SLOTS = 3
-MENU_STATES = ("menu", "level", "chest", "opening", "pucks", "sound", "code",
+MENU_STATES = ("menu", "level", "chest", "opening", "pucks", "sound", "code", "tutorial",
                "story_slots", "story_pick", "story_home", "cutscene", "versus")
 
 
@@ -2776,6 +2785,12 @@ class App:
         self.shrink_until = 0.0
         self.running = True
         self.state = "menu"
+        # the tutorial shows the first time you play (tests use memory saves: no tutorial)
+        self.tutorial_seen = bool(saved.get("tutorial_seen")) or self.storage.memory
+        self.tut_page = 0
+        self.tut_next = Button("NEXT", 280, GREEN, width=96, height=30, cx=118)
+        self.tut_skip = Button("SKIP", 280, GREY, width=56, height=30, cx=38)
+        self.help_rect = pygame.Rect(LW - 46, 3, 20, 17)
         self.mode = 1
         self.level = "MEDIUM"
         self.apply_level()
@@ -2957,6 +2972,12 @@ class App:
             self.key_down(e.key)
 
     def key_down(self, key):
+        if self.state == "tutorial":
+            if key == pygame.K_ESCAPE:
+                self.end_tutorial()
+            elif key in (pygame.K_RETURN, pygame.K_SPACE, pygame.K_RIGHT):
+                self.tutorial_next()
+            return
         if self.state == "code":                     # typing the secret code on a keyboard
             if key == pygame.K_ESCAPE:
                 self.go_menu()
@@ -3051,7 +3072,8 @@ class App:
         self.storage.save({"coins": self.coins, "owned": self.owned, "puck": self.puck,
                            "story": self.story,
                            "music_vol": round(self.music_vol, 2),
-                           "sfx_vol": round(self.sfx_vol, 2)})
+                           "sfx_vol": round(self.sfx_vol, 2),
+                           "tutorial_seen": self.tutorial_seen})
 
     def open_chest(self, rng=random):
         if self.coins < CHEST_COST:
@@ -3169,8 +3191,31 @@ class App:
             self.code_text = ""
             self.sounds.play("wall")
 
+    def open_tutorial(self):
+        self.tut_page = 0
+        self.set_state("tutorial")
+        self.sounds.play("click")
+
+    def tutorial_next(self):
+        self.tut_page += 1
+        self.sounds.play("click")
+        if self.tut_page >= len(TUTORIAL):
+            self.end_tutorial()
+
+    def end_tutorial(self):
+        self.tutorial_seen = True
+        self.save()
+        self.go_menu()
+
     def pointer_down(self, pid, x, y, finger=False):
-        if self.state == "menu" and self.secret_rect.inflate(6, 6).collidepoint(x, y):
+        if self.state == "tutorial":
+            if self.tut_skip.hit(x, y):
+                self.end_tutorial()
+            elif self.tut_next.hit(x, y):
+                self.tutorial_next()
+        elif self.state == "menu" and self.help_rect.inflate(6, 6).collidepoint(x, y):
+            self.open_tutorial()
+        elif self.state == "menu" and self.secret_rect.inflate(6, 6).collidepoint(x, y):
             self.open_code()
         elif self.state == "code":
             for key, r in self.code_keys:
@@ -3539,6 +3584,8 @@ class App:
             self.sounds.stop_music()
         for e in events:
             self.handle_event(e)
+        if not self.tutorial_seen and self.state == "menu":
+            self.open_tutorial()                     # first time playing: show how!
         if self.state == "paused":
             return
         self.t += secs
@@ -3950,6 +3997,8 @@ class App:
             self.draw_pucks(c)
         elif self.state == "code":
             self.draw_code(c)
+        elif self.state == "tutorial":
+            self.draw_tutorial(c)
         elif self.state == "sound":
             self.draw_sound(c)
         elif self.state == "story_slots":
@@ -4146,6 +4195,11 @@ class App:
         self.demo_bottom.draw(c)
         self.draw_coins_bar(c, 12)
         self.draw_music_button(c)
+        # the help button: see the tutorial again
+        r = self.help_rect
+        pygame.draw.rect(c, DARK, r.move(1, 1))
+        pygame.draw.rect(c, GREEN, r)
+        draw_text(c, "HOW", 1, DARK, r.centerx + 1, r.centery)
         # the tiny secret button in the top left corner
         r = self.secret_rect
         pygame.draw.rect(c, (60, 60, 110), r)
@@ -4166,6 +4220,74 @@ class App:
             r = self.chest_menu_button.rect
             pygame.draw.circle(c, YELLOW, (r.right - 2, r.top + 1), 6)
             draw_text(c, "!", 1, DARK, r.right - 2, r.top + 1)
+
+    def draw_tutorial(self, c):
+        title, words, pic = TUTORIAL[self.tut_page]
+        t = self.t
+        draw_text(c, "HOW TO PLAY", 1, GREY, LW // 2, 10)
+        draw_text(c, title, fit_size(title, LW - 10), YELLOW, LW // 2, 28)
+        box = pygame.Rect(20, 44, LW - 40, 140)               # the picture
+        pygame.draw.rect(c, (24, 20, 58), box)
+        pygame.draw.rect(c, (70, 70, 120), box, 1)
+        c.set_clip(box.inflate(-2, -2))
+        cx = box.centerx
+        if pic in ("table", "move", "score", "power"):
+            c.fill(NET, (box.x + 4, box.centery, box.w - 8, 1))            # the middle line
+            c.fill(YELLOW, (cx - 22, box.y + 2, 44, 3))                       # the goal at the top
+            c.fill(YELLOW, (cx - 22, box.bottom - 5, 44, 3))
+        if pic == "table":
+            draw_mallet(c, cx, box.y + 30, PINK)
+            draw_mallet(c, cx + int(math.sin(t * 2) * 30), box.bottom - 28, BLUE)
+            draw_puck(c, cx + int(math.sin(t * 3) * 40), box.centery + int(math.cos(t * 2) * 30),
+                      self.puck, scale=2)
+            draw_text(c, "YOU", 1, BLUE, cx, box.bottom - 10)
+        elif pic == "move":
+            px = cx + int(math.sin(t * 2) * 40)
+            py = box.bottom - 34 + int(math.sin(t * 3) * 12)
+            draw_mallet(c, px, py, BLUE)
+            # a finger pressing on the paddle
+            c.fill((250, 200, 160), (px + 6, py + 4, 6, 18))
+            pygame.draw.circle(c, (250, 200, 160), (px + 9, py + 4), 3)
+            c.fill((255, 235, 225), (px + 7, py + 2, 4, 2))
+        elif pic == "score":
+            k = (t * 0.7) % 1.0
+            py = box.bottom - 40 - k * (box.h - 46)
+            draw_mallet(c, cx, box.bottom - 26, BLUE)
+            draw_puck(c, cx, py, self.puck, scale=2)
+            if k > 0.85:
+                draw_text(c, "GOAL!", 3, YELLOW, cx, box.centery)
+        elif pic == "power":
+            k = (t * 0.6) % 1.0
+            back = min(1.0, k * 1.6)
+            swing = k > 0.62
+            py = box.bottom - 40 + (back * 26 if not swing else 0)
+            draw_mallet(c, cx, py, BLUE)
+            draw_puck(c, cx, box.bottom - 56 - (k - 0.62) * 200 if swing else box.bottom - 56,
+                      self.puck, scale=2)
+            bar = pygame.Rect(box.right - 14, box.y + 30, 6, 90)
+            pygame.draw.rect(c, DARK, bar)
+            fill = int(bar.h * (back if not swing else 0))
+            c.fill(ORANGE, (bar.x, bar.bottom - fill, bar.w, fill))
+            pygame.draw.rect(c, WHITE, bar, 1)
+            if swing and k < 0.8:
+                draw_text(c, "POW!", 3, YELLOW, cx, box.centery - 10)
+        elif pic == "chest":
+            draw_chest(c, cx, box.centery + 10, 3, shake=int(math.sin(t * 8) * 2))
+            for n in range(5):
+                a = t * 2 + n * 1.25
+                draw_coin(c, cx + int(math.cos(a) * 50), box.centery + int(math.sin(a) * 40), 1)
+        elif pic == "story":
+            draw_hero(c, "emily", cx - 30, box.centery + 4 + int(math.sin(t * 4) * 2), scale=2)
+            draw_hero(c, "rod", cx + 30, box.centery + 4 - int(math.sin(t * 4) * 2), scale=2)
+        c.set_clip(None)
+        for n, line in enumerate(wrap_text(words, (LW - 24) // 8)):
+            draw_text(c, line, 2, WHITE, LW // 2, 200 + n * 14)
+        for n in range(len(TUTORIAL)):                         # little page dots
+            col = YELLOW if n == self.tut_page else (70, 70, 120)
+            c.fill(col, (LW // 2 - len(TUTORIAL) * 5 + n * 10, 256, 6, 6))
+        self.tut_next.label = "PLAY!" if self.tut_page == len(TUTORIAL) - 1 else "NEXT"
+        self.tut_next.draw(c)
+        self.tut_skip.draw(c)
 
     def draw_code(self, c):
         draw_text(c, "SECRET CODE", 3, PINK, LW // 2, 18)

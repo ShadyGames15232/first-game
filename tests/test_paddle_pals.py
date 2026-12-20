@@ -36,7 +36,9 @@ def settle(app, frames=40):
 def new_app(storage=None):
     pygame.init()
     screen = pygame.display.set_mode((game.W, game.H))
-    return game.App(screen, storage=storage or game.Storage(memory=True))
+    app = game.App(screen, storage=storage or game.Storage(memory=True))
+    app.tutorial_seen = True               # skip the first-time tutorial in tests
+    return app
 
 
 def test_sounds_are_made_in_code():
@@ -1170,6 +1172,42 @@ def test_mouse_stays_in_the_playing_area():
     for _ in range(60):
         app.step(1)
     assert app.bottom.cy >= game.LH / 2
+
+
+def test_tutorial_first_time_only():
+    st = game.Storage(memory=True)
+    app = new_app(st)
+    app.storage.memory = False             # pretend this is a real (empty) save
+    app.storage.save = lambda data: st.mem.update(json_copy(data))
+    app.tutorial_seen = False
+    app.step(1)
+    assert app.state == "tutorial"         # first time: the tutorial shows
+    for page in range(len(game.TUTORIAL)):
+        app.t = 1.0
+        app.render()
+        if page < len(game.TUTORIAL) - 1:
+            tap(app, *app.tut_next.rect.center)
+            assert app.state == "tutorial" and app.tut_page == page + 1
+    tap(app, *app.tut_next.rect.center)     # PLAY!
+    assert app.state == "menu" and app.tutorial_seen
+    assert st.mem.get("tutorial_seen") is True
+    app.step(1)
+    assert app.state == "menu"             # it doesn't come back by itself
+    # the HOW button shows it again, and SKIP gets out of it
+    app.render()
+    tap(app, *app.help_rect.center)
+    assert app.state == "tutorial"
+    tap(app, *app.tut_skip.rect.center)
+    assert app.state == "menu"
+    # keyboard: Esc skips
+    app.open_tutorial()
+    app.key_down(pygame.K_ESCAPE)
+    assert app.state == "menu"
+
+
+def json_copy(data):
+    import json
+    return json.loads(json.dumps(data))
 
 
 def test_old_saves_get_story_pucks():
