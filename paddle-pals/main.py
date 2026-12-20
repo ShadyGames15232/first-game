@@ -486,6 +486,20 @@ PUCKS = [
               ".UuuuuuuuU.",
               ".UUuuuuuUU.",
               "...UUUUU..."]),
+    # Only for beating Frickin Chicken in Chapter 3 - never in chests.
+    dict(id="roast", name="ROAST POT", rarity="EXCLUSIVE", chance=0.0,
+         odds="BEAT FRICKIN CHICKEN IN STORY",
+         desc=("FLASHBANGS THE COMPUTER", "EVERY 15 SECONDS!"),
+         trail=[(255, 150, 60), (255, 220, 90), (230, 50, 50)],
+         art=["...rr....",
+              "..wwww...",
+              "..wkwwoo.",
+              "..wwwwr..",
+              "kzzzzzzzk",
+              "zzccccczz",
+              ".zzzzzzz.",
+              ".ZrorroZ.",
+              "..ryyor.."]),
 ]
 PUCK_BY_ID = {p["id"]: p for p in PUCKS}
 
@@ -1497,8 +1511,11 @@ CHAPTERS[3] = [("scene", "c3_intro"), ("match", "gears"), ("scene", "c3_2"),
                ("scene", "c3_chicken"), ("match", "chicken"), ("scene", "c3_end")]
 LAST_CHAPTER = max(CHAPTERS)
 CHAPTER_TITLES = {1: "THE TOURNAMENT", 2: "FAMOUS!", 3: "THE STADIUM"}
+# the roast pot puck flashbangs the computer this often (seconds), blinding it
+ROAST_EVERY = 15.0
+FLASH_TIME = 1.2
 # exclusive pucks you win by beating someone in story mode
-STORY_PUCKS = {"octo": "octo", "todoroki": "fireice"}
+STORY_PUCKS = {"octo": "octo", "todoroki": "fireice", "chicken": "roast"}
 STORY_MATCHES = [k for kind, k in STORY_STEPS if kind == "match"]
 CUTSCENES = {
     "intro": [
@@ -1592,6 +1609,7 @@ CUTSCENES.update({
     ],
     "c3_end": [
         ("cheer_stadium", "{HERO} BEAT FRICKIN CHICKEN!"),
+        ("puck:roast", "{HERO} GOT THE EXCLUSIVE ROAST POT PUCK!"),
         ("shack", "{HERO} WALKED FRICKIN CHICKEN OVER TO CLUCK SHACK..."),
         ("pot", "...AND THREW HIM IN THE POT!"),
         ("pot_eat", "{HERO}: DELICIOUS!"),
@@ -1951,6 +1969,7 @@ class Sounds:
                 "win": ([(523, 0.1), (659, 0.1), (784, 0.1), (1047, 0.3)], 0.2),
             }
             self.recipes["coin"] = ([(988, 0.06), (1319, 0.14)], 0.18)
+            self.recipes["bang"] = ([(1400, 0.04), (180, 0.08), (120, 0.12), (90, 0.16)], 0.25)
             self.recipes["meow"] = ([(950, 0.05), (820, 0.06), (700, 0.08), (560, 0.12)], 0.2)
             self.recipes["chest"] = ([(392, 0.08), (523, 0.08), (659, 0.08), (784, 0.08),
                                       (1047, 0.25)], 0.2)
@@ -2288,7 +2307,8 @@ class App:
                         idx = steps.index(("match", who))
                         beaten = (slot["chapter"] > ch or
                                   (slot["chapter"] == ch and slot["stage"] > idx) or
-                                  (ch == 1 and slot["done"]) or (ch == 2 and slot["done2"]))
+                                  (ch == 1 and slot["done"]) or (ch == 2 and slot["done2"]) or
+                                  (ch == 3 and slot["done3"]))
                         if beaten and puck not in self.owned:
                             self.owned.append(puck)
         self.story_slot = 0
@@ -2320,6 +2340,7 @@ class App:
         self.reveal = None              # (puck id, was it a duplicate?)
         self.scare_until = self.scare_show_until = 0.0
         self.slow_until = self.ghost_until = self.zig_until = 0.0
+        self.flash_until = self.roast_t = 0.0
         self.running = True
         self.state = "menu"
         self.mode = 1
@@ -2420,6 +2441,7 @@ class App:
         self.pow_until = 0.0
         self.scare_until = self.scare_show_until = 0.0
         self.slow_until = self.ghost_until = self.zig_until = 0.0
+        self.flash_until = self.roast_t = 0.0
         self.reset_ball(random.choice((-1, 1)))
         self.animals = [[name, random.uniform(0, LW), y, speed, random.uniform(0, 6)]
                         for name, y, speed in LEVEL_ANIMALS[self.scene_level()]]
@@ -2587,6 +2609,12 @@ class App:
 
     def puck_row_rect(self, i):
         return pygame.Rect(6, 30 + i * 21, LW - 12, 20)
+
+    def flashbang(self):
+        """The roast pot puck: BANG! The computer can't see for a moment."""
+        self.roast_t = 0.0
+        self.flash_until = self.clock_s + FLASH_TIME
+        self.sounds.play("bang")
 
     def player_hit(self):
         """You hit the puck: use its power on the computer."""
@@ -2953,6 +2981,10 @@ class App:
         if self.state == "paused":
             return
         self.t += secs
+        if self.state == "play" and self.power() == "roast":
+            self.roast_t += secs
+            if self.roast_t >= ROAST_EVERY:
+                self.flashbang()
         self.update_particles(dt)
         if self.state == "cutscene" and self.cut:
             scene = CUTSCENES[self.cut["id"]][self.cut["page"]][0]
@@ -3062,6 +3094,8 @@ class App:
         if paddle is self.top and self.mode == 1:
             if self.clock_s < self.scare_until:
                 return                               # scared stiff by the cat!
+            if self.clock_s < self.flash_until - FLASH_TIME / 3:
+                return                               # blinded by the flashbang!
             if self.clock_s < self.ghost_until:
                 return                               # can't see the ghost puck
             if self.clock_s < self.slow_until:
@@ -3404,6 +3438,7 @@ class App:
                 self.draw_power_bar(c, pygame.Rect(3, 12, 6, 100), self.charge["top"], flip=True)
         if self.clock_s < self.pow_until:
             draw_text(c, "POW!", 3, YELLOW, self.pow_at[0], clamp(self.pow_at[1] - 20, 20, LH - 20))
+        self.draw_flash(c)
         if self.clock_s < self.scare_show_until and self.state == "play":
             # the jump-scare cat!
             grow = min(1.0, (self.scare_show_until - self.clock_s) / 0.7 * 4)
@@ -3411,6 +3446,17 @@ class App:
             cat = pixel_art(CAT_SCARE, size)
             c.blit(cat, cat.get_rect(center=(int(self.top.cx), 70)))
             draw_text(c, "MEOW!", 3, WHITE, LW // 2, 112)
+
+    def draw_flash(self, c):
+        left = self.flash_until - self.clock_s
+        if left <= 0 or self.state != "play":
+            return
+        fade = min(1.0, left / (FLASH_TIME * 0.6))
+        glare = pygame.Surface((LW, LH // 2), pygame.SRCALPHA)
+        glare.fill((255, 255, 240, int(235 * fade)))
+        c.blit(glare, (0, 0))                        # only the computer's side goes white
+        if left > FLASH_TIME * 0.4:
+            draw_text(c, "BANG!", 4, (255, 150, 60), LW // 2, 70)
 
     def draw_serve(self, c):
         left = SERVE_TIME - self.t
