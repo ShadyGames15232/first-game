@@ -1511,6 +1511,8 @@ CHAPTERS[3] = [("scene", "c3_intro"), ("match", "gears"), ("scene", "c3_2"),
                ("scene", "c3_chicken"), ("match", "chicken"), ("scene", "c3_end")]
 LAST_CHAPTER = max(CHAPTERS)
 CHAPTER_TITLES = {1: "THE TOURNAMENT", 2: "FAMOUS!", 3: "THE STADIUM"}
+# the part of the MY PUCKS screen that scrolls
+PUCK_LIST = pygame.Rect(0, 28, LW, 194)
 # the roast pot puck flashbangs the computer this often (seconds), blinding it
 ROAST_EVERY = 15.0
 FLASH_TIME = 1.2
@@ -2392,6 +2394,8 @@ class App:
         self.chest_back = Button("BACK", 292, GREY, width=80, height=24)
         self.equip_button = Button("EQUIP", 260, GREEN, width=100, height=26)
         self.reveal_ok = Button("OK", 294, ORANGE, width=80, height=24)
+        self.puck_scroll = 0.0
+        self.puck_drag = {}
         self.pucks_back = Button("BACK", 300, GREY, width=80, height=22)
         self.level_buttons = [
             Button("EASY", 128, GREEN),
@@ -2474,6 +2478,10 @@ class App:
         elif e.type == pygame.FINGERUP:
             self.last_finger = self.clock_s
             self.pointers.pop(("f", e.touch_id, e.finger_id), None)
+            self.pointer_up(("f", e.touch_id, e.finger_id), e.x * LW, e.y * LH)
+        elif e.type == pygame.MOUSEWHEEL:
+            if self.state == "pucks":
+                self.scroll_pucks(-e.y * 14)
         elif e.type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEMOTION, pygame.MOUSEBUTTONUP):
             # Phones also send pretend "mouse" events for each touch.
             # Skip those so a tap is not counted twice.
@@ -2485,7 +2493,9 @@ class App:
             if e.type == pygame.MOUSEBUTTONDOWN and e.button == 1:
                 self.pointer_down("mouse", x, y)
             elif e.type == pygame.MOUSEMOTION:
-                if "mouse" in self.pointers:
+                if "mouse" in self.puck_drag:
+                    self.pointer_move("mouse", x, y)
+                elif "mouse" in self.pointers:
                     self.pointer_move("mouse", x, y)
                 elif self.state in ("serve", "play") and 0 <= y < LH:
                     # On a computer the paddle follows the mouse, no click needed.
@@ -2493,6 +2503,7 @@ class App:
                     self.steer(self.side_for(y), x, y)
             elif e.type == pygame.MOUSEBUTTONUP and e.button == 1:
                 self.pointers.pop("mouse", None)
+                self.pointer_up("mouse", x, y)
         elif e.type == pygame.KEYDOWN:
             self.key_down(e.key)
 
@@ -2608,7 +2619,21 @@ class App:
         return self.puck if self.mode == 1 else "classic"
 
     def puck_row_rect(self, i):
-        return pygame.Rect(6, 30 + i * 21, LW - 12, 20)
+        return pygame.Rect(6, 30 + i * 21 - int(round(self.puck_scroll)), LW - 12, 20)
+
+    def max_puck_scroll(self):
+        return max(0, 30 + len(PUCKS) * 21 - PUCK_LIST.bottom)
+
+    def scroll_pucks(self, dy):
+        self.puck_scroll = clamp(self.puck_scroll + dy, 0, self.max_puck_scroll())
+
+    def pointer_up(self, pid, x, y):
+        """A finger or the mouse let go."""
+        drag = self.puck_drag.pop(pid, None)
+        if drag and not drag[2] and self.state == "pucks" and PUCK_LIST.collidepoint(x, y):
+            for i, p in enumerate(PUCKS):        # a tap (not a scroll) picks a puck
+                if self.puck_row_rect(i).collidepoint(x, y) and p["id"] in self.owned:
+                    self.equip(p["id"])
 
     def flashbang(self):
         """The roast pot puck: BANG! The computer can't see for a moment."""
@@ -2724,9 +2749,9 @@ class App:
                     self.set_state("chest")
                     self.sounds.play("click")
         elif self.state == "pucks":
-            for i, p in enumerate(PUCKS):
-                if self.puck_row_rect(i).collidepoint(x, y) and p["id"] in self.owned:
-                    self.equip(p["id"])
+            if PUCK_LIST.collidepoint(x, y):
+                # start of a tap or a scroll: [start y, start scroll, moved?]
+                self.puck_drag[pid] = [y, self.puck_scroll, False]
             if self.pucks_back.hit(x, y):
                 self.go_menu()
         elif self.state == "level":
@@ -2768,6 +2793,14 @@ class App:
             self.steer(side, x, y, finger)
 
     def pointer_move(self, pid, x, y, finger=False):
+        drag = self.puck_drag.get(pid)
+        if drag and self.state == "pucks":
+            if abs(y - drag[0]) > 4:
+                drag[2] = True                       # it's a scroll, not a tap
+            if drag[2]:
+                self.puck_scroll = drag[1]
+                self.scroll_pucks(drag[0] - y)
+            return
         side = self.pointers.get(pid)
         if side in self.sliders and self.state == "sound":
             self.slide(side, x)
@@ -4148,8 +4181,11 @@ class App:
 
     def draw_pucks(self, c):
         draw_text(c, "MY PUCKS", 3, EPIC, LW // 2, 16)
+        c.set_clip(PUCK_LIST)                         # the list scrolls inside this box
         for i, p in enumerate(PUCKS):
             r = self.puck_row_rect(i)
+            if r.bottom < PUCK_LIST.top or r.top > PUCK_LIST.bottom:
+                continue
             owned = p["id"] in self.owned
             color = RARITY_COLORS[p["rarity"]]
             pygame.draw.rect(c, (24, 20, 58), r)
@@ -4166,6 +4202,22 @@ class App:
                 draw_text(c, "?", 2, GREY, r.x + 14, r.centery)
                 c.blit(text_surface("? ? ?", 2, (90, 90, 130)), (r.x + 30, r.y + 2))
                 c.blit(text_surface(p["odds"], 1, color), (r.x + 30, r.y + 13))
+        c.set_clip(None)
+        top = self.max_puck_scroll()
+        if top:
+            # a little scroll bar, plus arrows when there's more to see
+            bar = pygame.Rect(LW - 4, PUCK_LIST.top, 3, PUCK_LIST.h)
+            pygame.draw.rect(c, (40, 40, 80), bar)
+            knob_h = max(16, bar.h * PUCK_LIST.h // (PUCK_LIST.h + top))
+            knob_y = bar.y + int((bar.h - knob_h) * self.puck_scroll / top)
+            pygame.draw.rect(c, YELLOW, (bar.x, knob_y, 3, knob_h))
+            ax = LW - 12
+            if self.puck_scroll > 1:                 # more above
+                y = PUCK_LIST.top + 1
+                pygame.draw.polygon(c, YELLOW, [(ax - 5, y + 5), (ax + 5, y + 5), (ax, y)])
+            if self.puck_scroll < top - 1:           # more below
+                y = PUCK_LIST.bottom - 1
+                pygame.draw.polygon(c, YELLOW, [(ax - 5, y - 5), (ax + 5, y - 5), (ax, y)])
         info = PUCK_BY_ID[self.puck]
         panel = pygame.Rect(6, 226, LW - 12, 60)
         pygame.draw.rect(c, (24, 20, 58), panel)

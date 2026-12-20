@@ -1003,6 +1003,33 @@ def test_roast_pot_flashbangs_every_15_seconds():
     assert "roast" in new_app(st).owned
 
 
+def test_scroll_the_puck_list():
+    app = new_app()
+    app.owned = [p["id"] for p in game.PUCKS]
+    app.set_state("pucks")
+    assert app.max_puck_scroll() > 0
+    last = len(game.PUCKS) - 1
+    assert app.puck_row_rect(last).bottom > game.PUCK_LIST.bottom    # hidden at first
+    # drag up with a finger to scroll down
+    app.step(1, [finger(pygame.FINGERDOWN, 90, 200)])
+    for y in range(195, 60, -5):
+        app.step(1, [finger(pygame.FINGERMOTION, 90, y)])
+    app.step(1, [finger(pygame.FINGERUP, 90, 60)])
+    assert app.puck_scroll == app.max_puck_scroll()
+    assert app.puck_row_rect(last).bottom <= game.PUCK_LIST.bottom
+    app.render()
+    # scrolling didn't pick a puck by accident
+    assert app.puck == "classic"
+    # tapping the last puck now picks it
+    tap(app, *app.puck_row_rect(last).center)
+    assert app.puck == game.PUCKS[last]["id"]
+    # the mouse wheel scrolls back up
+    for _ in range(20):
+        app.step(1, [pygame.event.Event(pygame.MOUSEWHEEL, x=0, y=1)])
+    assert app.puck_scroll == 0
+    app.render()
+
+
 def test_old_saves_get_story_pucks():
     st = game.Storage(memory=True)
     st.save({"coins": 0, "story": [{"hero": "rod", "chapter": 2, "stage": 7, "done": True}]})
