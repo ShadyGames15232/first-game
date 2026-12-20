@@ -507,6 +507,8 @@ def test_puck_goes_to_the_scored_on_side():
     app.steer("bottom", game.LW / 2, game.LH * 0.75 - 20)
     for _ in range(40):
         app.step(1)
+        if app.vy < 0:
+            break                          # hit! (check before the computer hits it back)
     assert app.vy < 0, app.vy
     # you score: the puck goes to the computer's side and it serves
     app.point(app.bottom, loser=app.top)
