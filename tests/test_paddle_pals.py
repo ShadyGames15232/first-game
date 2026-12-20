@@ -437,6 +437,15 @@ def test_chest_odds():
     assert "classic" not in counts
     assert 0.003 < counts["cat"] / n < 0.008       # about 1 in 200
     assert counts["ice"] > counts["ghost"] > counts["magnet"] > counts["cat"]
+    assert abs(sum(p["chance"] for p in game.PUCKS) - 1.0) < 1e-9
+    assert counts.get("diamond", 0) / n < 0.004            # about 1 in 1000
+    # with lots and lots of chests, the diamond does turn up
+    rng = rnd.Random(9)
+    assert any(game.roll_puck(rng) == "diamond" for _ in range(20000))
+    assert game.PUCK_BY_ID["diamond"]["rarity"] == "MYTHIC"
+    new = ["bubble", "pizza", "donut", "snowflake", "soccer", "rainbow", "lightning",
+           "alien", "dragon", "diamond"]
+    assert all(game.PUCK_BY_ID[k]["chance"] > 0 for k in new)
 
 
 def test_every_puck_power_runs():
