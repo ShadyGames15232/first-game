@@ -418,7 +418,7 @@ def test_chest_and_pucks():
     app.render()
     tap(app, *app.puck_row_rect(0).center)
     assert app.puck == "classic"
-    locked = [i for i, p in enumerate(game.PUCKS) if p["id"] not in app.owned][0]
+    locked = [i for i, p in enumerate(app.shown_pucks()) if p["id"] not in app.owned][0]
     tap(app, *app.puck_row_rect(locked).center)
     assert app.puck == "classic"
     tap(app, *app.pucks_back.rect.center)
