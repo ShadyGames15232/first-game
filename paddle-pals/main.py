@@ -1240,8 +1240,8 @@ OPPONENTS = {
         "...KKKKKK..KKKKKK...",
                   ]),
     "blitz": dict(name="BLITZ", tag="THE FASTEST PLAYER ALIVE", color=(215, 60, 60),
-                  scene="STADIUM", ai_speed=2.7, aim=17, predict=True, tricky=0.3,
-                  max=6.0, speed_up=1.074, art=[
+                  scene="STADIUM", ai_speed=2.77, aim=16.5, predict=True, tricky=0.32,
+                  max=6.05, speed_up=1.075, art=[
         "......KKKKKK........",
         "....KKFFFFFFKK......",
         "...KFFFWWWFFFFK.....",
