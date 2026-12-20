@@ -1281,7 +1281,8 @@ def test_online_mode():
             tap(app, *keys[ch].center)
         app.render()
         tap(app, *app.code_ok.rect.center)
-        assert app.state == "online_wait"
+        # the first one waits; the second one connects straight away
+        assert app.state == ("online_wait" if app is host else "serve")
         app.render()
         app.step(1)
     host.step(1)
