@@ -1426,9 +1426,69 @@ class Storage:
             print("Could not save:", err)
 
 
+def make_park():
+    """A sunny park for the story cutscenes."""
+    rng = random.Random(7)
+    s = pygame.Surface((LW, LH))
+    for y in range(0, 112):                                  # sky
+        f = y / 112
+        s.fill((int(110 + 70 * f), int(185 + 40 * f), int(245 + 10 * f)), (0, y, LW, 1))
+    pygame.draw.circle(s, (255, 235, 140), (150, 24), 13)    # the sun
+    pygame.draw.circle(s, (255, 250, 200), (147, 21), 6)
+    for cx, cy, r in ((-20, 104, 60), (70, 112, 70), (170, 108, 64)):   # far hills
+        pygame.draw.circle(s, (120, 195, 115), (cx, cy), r)
+    s.fill((95, 180, 85), (0, 112, LW, LH - 112))            # grass
+    for y in range(118, LH, 14):                              # mowing stripes
+        s.fill((102, 188, 92), (0, y, LW, 7))
+    for x in range(-6, LW + 10, 24):                          # a row of trees
+        h = rng.randint(-4, 4)
+        s.fill((110, 70, 40), (x + 10, 100 + h, 5, 24))
+        s.fill((80, 50, 30), (x + 13, 100 + h, 2, 24))
+        pygame.draw.circle(s, (35, 115, 55), (x + 12, 94 + h), 14)
+        pygame.draw.circle(s, (55, 145, 65), (x + 9, 90 + h), 9)
+        pygame.draw.circle(s, (85, 175, 85), (x + 7, 87 + h), 4)
+    # bushes behind the path
+    for x in range(4, LW, 30):
+        pygame.draw.circle(s, (40, 125, 55), (x + rng.randint(0, 8), 168), 9)
+        pygame.draw.circle(s, (65, 155, 70), (x + 4, 165), 5)
+    # the dirt path
+    s.fill((190, 155, 100), (0, 172, LW, 36))
+    s.fill((220, 188, 132), (0, 175, LW, 30))
+    for _ in range(40):
+        s.fill((175, 140, 90), (rng.randrange(LW), rng.randrange(177, 203), 2, 1))
+    # a park bench
+    wood, iron = (150, 90, 45), (60, 55, 70)
+    s.fill(iron, (12, 162, 3, 14))
+    s.fill(iron, (48, 162, 3, 14))
+    for yy in (150, 155):
+        s.fill(wood, (8, yy, 46, 3))
+    s.fill(wood, (8, 161, 46, 3))
+    # a lamppost
+    s.fill(iron, (164, 118, 3, 56))
+    s.fill(iron, (160, 112, 11, 4))
+    pygame.draw.circle(s, (255, 240, 160), (165, 110), 4)
+    # flower beds at the front
+    s.fill((120, 80, 50), (0, 212, LW, 16))
+    for x in range(4, LW, 9):
+        col = rng.choice(((255, 120, 150), (255, 220, 90), (240, 240, 255), (190, 140, 255)))
+        s.fill((50, 140, 60), (x + 1, 214, 1, 6))
+        s.fill(col, (x, 212, 3, 3))
+    return s
+
+
+def draw_clouds(surf, t):
+    """Fluffy clouds that drift across the park sky."""
+    for i, (y, speed, size) in enumerate(((22, 6, 1.0), (46, 4, 0.8), (14, 3, 0.6))):
+        x = (t * speed + i * 70) % (LW + 60) - 30
+        r = int(7 * size)
+        for dx, dy, rr in ((0, 0, r), (r, -3, r + 2), (2 * r, 0, r), (r, 3, r)):
+            pygame.draw.circle(surf, (250, 252, 255), (int(x + dx), y + dy), rr)
+
+
 def background(level):
     if level not in _backgrounds:
-        maker = {"EASY": make_meadow, "MEDIUM": make_ocean, "HARD": make_space}[level]
+        maker = {"EASY": make_meadow, "MEDIUM": make_ocean, "HARD": make_space,
+                 "PARK": make_park}[level]
         _backgrounds[level] = maker()
     return _backgrounds[level]
 
@@ -3291,12 +3351,14 @@ class App:
         t = self.t
         bob = int(math.sin(t * 4) * 2)
         if scene == "walk":
-            c.blit(background("EASY"), (0, 0))
+            c.blit(background("PARK"), (0, 0))
+            draw_clouds(c, t)
             x = 20 + (t * 28) % (LW - 20)
             step_bob = int(abs(math.sin(t * 8)) * 3)
             draw_hero(c, hero, x, 150 - step_bob, scale=2)
         elif scene == "sign":
-            c.blit(background("EASY"), (0, 0))
+            c.blit(background("PARK"), (0, 0))
+            draw_clouds(c, t)
             sign = pygame.Rect(40, 40, 130, 84)
             for px in (sign.x + 20, sign.right - 24):
                 c.fill((95, 55, 30), (px, sign.bottom, 5, 70))
@@ -3366,7 +3428,8 @@ class App:
             draw_text(c, PUCK_BY_ID[pid]["name"] + " - EXCLUSIVE", 1, YELLOW, LW // 2, 196)
         elif scene.startswith("meet:"):
             who = scene.split(":")[1]
-            c.blit(background("EASY"), (0, 0))
+            c.blit(background("PARK"), (0, 0))
+            draw_clouds(c, t)
             draw_hero(c, hero, 44, 150 + bob, scale=2)
             draw_hero(c, who, 136, 150 - bob, scale=2)
             name = text_surface(OPPONENTS[who]["name"], 1, WHITE)
@@ -3374,7 +3437,8 @@ class App:
             c.fill(DARK, nr.inflate(6, 4))
             c.blit(name, nr)
         elif scene == "fans":
-            c.blit(background("EASY"), (0, 0))
+            c.blit(background("PARK"), (0, 0))
+            draw_clouds(c, t)
             draw_hero(c, hero, LW // 2, 150 + bob, scale=2)
             rng = random.Random(5)
             for k in range(10):                      # excited fans with hearts
@@ -3388,7 +3452,8 @@ class App:
             draw_text(c, "WE LOVE YOU!", 2, PINK, LW // 2, 70)
         elif scene in ("quake", "fall"):
             shake = (random.randint(-4, 4), random.randint(-3, 3)) if scene == "quake" else (0, 0)
-            c.blit(background("EASY"), shake)
+            c.blit(background("PARK"), shake)
+            draw_clouds(c, t)
             shade = pygame.Surface((LW, LH), pygame.SRCALPHA)
             shade.fill((0, 0, 0, 90))
             c.blit(shade, (0, 0))
@@ -3403,7 +3468,8 @@ class App:
                     a = t * 4 + k * 2.1
                     c.fill(YELLOW, (LW // 2 + 30 + int(math.cos(a) * 12), 166 + int(math.sin(a) * 5), 3, 3))
         elif scene == "poof":
-            c.blit(background("EASY"), (0, 0))
+            c.blit(background("PARK"), (0, 0))
+            draw_clouds(c, t)
             draw_hero(c, "hazel", 112, 150, scale=2)
             draw_hero(c, hero, 36, 160 + bob, scale=1)
             rng = random.Random(int(t * 6))
@@ -3413,7 +3479,8 @@ class App:
                 pygame.draw.circle(c, (210, 210, 220), (px, py), rng.randint(5, 12))
             draw_text(c, "POOF!", 3, WHITE, 112, 64)
         elif scene == "reveal_park":
-            c.blit(background("EASY"), (0, 0))
+            c.blit(background("PARK"), (0, 0))
+            draw_clouds(c, t)
             draw_hero(c, "octo", 112, 146 + bob, scale=3)
             draw_hero(c, hero, 30, 180 + bob, scale=1)
             tag = text_surface("OCTO", 2, YELLOW)
