@@ -1372,8 +1372,8 @@ OPPONENTS = {
         "...KKKKKK..KKKKKK...",
                 ]),
     "kai": dict(name="CATCH-EM KAI", short="KAI", tag="CATCHES EVERYTHING", color=(170, 110, 230),
-                scene="STADIUM", ai_speed=3.0, aim=15, predict=True, tricky=0.4,
-                max=6.4, speed_up=1.08, art=[
+                scene="STADIUM", ai_speed=3.2, aim=14, predict=True, tricky=0.48,
+                max=6.6, speed_up=1.085, art=[
         "......KKKKKK........",
         "....KKZZZZZZKK......",
         "...KZZZzzzZZZZK.....",
