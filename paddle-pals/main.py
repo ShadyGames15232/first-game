@@ -2414,6 +2414,9 @@ class App:
         self.t = 0.0                # seconds spent in the current state
         self.clock_s = 0.0          # seconds since the game started
         self.last_finger = -10.0
+        self.mouse_used = False          # has a real mouse been used?
+        self.mouse_lock = False          # is the pointer locked to the game?
+        self.vmouse = (LW / 2, LH * 0.75)
         self.pointers = {}
         self.particles = []
         self.trail = []
@@ -2565,7 +2568,8 @@ class App:
                 return
             if getattr(e, "touch", False) and self.last_finger > -10.0:
                 return
-            x, y = e.pos[0] / SCALE, e.pos[1] / SCALE
+            self.mouse_used = True
+            x, y = self.mouse_xy(e)
             if e.type == pygame.MOUSEBUTTONDOWN and e.button == 1:
                 self.pointer_down("mouse", x, y)
             elif e.type == pygame.MOUSEMOTION:
@@ -3095,6 +3099,56 @@ class App:
             self.sounds.play("beep")        # let you hear how loud the beeps are
         self.save()
 
+    # ---------- mouse lock ----------
+    # While playing with a mouse, the pointer is locked to the game: it can't
+    # wander off the playing area, and it comes back when the game stops.
+    def mouse_area(self):
+        top = LH / 2 if self.mode == 1 else 0
+        return top, LH - 1
+
+    def mouse_locked(self):
+        if not self.mouse_lock:
+            return False
+        try:
+            return bool(pygame.mouse.get_relative_mode())
+        except Exception:
+            return False
+
+    def mouse_xy(self, e):
+        """Where the mouse is, in game pixels. When locked it moves by how far
+        the mouse moved, and stays inside the playing area."""
+        if self.mouse_locked():
+            if e.type == pygame.MOUSEMOTION:
+                top, bottom = self.mouse_area()
+                mx, my = self.vmouse
+                self.vmouse = (clamp(mx + e.rel[0] / SCALE, 0, LW - 1),
+                               clamp(my + e.rel[1] / SCALE, top, bottom))
+            return self.vmouse
+        x, y = e.pos[0] / SCALE, e.pos[1] / SCALE
+        if self.state in ("serve", "play"):
+            top, bottom = self.mouse_area()
+            x, y = clamp(x, 0, LW - 1), clamp(y, top, bottom)
+        self.vmouse = (x, y)
+        return x, y
+
+    def update_mouse_lock(self):
+        want = (self.mouse_used and self.state in ("serve", "play")
+                and self.clock_s - self.last_finger > 2.0)
+        if want == self.mouse_lock:
+            return
+        self.mouse_lock = want
+        if want:
+            p = self.bottom                       # start the pointer on your paddle
+            self.vmouse = (p.cx, p.cy)
+        try:
+            pygame.mouse.set_visible(not want)
+            if hasattr(pygame.mouse, "set_relative_mode"):
+                pygame.mouse.set_relative_mode(want)
+            else:
+                pygame.event.set_grab(want)
+        except Exception:
+            pass
+
     def side_for(self, y):
         if self.mode == 1:
             return "bottom"          # one player: drag anywhere
@@ -3147,6 +3201,7 @@ class App:
             self.sounds.stop_music()
         for e in events:
             self.handle_event(e)
+        self.update_mouse_lock()
         if self.state == "paused":
             return
         self.t += secs

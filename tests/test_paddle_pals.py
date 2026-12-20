@@ -1082,6 +1082,31 @@ def test_secret_pals_puck():
             assert snd.bank[name] is not None
 
 
+def test_mouse_stays_in_the_playing_area():
+    app = new_app()
+    app.start(1, "EASY")
+    app.set_state("play")
+    move = lambda x, y, rel=(0, 0): app.step(1, [pygame.event.Event(
+        pygame.MOUSEMOTION, pos=(x, y), rel=rel, buttons=(0, 0, 0), touch=False)])
+    move(90 * game.SCALE, 250 * game.SCALE)
+    assert app.mouse_lock                       # playing with a mouse locks it in
+    # even if the mouse goes way off the top, the paddle stays on your side
+    move(90 * game.SCALE, -400, rel=(0, -2000))
+    x, y = app.vmouse
+    assert game.LH / 2 <= y <= game.LH
+    move(5000, 250 * game.SCALE, rel=(5000, 0))
+    assert 0 <= app.vmouse[0] <= game.LW
+    # it unlocks when you pause or go back to the menu
+    app.pause()
+    app.step(1)
+    assert not app.mouse_lock
+    app.resume()
+    app.step(1)
+    app.go_menu()
+    app.step(1)
+    assert not app.mouse_lock
+
+
 def test_old_saves_get_story_pucks():
     st = game.Storage(memory=True)
     st.save({"coins": 0, "story": [{"hero": "rod", "chapter": 2, "stage": 7, "done": True}]})
