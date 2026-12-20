@@ -1111,7 +1111,12 @@ def test_scroll_the_puck_list():
     assert app.puck == "classic"
     # tapping the last puck now picks it
     tap(app, *app.puck_row_rect(last).center)
-    assert app.puck == game.PUCKS[last]["id"]
+    assert app.puck == app.shown_pucks()[last]["id"]
+    # the list goes from most common to rarest
+    order = [game.RARITY_ORDER.index(p["rarity"]) for p in app.shown_pucks()]
+    assert order == sorted(order)
+    ids = [p["id"] for p in app.shown_pucks()]
+    assert ids.index("cat") < ids.index("diamond") < ids.index("octo")
     # the mouse wheel scrolls back up
     for _ in range(20):
         app.step(1, [pygame.event.Event(pygame.MOUSEWHEEL, x=0, y=1)])
