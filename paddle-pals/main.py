@@ -391,7 +391,8 @@ CHEST_COST = 2500
 DUPLICATE_REFUND = 1000
 EPIC = (190, 120, 255)
 RARITY_COLORS = {"SECRET": (255, 110, 170), "STARTER": GREY, "COMMON": WHITE, "RARE": BLUE, "EPIC": EPIC,
-                 "LEGENDARY": ORANGE, "EXCLUSIVE": (200, 120, 255)}
+                 "LEGENDARY": ORANGE, "EXCLUSIVE": (200, 120, 255),
+                 "MYTHIC": (255, 215, 60)}
 
 # chance = how likely a chest gives it (all chances add up to 1.0)
 PUCKS = [
@@ -407,7 +408,7 @@ PUCKS = [
               "oyyyyyyyo",
               ".oyyyyyo.",
               "..ooooo.."]),
-    dict(id="ice", name="ICE", rarity="COMMON", chance=0.375, odds="COMMON - 3 IN 8",
+    dict(id="ice", name="ICE", rarity="COMMON", chance=None, odds="COMMON - 1 IN 6",
          desc=("YOUR HITS MAKE THE", "COMPUTER SLOW FOR 1 SEC"),
          trail=[(150, 210, 255), WHITE],
          art=["..BBBBB..",
@@ -419,7 +420,7 @@ PUCKS = [
               "BbwbwbwbB",
               ".BbbwbbB.",
               "..BBBBB.."]),
-    dict(id="zoom", name="ZOOM", rarity="COMMON", chance=0.37, odds="COMMON - 3 IN 8",
+    dict(id="zoom", name="ZOOM", rarity="COMMON", chance=1 / 6, odds="COMMON - 1 IN 6",
          desc=("YOUR HITS GO A", "LITTLE BIT FASTER"),
          trail=[(255, 80, 40), (255, 160, 60), YELLOW],
          art=["..rrrrr..",
@@ -431,7 +432,7 @@ PUCKS = [
               "roooyooor",
               ".royooor.",
               "..rrrrr.."]),
-    dict(id="ghost", name="GHOST", rarity="RARE", chance=0.10, odds="RARE - 1 IN 10",
+    dict(id="ghost", name="GHOST", rarity="RARE", chance=0.05, odds="RARE - 1 IN 20",
          desc=("TURNS SEE-THROUGH SO THE", "COMPUTER REACTS LATE"),
          trail=[(200, 200, 230), (120, 120, 160)],
          art=["..ccccc..",
@@ -443,7 +444,7 @@ PUCKS = [
               "cwwwkwwwc",
               ".cwwwwwc.",
               "..ccccc.."]),
-    dict(id="zigzag", name="ZIGZAG", rarity="RARE", chance=0.10, odds="RARE - 1 IN 10",
+    dict(id="zigzag", name="ZIGZAG", rarity="RARE", chance=0.05, odds="RARE - 1 IN 20",
          desc=("WIGGLES LEFT AND RIGHT", "AFTER YOU HIT IT"),
          trail=[(90, 190, 90), YELLOW],
          art=["..GGGGG..",
@@ -455,7 +456,7 @@ PUCKS = [
               "GyggyggyG",
               ".GgyygyG.",
               "..GGGGG.."]),
-    dict(id="magnet", name="MAGNET", rarity="EPIC", chance=0.05, odds="EPIC - 1 IN 20",
+    dict(id="magnet", name="MAGNET", rarity="EPIC", chance=0.03, odds="EPIC - 1 IN 33",
          desc=("PUSHES AWAY FROM THE", "COMPUTER'S PADDLE"),
          trail=[(230, 50, 50), WHITE],
          art=["..ccccc..",
@@ -479,6 +480,146 @@ PUCKS = [
               "wwookooww",
               ".ooooooo.",
               "..ooooo.."]),
+    dict(id="bubble", name="BUBBLE", rarity="COMMON", chance=1 / 8, odds="COMMON - 1 IN 8",
+         desc=("SLOWS THE COMPUTER", "FOR A MOMENT"),
+         trail=[(150, 210, 255), WHITE],
+         art=[
+              "..bbbbb..",
+              ".b.....b.",
+              "b.WW....b",
+              "b.W.....b",
+              "b.......b",
+              "b.......b",
+              "b......pb",
+              ".b.....b.",
+              "..bbbbb..",
+         ]),
+    dict(id="pizza", name="PIZZA", rarity="COMMON", chance=1 / 8, odds="COMMON - 1 IN 8",
+         desc=("YOUR HITS GO A TINY", "BIT FASTER. YUM!"),
+         trail=[(255, 220, 90), (230, 50, 80)],
+         art=[
+              "..OOOOO..",
+              ".OyyyyyO.",
+              "OyRyyyRyO",
+              "OyyyRyyyO",
+              "OyRyyyyyO",
+              "OyyyyRyyO",
+              "OyyRyyyRO",
+              ".OyyyyyO.",
+              "..OOOOO..",
+         ]),
+    dict(id="donut", name="DONUT", rarity="COMMON", chance=1 / 8, odds="COMMON - 1 IN 8",
+         desc=("A LITTLE WIGGLE", "AFTER YOU HIT IT"),
+         trail=[(255, 150, 190), (140, 90, 50)],
+         art=[
+              "..nnnnn..",
+              ".npPpbpn.",
+              "npypppPpn",
+              "npp...ppn",
+              "nPp...ypn",
+              "npp...ppn",
+              "npbppPpyn",
+              ".nppyppn.",
+              "..nnnnn..",
+         ]),
+    dict(id="snowflake", name="SNOWFLAKE", rarity="RARE", chance=0.05, odds="RARE - 1 IN 20",
+         desc=("FREEZES THE COMPUTER", "SLOW FOR 1.5 SECONDS"),
+         trail=[(150, 210, 255), WHITE, (70, 120, 200)],
+         art=[
+              "..BBBBB..",
+              ".BbbWbbB.",
+              "BbWbWbWbB",
+              "BbbWWWbbB",
+              "BWWWWWWWB",
+              "BbbWWWbbB",
+              "BbWbWbWbB",
+              ".BbbWbbB.",
+              "..BBBBB..",
+         ]),
+    dict(id="soccer", name="SOCCER BALL", rarity="RARE", chance=0.05, odds="RARE - 1 IN 20",
+         desc=("FASTER HITS THAT", "CURVE A LITTLE"),
+         trail=[WHITE, (20, 16, 30)],
+         art=[
+              "..kkkkk..",
+              ".kwwkwwk.",
+              "kwwkkkwwk",
+              "kwwwkwwwk",
+              "kkwwwwwkk",
+              "kwwwkwwwk",
+              "kwwkkkwwk",
+              ".kwwkwwk.",
+              "..kkkkk..",
+         ]),
+    dict(id="rainbow", name="RAINBOW", rarity="EPIC", chance=0.03, odds="EPIC - 1 IN 33",
+         desc=("A SURPRISE POWER", "EVERY TIME YOU HIT IT!"),
+         trail=[(230, 50, 50), (255, 150, 60), (255, 220, 90), (90, 190, 90), (70, 120, 200), (170, 110, 230)],
+         art=[
+              "..rrrrr..",
+              ".rooooor.",
+              "royyyyyor",
+              "roygggyor",
+              "roygbgyor",
+              "roygggyor",
+              "royyyyyor",
+              ".rooooor.",
+              "..rrrrr..",
+         ]),
+    dict(id="lightning", name="LIGHTNING", rarity="EPIC", chance=0.025, odds="EPIC - 1 IN 40",
+         desc=("YOUR HITS ZOOM", "SUPER FAST!"),
+         trail=[(255, 220, 90), WHITE, (50, 70, 140)],
+         art=[
+              "..JJJJJ..",
+              ".JJJyyJJ.",
+              "JJJyyJJJJ",
+              "JJyyJJJJJ",
+              "JyyyyyyJJ",
+              "JJJJyyJJJ",
+              "JJJyyJJJJ",
+              ".JyyJJJJ.",
+              "..JJJJJ..",
+         ]),
+    dict(id="alien", name="ALIEN", rarity="LEGENDARY", chance=0.004, odds="LEGENDARY - 1 IN 250",
+         desc=("THE COMPUTER CAN'T SEE", "IT FOR A WHOLE SECOND"),
+         trail=[(150, 210, 120), (90, 190, 90)],
+         art=[
+              "..ggggg..",
+              ".gGhhhGg.",
+              "ghhhhhhhg",
+              "gkkhhhkkg",
+              "gkkkhkkkg",
+              "ghhhhhhhg",
+              "ghhhkhhhg",
+              ".ghhhhhg.",
+              "..ggggg..",
+         ]),
+    dict(id="dragon", name="DRAGON", rarity="LEGENDARY", chance=0.002, odds="LEGENDARY - 1 IN 500",
+         desc=("FIRE HITS! FAST, SLOWS", "AND SHRINKS THE COMPUTER"),
+         trail=[(255, 150, 60), (230, 50, 50), (255, 220, 90)],
+         art=[
+              "..fffff..",
+              ".fFFFFFf.",
+              "fFyFFFyFf",
+              "fFkFFFkFf",
+              "fFFFFFFFf",
+              "fFoFoFoFf",
+              "fFFFFFFFf",
+              ".fFoFoFf.",
+              "..fffff..",
+         ]),
+    dict(id="diamond", name="DIAMOND", rarity="MYTHIC", chance=0.001, odds="MYTHIC - 1 IN 1000",
+         desc=("FREEZES + SHRINKS THE", "COMPUTER. DOUBLE COINS!"),
+         trail=[(150, 210, 255), WHITE, (255, 215, 60)],
+         art=[
+              "..IIIII..",
+              ".IIIbIII.",
+              "IIIbWbIII",
+              "IIbWWbbII",
+              "IbWWbbbBI",
+              "IIbbbbBII",
+              "IIIbbBIII",
+              ".IIIbIII.",
+              "..IIIII..",
+         ]),
     # Only for beating Todoroki in Chapter 2 - never in chests.
     dict(id="fireice", name="FIRE+ICE", rarity="EXCLUSIVE", chance=0.0,
          odds="BEAT TODOROKI IN STORY",
@@ -552,6 +693,8 @@ PUCKS = [
               "..ryyor.."]),
 ]
 PUCK_BY_ID = {p["id"]: p for p in PUCKS}
+# ICE gets whatever chance is left, so all the chest chances add up to exactly 1
+PUCK_BY_ID["ice"]["chance"] = 1.0 - sum(p["chance"] for p in PUCKS if p["chance"])
 
 # The big cat that pops up for the jump scare
 CAT_SCARE = [
@@ -3148,6 +3291,36 @@ class App:
             self.zig_until = now + 1.2
         elif p == "globe":
             self.shrink_until = now + 2.0        # the computer's paddle shrinks!
+        elif p == "rainbow":                     # a surprise power every hit
+            p = random.choice(("bubble", "pizza", "donut", "snowflake", "ghosty"))
+            if p == "ghosty":
+                self.ghost_until = now + 0.6
+        if p == "bubble":
+            self.slow_until = now + 0.6
+        elif p == "pizza":
+            self.vx *= 1.08
+            self.vy *= 1.08
+        elif p == "donut":
+            self.zig_until = now + 0.6
+        elif p == "snowflake":
+            self.slow_until = now + 1.5
+        elif p == "soccer":
+            self.vx *= 1.06
+            self.vy *= 1.06
+            self.zig_until = now + 0.8
+        elif p == "lightning":
+            self.vx *= 1.25
+            self.vy *= 1.25
+        elif p == "alien":
+            self.ghost_until = now + 1.0
+        elif p == "dragon":
+            self.vx *= 1.12
+            self.vy *= 1.12
+            self.slow_until = now + 1.0
+            self.shrink_until = now + 1.0
+        elif p == "diamond":
+            self.scare_until = now + 0.3         # frozen for a moment
+            self.shrink_until = now + 1.5
         elif p == "cat":
             # frozen for half a second (a quarter of a second in story mode)
             self.scare_until = now + (0.25 if self.story_opp else 0.5)
@@ -3892,6 +4065,8 @@ class App:
                 self.save()
             if self.mode == 1 and self.winner == "bottom" and not self.story_opp:
                 self.reward = COIN_REWARD[self.level]
+                if self.puck == "diamond":
+                    self.reward *= 2             # the diamond puck: double coins!
                 self.coins += self.reward
                 self.save()
                 self.sounds.play("coin")
