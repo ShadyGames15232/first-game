@@ -321,6 +321,24 @@ SPRITES = {
         "BBBBBBBBB.B",
         ".wwwwwww...",
     ],
+    "penguin": [
+        "..kkk..",
+        ".kkkkk.",
+        ".kwkwk.",
+        ".kwwwko",
+        "kkwwwkk",
+        "kkwwwkk",
+        ".kwwwk.",
+        "..o.o..",
+    ],
+    "crab": [
+        "r.....r",
+        "rr...rr",
+        ".r.k.r.",
+        ".rrrrr.",
+        "rrrrrrr",
+        ".r.r.r.",
+    ],
     "space dog": [
         ".bbbbbbb.",
         "b.nn.nn.b",
@@ -335,6 +353,10 @@ SPRITES = {
 # For each level: (animal, height on screen, speed). Speed < 0 walks left.
 LEVEL_ANIMALS = {
     "STADIUM": [],
+    "SNOW": [("penguin", 150, 0.12), ("penguin", 290, -0.1)],
+    "BEACH": [("crab", 182, 0.15), ("crab", 300, -0.12)],
+    "VOLCANO": [],
+    "MOON": [("space cat", 60, 0.15), ("space dog", 285, -0.12)],
     "EASY": [("bunny", 52, 0.22), ("butterfly", 118, -0.35), ("ladybug", 200, 0.15),
              ("snail", 236, -0.08), ("bunny", 274, -0.18)],
     "MEDIUM": [("fish", 50, 0.3), ("turtle", 110, -0.15), ("octopus", 205, 0.12),
@@ -500,6 +522,20 @@ PUCKS = [
               "yrkyyykry",
               ".yykkkyy.",
               "..yyyyy.."]),
+    # Only for beating Max Starr in Chapter 4 - never in chests.
+    dict(id="globe", name="GLOBE", rarity="EXCLUSIVE", chance=0.0,
+         odds="BEAT MAX STARR IN STORY",
+         desc=("YOUR HITS SHRINK THE", "COMPUTER'S PADDLE FOR 2 SEC"),
+         trail=[(70, 140, 230), (90, 190, 90)],
+         art=["..BBBBB..",
+              ".BBggBBB.",
+              "BbgggBBgB",
+              "BbbggBggB",
+              "BBbgBBBgB",
+              "BBBBBggBB",
+              "BgBBBgggB",
+              ".BgBBBgB.",
+              "..BBBBB.."]),
     # Only for beating Frickin Chicken in Chapter 3 - never in chests.
     dict(id="roast", name="ROAST POT", rarity="EXCLUSIVE", chance=0.0,
          odds="BEAT FRICKIN CHICKEN IN STORY",
@@ -1505,6 +1541,187 @@ OPPONENTS = {
         "...KKKKKK..KKKKKK...",
                ]),
 }
+OPPONENTS.update({
+    "yeti": dict(name="THE YETI", short="YETI", tag="KING OF THE SNOWY MOUNTAIN",
+                 color=(150, 210, 255), scene="SNOW", ai_speed=3.0, aim=15, predict=True,
+                 tricky=0.4, max=6.3, speed_up=1.08, r=12, art=[
+        "....KcK.KKKK.KcK....",
+        "....KKwwwwwwKK......",
+        "...KwwwcccwwwwK.....",
+        "..KwwccwwwwwwwwK....",
+        "..KwwwwwwwwwwwwwK...",
+        "..KwwwwwwwwwwbbwK...",
+        "..KwbbbbbbbbbbbwK...",
+        "..KwbwwbbbbwwbbbK...",
+        "..KbbbkbbbbbkbbbK...",
+        "..KbbbkbbbbbkbbbK...",
+        "..KbbbbbbBbbbbbbK...",
+        "..KbbbbbkkkbbbbbK...",
+        "...KBbbbbbbbbbBK....",
+        "....KKKccccKKKK.....",
+        "...KwwwcwwwwwwcK....",
+        "..KcwwwwwwcwwwwwK...",
+        "..KwwwcwwwwwwcwwK...",
+        ".KcKwwwwwwwwwwwKcK..",
+        ".KwKwcwwwwwwcwwKwK..",
+        ".KwKwwwwcwwwwwwKwK..",
+        ".KwKcwwwwwwcwwwKwK..",
+        ".KcKcwwcwwwwwwcKcK..",
+        ".KcKcccccccccccKcK..",
+        ".KcKKwcwwwwwwcKKcK..",
+        "..KK.KwwwcwwwwK.KK..",
+        ".....KwwwwwwcwK.....",
+        "....KwwwcKKwwwwK....",
+        "....KwwwK..KwwwK....",
+        "....KwwcK..KwwcK....",
+        "....KwwcK..KwwcK....",
+        "....KwccK..KwccK....",
+        "....KwwcK..KwwcK....",
+        "....KcwcK..KcwcK....",
+        "....KwwcK..KwwcK....",
+        "....KcccK..KcccK....",
+        "....KcccK..KcccK....",
+        "...KccccK..KccccK...",
+        "...KccccK..KccccK...",
+        "...KwwwwK..KwwwwK...",
+        "...KKKKKK..KKKKKK...",
+                 ]),
+    "sunny": dict(name="SURFER SUNNY", short="SUNNY", tag="SHE RIDES THE BIGGEST WAVES",
+                  color=(255, 220, 90), scene="BEACH", ai_speed=3.15, aim=14.5, predict=True,
+                  tricky=0.44, max=6.45, speed_up=1.082, art=[
+        "......KKKKKK........",
+        "....KKYYYYYYKK......",
+        "...KYYYOOOYYYYK.....",
+        "..KYYOOYYYYYYYYK....",
+        "..KYYYYYYYYYYYYYK...",
+        "..KYYYYYYYYYYSSYK...",
+        "..KYSSSSSSSSSSSYK...",
+        "..KYSYYSSSSYYSSSK...",
+        "..KSkkkkkkkkkkSSK...",
+        "..KSSkkSSSSkkSSSK...",
+        ".YYSSSSSSTSSSSSSKY..",
+        ".YYSSSSSVVVSSSSSKY..",
+        ".Y.KTSSSSSSSSSTK.Y..",
+        ".Y..KKKSSSSKKKK..Y..",
+        ".Y.KqqqqwqqwqqqK.Y..",
+        ".YYqqqqqwqqwqqqqKY..",
+        ".YYqqqqqqqqqqqqqKY..",
+        ".KqKqqqqqyyqqqqKqK..",
+        ".KqKqqqqqyyqqqqKqK..",
+        ".KqKqqqqqqqqqqqKqK..",
+        ".KqKqqqqqqqqqqqKqK..",
+        ".KXKXqqqqqqqqqXKXK..",
+        ".KSKXXXXXXXXXXXKSK..",
+        ".KSKKLLLLLLLLLKKSK..",
+        "..KK.KLLLLLLLLK.KK..",
+        ".....KLLLLLLLLK.....",
+        "....KLLLLKKLLLLK....",
+        "....KLLLK..KLLLK....",
+        "....KLLLK..KLLLK....",
+        "....KLLMK..KLLMK....",
+        "....KSSTK..KSSTK....",
+        "....KSSTK..KSSTK....",
+        "....KSSTK..KSSTK....",
+        "....KSSTK..KSSTK....",
+        "....KTTTK..KTTTK....",
+        "....KTTTK..KTTTK....",
+        "...KyyyyK..KyyyyK...",
+        "...KooyyK..KooyyK...",
+        "...KyyyyK..KyyyyK...",
+        "...KKKKKK..KKKKKK...",
+                  ]),
+    "larry": dict(name="LAVA LARRY", short="LARRY", tag="HIS PADDLE IS ON FIRE!",
+                  color=(255, 120, 40), scene="VOLCANO", ai_speed=3.3, aim=13.5, predict=True,
+                  tricky=0.48, max=6.6, speed_up=1.084, art=[
+        "....K.KyK.KyK.......",
+        "....KKrrrrrrKK......",
+        "...KrrrooorrrrK.....",
+        "..KrroorrrrrrrrK....",
+        "..KrrrrrrrrrrrrrK...",
+        "..KrrrrrrrrrrSSrK...",
+        "..KrSSSSSSSSSSSrK...",
+        "..KrSrrSSSSrrSSSK...",
+        "..KSSSkSSSSSkSSSK...",
+        "..KSSSkSSSSSkSSSK...",
+        "..KSSSSSSTSSSSSSK...",
+        "..KSSSSSVVVSSSSSK...",
+        "...KTSSSSSSSSSTK....",
+        "....KKKSSSSKKKK.....",
+        "...KFFFFwFFwFFFK....",
+        "..KFFFFFwFFwFFFFK...",
+        "..KFFFFFFFoFFFFFK...",
+        ".KFKFFFFFoFFFFFKFK..",
+        ".KFKFFFFFyoFFFFKFK..",
+        ".KFKFFFFFFFFFFFKFK..",
+        ".KFKFFFFFFFFFFFKFK..",
+        ".KfKfFFFFFFFFFfKfK..",
+        ".KSKfffffffffffKSK..",
+        ".KSKKZZZZZZZZZKKSK..",
+        "..KK.KZZZZZZZZK.KK..",
+        ".....KZZZZZZZZK.....",
+        "....KZZZZKKZZZZK....",
+        "....KZZZK..KZZZK....",
+        "....KZZZK..KZZZK....",
+        "....KZZzK..KZZzK....",
+        "....KZZzK..KZZzK....",
+        "....KZZzK..KZZzK....",
+        "....KZZzK..KZZzK....",
+        "....KZZzK..KZZzK....",
+        "....KzzzK..KzzzK....",
+        "....KzzzK..KzzzK....",
+        "...KkkkkK..KkkkkK...",
+        "...KrrkkK..KrrkkK...",
+        "...KZZZZK..KZZZZK...",
+        "...KKKKKK..KKKKKK...",
+                  ]),
+    "ace": dict(name="ASTRO ACE", short="ACE", tag="THE FIRST PLAYER IN SPACE",
+                color=(150, 210, 255), scene="MOON", ai_speed=3.45, aim=12.5, predict=True,
+                tricky=0.52, max=6.8, speed_up=1.086, art=[
+        "........KbK.........",
+        "....KKwwwwwwKK......",
+        "...KwwwcccwwwwK.....",
+        "..KwwccwwwwwwwwK....",
+        "..KwwwwwwwwwwwwwK...",
+        "..KwwwwwwwwwwBBwK...",
+        "..KwBBBBBBBBBBBwK...",
+        "..KwBwwBBBBwwBBBK...",
+        "..KBBBbBBBBBbBBBK...",
+        "..KBBBbBBBBBbBBBK...",
+        "..KBBBBBBBBBBBBBK...",
+        "..KBBBBBBBBBBBBBK...",
+        "...KBBBBBBBBBBBK....",
+        "....KKKqqqqKKKK.....",
+        "...KwwwwwwwwwwwK....",
+        "..KwwwwwwwwwwwwwK...",
+        "..KwwwwwwwwwwwwwK...",
+        ".KwKwwwwwwwLLwwKwK..",
+        ".KwKwwwwwwwLrwwKwK..",
+        ".KwKwwwwwwwwwwwKwK..",
+        ".KwKwwwwwwwwwwwKwK..",
+        ".KqKqwwwwwwwwwqKqK..",
+        ".KqKqqqqqqqqqqqKqK..",
+        ".KqKKwwwwwwwwwKKqK..",
+        "..KK.KwwwwwwwwK.KK..",
+        ".....KwwwwwwwwK.....",
+        "....KwwwwKKwwwwK....",
+        "....KwwwK..KwwwK....",
+        "....KwwwK..KwwwK....",
+        "....KwwcK..KwwcK....",
+        "....KwwcK..KwwcK....",
+        "....KwwcK..KwwcK....",
+        "....KwwcK..KwwcK....",
+        "....KwwcK..KwwcK....",
+        "....KcccK..KcccK....",
+        "....KcccK..KcccK....",
+        "...KzzzzK..KzzzzK...",
+        "...KzzzzK..KzzzzK...",
+        "...KZZZZK..KZZZZK...",
+        "...KKKKKK..KKKKKK...",
+                ]),
+})
+# Max Starr is the champion of the whole world (the final boss of Chapter 4)
+OPPONENTS["max"].update(tag="CHAMPION OF THE WHOLE WORLD", scene="MOON", ai_speed=3.8, aim=10.5,
+                        predict=True, tricky=0.58, max=7.0, speed_up=1.088, r=12)
 STORY_WIN = 3                 # story matches are first to 3
 CHAPTER_PRIZE = 10000         # coins for winning the tournament (first time)
 # Chapter 1, step by step. A save slot remembers which step it is on.
@@ -1523,8 +1740,12 @@ CHAPTERS[3] = [("scene", "c3_intro"), ("match", "gears"), ("scene", "c3_2"),
                ("match", "blitz"), ("scene", "c3_3"), ("match", "rob"), ("scene", "c3_4"),
                ("match", "joe"), ("scene", "c3_5"), ("match", "kai"),
                ("scene", "c3_chicken"), ("match", "chicken"), ("scene", "c3_end")]
+CHAPTERS[4] = [("scene", "c4_intro"), ("match", "yeti"), ("scene", "c4_beach"),
+               ("match", "sunny"), ("scene", "c4_volcano"), ("match", "larry"),
+               ("scene", "c4_moon"), ("match", "ace"), ("scene", "c4_max"), ("match", "max"),
+               ("scene", "c4_end")]
 LAST_CHAPTER = max(CHAPTERS)
-CHAPTER_TITLES = {1: "THE TOURNAMENT", 2: "FAMOUS!", 3: "THE STADIUM"}
+CHAPTER_TITLES = {1: "THE TOURNAMENT", 2: "FAMOUS!", 3: "THE STADIUM", 4: "WORLD TOUR"}
 # the secret code that unlocks the PALS puck (spaces don't matter)
 SECRET_CODE = "PADDLEPALS"
 CODE_MAX = 12
@@ -1537,7 +1758,7 @@ PUCK_LIST = pygame.Rect(0, 28, LW, 194)
 ROAST_EVERY = 15.0
 FLASH_TIME = 1.2
 # exclusive pucks you win by beating someone in story mode
-STORY_PUCKS = {"octo": "octo", "todoroki": "fireice", "chicken": "roast"}
+STORY_PUCKS = {"octo": "octo", "todoroki": "fireice", "chicken": "roast", "max": "globe"}
 STORY_MATCHES = [k for kind, k in STORY_STEPS if kind == "match"]
 CUTSCENES = {
     "intro": [
@@ -1638,7 +1859,47 @@ CUTSCENES.update({
         ("continued", "TO BE CONTINUED..."),
     ],
 })
-BOSS_SCENES = ("stranger", "octo_reveal", "c2_hazel", "c2_reveal", "c3_chicken")
+CUTSCENES.update({
+    "c4_intro": [
+        ("stadium", "A FEW DAYS AFTER THE BIG STADIUM WIN..."),
+        ("postcard", "A LETTER CAME FOR {HERO}!"),
+        ("postcard", "IT SAID: YOU ARE INVITED TO THE PADDLE PALS WORLD TOUR!"),
+        ("plane:SNOW", "SO {HERO} HOPPED ON A PLANE..."),
+        ("place:SNOW", "FIRST STOP: THE SNOWY MOUNTAINS! BRRR!"),
+        ("visit:yeti", "THE YETI: RAAAWR! NOBODY PLAYS ON MY MOUNTAIN!"),
+    ],
+    "c4_beach": [
+        ("plane:BEACH", "{HERO} BEAT THE YETI AND FLEW TO THE BEACH!"),
+        ("place:BEACH", "SUN, SAND AND WAVES!"),
+        ("visit:sunny", "SURFER SUNNY: COWABUNGA! READY TO RIDE THE WAVES?"),
+    ],
+    "c4_volcano": [
+        ("plane:VOLCANO", "NEXT STOP... A REAL VOLCANO!"),
+        ("place:VOLCANO", "IT'S SO HOT HERE! WATCH OUT FOR THE LAVA!"),
+        ("visit:larry", "LAVA LARRY: I'M SO HOT, MY PADDLE IS ON FIRE!"),
+    ],
+    "c4_moon": [
+        ("rocket", "{HERO} TOOK A ROCKET... ALL THE WAY TO THE MOON!"),
+        ("place:MOON", "THERE'S THE EARTH! IT LOOKS SO SMALL!"),
+        ("visit:ace", "ASTRO ACE: WELCOME TO SPACE! LET'S SEE WHAT YOU'VE GOT!"),
+    ],
+    "c4_max": [
+        ("rocket_land", "WAIT... ANOTHER ROCKET IS LANDING!"),
+        ("visit:max", "MAX STARR: HI {HERO}! IT'S ME, MAX STARR!"),
+        ("visit:max", "MAX STARR: I'M THE CHAMPION OF THE WHOLE WORLD. I SENT YOU THAT LETTER!"),
+        ("visit:max", "MAX STARR: BEAT ME AND YOU'LL BE THE NEW WORLD CHAMPION. LET'S PLAY!"),
+    ],
+    "c4_end": [
+        ("world_trophy", "{HERO} BEAT MAX STARR!"),
+        ("world_trophy", "MAX STARR: WOW! YOU REALLY ARE THE BEST IN THE WORLD!"),
+        ("world_trophy", "{HERO} IS THE NEW CHAMPION OF THE WHOLE WORLD!"),
+        ("puck:globe", "{HERO} GOT THE EXCLUSIVE GLOBE PUCK!"),
+        ("continued", "TO BE CONTINUED..."),
+    ],
+})
+PLACE_NAMES = {"SNOW": "SNOWY MOUNTAINS", "BEACH": "SUNNY BEACH", "VOLCANO": "THE VOLCANO",
+               "MOON": "THE MOON"}
+BOSS_SCENES = ("stranger", "octo_reveal", "c2_hazel", "c2_reveal", "c3_chicken", "c4_max")
 STORY_SLOTS = 3
 MENU_STATES = ("menu", "level", "chest", "opening", "pucks", "sound", "code",
                "story_slots", "story_pick", "story_home", "cutscene", "versus")
@@ -1894,10 +2155,116 @@ def draw_clouds(surf, t):
             pygame.draw.circle(surf, (250, 252, 255), (int(x + dx), y + dy), rr)
 
 
+def make_snow():
+    rng = random.Random(11)
+    s = pygame.Surface((LW, LH))
+    for y in range(LH):                                         # pale winter sky to snow
+        f = y / LH
+        s.fill((int(170 + 60 * f), int(205 + 40 * f), int(240 + 12 * f)), (0, y, LW, 1))
+    for cx, top, w, col in ((30, 20, 70, (150, 165, 200)), (120, 8, 90, (130, 145, 185)),
+                            (175, 30, 60, (155, 170, 205))):   # mountains
+        pygame.draw.polygon(s, col, [(cx - w, 110), (cx, top), (cx + w, 110)])
+        pygame.draw.polygon(s, WHITE, [(cx - w * 0.28, top + 26), (cx, top), (cx + w * 0.28, top + 26),
+                                       (cx + 6, top + 20), (cx - 4, top + 28)])
+    s.fill((235, 242, 252), (0, 110, LW, LH - 110))             # snowy ground
+    for y in range(118, LH, 22):
+        s.fill((222, 232, 248), (0, y, LW, 6))
+    for x in (6, 158, 20, 170):                                 # pine trees at the sides
+        y0 = 96 if x in (6, 158) else 240
+        for k in range(3):
+            pygame.draw.polygon(s, (35, 100, 70), [(x - 8 + k, y0 + 10 + k * 7), (x + 6, y0 + k * 7),
+                                                   (x + 20 - k, y0 + 10 + k * 7)])
+            s.fill(WHITE, (x + 4, y0 + 1 + k * 7, 4, 2))
+        s.fill((95, 60, 35), (x + 5, y0 + 30, 3, 6))
+    for _ in range(70):                                         # snowflakes
+        s.fill(WHITE, (rng.randrange(LW), rng.randrange(110), 1, 1))
+    return s
+
+
+def make_beach():
+    rng = random.Random(12)
+    s = pygame.Surface((LW, LH))
+    for y in range(70):                                          # sky
+        s.fill((120 + y, 200 + y // 3, 250), (0, y, LW, 1))
+    pygame.draw.circle(s, (255, 230, 120), (34, 26), 12)        # sun
+    s.fill((40, 150, 210), (0, 70, LW, 50))                     # ocean
+    for y in range(76, 120, 9):
+        for x in range(rng.randrange(-10, 0), LW, 26):
+            s.fill((150, 220, 245), (x, y, 10, 1))
+    s.fill(WHITE, (0, 118, LW, 3))                              # foamy waves
+    s.fill((245, 222, 160), (0, 121, LW, LH - 121))             # sand
+    for _ in range(140):
+        s.fill((225, 198, 135), (rng.randrange(LW), rng.randrange(122, LH), 1, 1))
+    for x, y in ((24, 260), (150, 200), (90, 300)):              # shells
+        pygame.draw.circle(s, (255, 170, 180), (x, y), 3)
+        s.fill((230, 130, 150), (x - 1, y - 2, 1, 4))
+    # a palm tree
+    s.fill((150, 100, 55), (156, 64, 5, 60))
+    for dx, dy in ((-18, 6), (18, 6), (-12, -6), (12, -6), (0, -10)):
+        pygame.draw.line(s, (40, 150, 70), (158, 64), (158 + dx, 64 + dy), 4)
+    pygame.draw.circle(s, (120, 80, 40), (156, 68), 3)
+    # a beach umbrella
+    pygame.draw.circle(s, (230, 60, 60), (20, 150), 16, draw_top_left=True, draw_top_right=True)
+    pygame.draw.circle(s, WHITE, (20, 150), 9, draw_top_left=True, draw_top_right=True)
+    s.fill((120, 90, 60), (19, 150, 2, 22))
+    return s
+
+
+def make_volcano():
+    rng = random.Random(13)
+    s = pygame.Surface((LW, LH))
+    for y in range(110):                                         # smoky red sky
+        f = y / 110
+        s.fill((int(60 + 90 * f), int(20 + 30 * f), int(30 + 10 * f)), (0, y, LW, 1))
+    pygame.draw.polygon(s, (70, 45, 45), [(10, 112), (70, 26), (110, 26), (170, 112)])  # volcano
+    pygame.draw.polygon(s, (255, 120, 30), [(70, 26), (110, 26), (100, 44), (90, 34), (80, 46)])
+    for k in range(5):                                           # lava running down
+        x = 76 + k * 7
+        pygame.draw.line(s, (255, 90 + k * 20, 20), (x, 30), (x - 6 + k * 3, 70 + k * 6), 2)
+    for cx, cy in ((80, 14), (98, 8), (110, 18)):                # smoke
+        pygame.draw.circle(s, (90, 80, 80), (cx, cy), 8)
+    s.fill((55, 38, 40), (0, 112, LW, LH - 112))                 # dark rock ground
+    for _ in range(14):                                          # glowing cracks
+        x, y = rng.randrange(LW), rng.randrange(120, LH)
+        for k in range(rng.randint(3, 6)):
+            nx, ny = x + rng.randint(-6, 6), y + rng.randint(2, 6)
+            pygame.draw.line(s, (255, 110, 30), (x, y), (nx, ny), 1)
+            x, y = nx, ny
+    for _ in range(40):                                          # embers in the sky
+        s.fill((255, 180, 60), (rng.randrange(LW), rng.randrange(100), 1, 1))
+    return s
+
+
+def make_moon():
+    rng = random.Random(14)
+    s = pygame.Surface((LW, LH))
+    s.fill((6, 6, 20))
+    for _ in range(80):                                          # stars
+        g = rng.randrange(90, 230)
+        s.fill((g, g, g), (rng.randrange(LW), rng.randrange(100), 1, 1))
+    pygame.draw.circle(s, (50, 110, 210), (140, 40), 18)        # the Earth!
+    for dx, dy, r in ((-6, -4, 6), (5, 6, 5), (8, -8, 3)):
+        pygame.draw.circle(s, (70, 170, 90), (140 + dx, 40 + dy), r)
+    pygame.draw.circle(s, WHITE, (134, 26), 3)
+    s.fill((150, 150, 160), (0, 100, LW, LH - 100))             # moon ground
+    for y in range(106, LH, 30):
+        s.fill((140, 140, 152), (0, y, LW, 10))
+    for _ in range(18):                                          # craters
+        x, y, r = rng.randrange(LW), rng.randrange(112, LH), rng.randint(3, 9)
+        pygame.draw.circle(s, (115, 115, 128), (x, y), r)
+        pygame.draw.circle(s, (170, 170, 180), (x - 1, y - 1), r, 1)
+    # a little flag
+    s.fill((200, 200, 210), (18, 70, 2, 34))
+    s.fill((230, 60, 60), (20, 70, 14, 9))
+    s.fill(WHITE, (20, 73, 14, 2))
+    return s
+
+
 def background(level):
     if level not in _backgrounds:
         maker = {"EASY": make_meadow, "MEDIUM": make_ocean, "HARD": make_space,
-                 "PARK": make_park, "STADIUM": make_stadium}[level]
+                 "PARK": make_park, "STADIUM": make_stadium, "SNOW": make_snow,
+                 "BEACH": make_beach, "VOLCANO": make_volcano, "MOON": make_moon}[level]
         _backgrounds[level] = maker()
     return _backgrounds[level]
 
@@ -2358,6 +2725,7 @@ class App:
                                    "done": bool(slot.get("done", False)),
                                    "done2": bool(slot.get("done2", False)),
                                    "done3": bool(slot.get("done3", False)),
+                                   "done4": bool(slot.get("done4", False)),
                                    "octo_losses": int(slot.get("octo_losses", 0))})
             else:
                 self.story.append(None)
@@ -2372,7 +2740,7 @@ class App:
                         beaten = (slot["chapter"] > ch or
                                   (slot["chapter"] == ch and slot["stage"] > idx) or
                                   (ch == 1 and slot["done"]) or (ch == 2 and slot["done2"]) or
-                                  (ch == 3 and slot["done3"]))
+                                  (ch == 3 and slot["done3"]) or (ch == 4 and slot["done4"]))
                         if beaten and puck not in self.owned:
                             self.owned.append(puck)
         self.story_slot = 0
@@ -2405,6 +2773,7 @@ class App:
         self.scare_until = self.scare_show_until = 0.0
         self.slow_until = self.ghost_until = self.zig_until = 0.0
         self.flash_until = self.roast_t = 0.0
+        self.shrink_until = 0.0
         self.running = True
         self.state = "menu"
         self.mode = 1
@@ -2524,9 +2893,10 @@ class App:
         self.scare_until = self.scare_show_until = 0.0
         self.slow_until = self.ghost_until = self.zig_until = 0.0
         self.flash_until = self.roast_t = 0.0
+        self.shrink_until = 0.0
         self.reset_ball(random.choice((-1, 1)))
         self.animals = [[name, random.uniform(0, LW), y, speed, random.uniform(0, 6)]
-                        for name, y, speed in LEVEL_ANIMALS[self.scene_level()]]
+                        for name, y, speed in LEVEL_ANIMALS.get(self.scene_level(), [])]
         self.set_state("serve")
         self.sounds.play("click")
 
@@ -2665,8 +3035,9 @@ class App:
             cfg = OPPONENTS[opp]
         else:
             cfg = LEVELS[self.level] if self.mode == 1 else TWO_PLAYER
+        self.top_r = cfg.get("r", MALLET_R)
         if hasattr(self, "top"):
-            self.top.r = cfg.get("r", MALLET_R)
+            self.top.r = self.top_r
             self.top.color = cfg.get("color", PINK) if opp else PINK
         self.ai_speed = cfg["ai_speed"]
         self.ai_aim = cfg["aim"]
@@ -2753,6 +3124,8 @@ class App:
             self.ghost_until = now + 0.6
         elif p == "zigzag":
             self.zig_until = now + 1.2
+        elif p == "globe":
+            self.shrink_until = now + 2.0        # the computer's paddle shrinks!
         elif p == "cat":
             # frozen for half a second (a quarter of a second in story mode)
             self.scare_until = now + (0.25 if self.story_opp else 0.5)
@@ -3072,7 +3445,8 @@ class App:
         slot = self.story[self.story_slot]
         if slot is None:
             self.story[self.story_slot] = {"hero": hero, "chapter": 1, "stage": 0,
-                                           "done": False, "done2": False, "done3": False}
+                                           "done": False, "done2": False, "done3": False,
+                                           "done4": False}
         else:
             slot["hero"] = hero
         self.save()
@@ -3168,6 +3542,10 @@ class App:
         if self.state == "paused":
             return
         self.t += secs
+        if self.state in ("serve", "play") and self.mode == 1:
+            small = self.clock_s < getattr(self, "shrink_until", 0.0)
+            base = getattr(self, "top_r", MALLET_R)
+            self.top.r = max(5, int(base * 0.55)) if small else base
         if self.state == "play" and self.power() == "roast":
             self.roast_t += secs
             if self.roast_t >= ROAST_EVERY:
@@ -3175,7 +3553,7 @@ class App:
         self.update_particles(dt)
         if self.state == "cutscene" and self.cut:
             scene = CUTSCENES[self.cut["id"]][self.cut["page"]][0]
-            if scene in ("cheer", "trophy", "signup") and random.random() < 0.5 * dt:
+            if scene in ("cheer", "trophy", "signup", "world_trophy") and random.random() < 0.5 * dt:
                 self.confetti()
         for a in getattr(self, "animals", ()):
             a[1] += a[3] * dt
@@ -3914,12 +4292,14 @@ class App:
         c.blit(text_surface(CHAPTER_TITLES[chapter], 1, WHITE), (72, 36))
         c.blit(text_surface(hero["name"], 2, hero["color"]), (72, 52))
         if slot.get("done"):
-            c.blit(text_surface("TROPHY WON!", 1, YELLOW), (72, 70))
-            draw_trophy(c, 160, 72, 1)
+            c.blit(text_surface("TROPHY WON!", 1, YELLOW), (72, 66))
+            draw_trophy(c, 160, 70, 1)
         if slot.get("done2"):
-            c.blit(text_surface("WORLD CHAMPIONSHIP!", 1, (200, 120, 255)), (72, 82))
+            c.blit(text_surface("WORLD CHAMPIONSHIP!", 1, (200, 120, 255)), (72, 75))
         if slot.get("done3"):
-            c.blit(text_surface("STADIUM CHAMP!", 1, (150, 210, 255)), (72, 92))
+            c.blit(text_surface("STADIUM CHAMP!", 1, (150, 210, 255)), (72, 84))
+        if slot.get("done4"):
+            c.blit(text_surface("WORLD TOUR CHAMP!", 1, (90, 190, 90)), (72, 93))
         # the tournament ladder
         who = self.matches(slot)
         row_h = 18 if len(who) <= 5 else 16
@@ -4207,6 +4587,86 @@ class App:
                     for k in range(3):
                         hx = 30 + k * 60 + int(math.sin(t * 3 + k) * 4)
                         c.fill(PINK, (hx, 90 - int((t * 20 + k * 15) % 30), 4, 4))
+        elif scene == "postcard":
+            self.draw_arena(c)
+            card = pygame.Rect(22, 40, LW - 44, 120)
+            pygame.draw.rect(c, DARK, card.move(3, 3))
+            pygame.draw.rect(c, (250, 240, 215), card)
+            pygame.draw.rect(c, (200, 60, 60), card, 3)
+            pygame.draw.circle(c, (70, 140, 230), (card.centerx, card.y + 40), 20)   # a globe
+            for dx, dy, r in ((-7, -5, 7), (6, 7, 6), (9, -9, 4)):
+                pygame.draw.circle(c, (90, 190, 90), (card.centerx + dx, card.y + 40 + dy), r)
+            draw_text(c, "PADDLE PALS", 2, (200, 60, 60), card.centerx, card.y + 76)
+            draw_text(c, "WORLD TOUR!", 2, (40, 95, 180), card.centerx, card.y + 94)
+            draw_text(c, "YOU'RE INVITED", 1, DARK, card.centerx, card.y + 110)
+            draw_hero(c, hero, 30, 196 + bob, scale=1)
+        elif scene.startswith("plane:") or scene == "rocket":
+            where = "MOON" if scene == "rocket" else scene.split(":")[1]
+            c.blit(background(where), (0, 0))
+            x = (t * 50) % (LW + 80) - 40
+            y = 70 + int(math.sin(t * 3) * 4)
+            if scene == "rocket":
+                pygame.draw.polygon(c, WHITE, [(x - 16, y + 6), (x + 12, y + 6), (x + 22, y), (x + 12, y - 6),
+                                               (x - 16, y - 6)])
+                pygame.draw.polygon(c, (230, 50, 50), [(x + 12, y + 6), (x + 22, y), (x + 12, y - 6)])
+                c.fill((230, 50, 50), (x - 16, y - 10, 6, 20))
+                pygame.draw.circle(c, (70, 140, 230), (int(x + 2), y), 3)
+                for k in range(4):                    # fire!
+                    c.fill((255, 150 + k * 20, 40), (x - 20 - k * 4, y - 2 + random.randint(-1, 1), 4, 4))
+            else:
+                c.fill(WHITE, (x - 18, y - 4, 36, 9))                      # the plane
+                pygame.draw.circle(c, WHITE, (int(x + 18), y), 4)
+                pygame.draw.polygon(c, (200, 200, 220), [(x - 4, y), (x + 4, y), (x - 6, y + 14)])
+                pygame.draw.polygon(c, (230, 50, 50), [(x - 18, y - 4), (x - 12, y - 4), (x - 18, y - 13)])
+                for k in range(5):
+                    c.fill((70, 140, 230), (x - 10 + k * 6, y - 2, 3, 3))  # windows
+            draw_text(c, "OFF TO...", 1, WHITE, LW // 2, 132)
+            draw_text(c, PLACE_NAMES[where], 2, YELLOW, LW // 2, 146)
+        elif scene.startswith("place:"):
+            where = scene.split(":")[1]
+            c.blit(background(where), (0, 0))
+            draw_hero(c, hero, LW // 2, 160 + bob, scale=2)
+            label = text_surface(PLACE_NAMES[where], 2, YELLOW)
+            lr = label.get_rect(center=(LW // 2, 100))
+            c.fill(DARK, lr.inflate(10, 8))
+            c.blit(label, lr)
+        elif scene.startswith("visit:"):
+            who = scene.split(":")[1]
+            c.blit(background(OPPONENTS[who]["scene"]), (0, 0))
+            draw_hero(c, hero, 44, 160 + bob, scale=2)
+            draw_hero(c, who, 136, 160 - bob, scale=2)
+            name = text_surface(OPPONENTS[who]["name"], 1, WHITE)
+            nr = name.get_rect(center=(136, 210))
+            c.fill(DARK, nr.inflate(6, 4))
+            c.blit(name, nr)
+        elif scene == "rocket_land":
+            c.blit(background("MOON"), (0, 0))
+            draw_hero(c, hero, 40, 170 + bob, scale=2)
+            y = min(150, int(t * 50))                 # a rocket coming down
+            x = 130
+            pygame.draw.polygon(c, (255, 220, 90), [(x - 8, y - 20), (x + 8, y - 20), (x, y - 34)])
+            c.fill((255, 220, 90), (x - 8, y - 20, 16, 30))
+            c.fill((230, 50, 50), (x - 12, y, 6, 12))
+            c.fill((230, 50, 50), (x + 6, y, 6, 12))
+            pygame.draw.circle(c, (70, 140, 230), (x, y - 10), 4)
+            if y < 150:
+                for k in range(3):
+                    c.fill((255, 150 + k * 30, 40), (x - 3, y + 12 + k * 4 + random.randint(0, 2), 6, 4))
+            if int(t * 3) % 2 == 0:
+                draw_text(c, "!", 3, YELLOW, 40, 112)
+        elif scene == "world_trophy":
+            c.blit(background("MOON"), (0, 0))
+            lift = int(abs(math.sin(t * 3)) * 4)
+            draw_hero(c, hero, 60, 166 - lift, scale=2)
+            draw_hero(c, "max", 140, 170, scale=2)
+            gx, gy = 60, 112 - lift                   # a golden globe trophy, held up high
+            c.fill((200, 150, 40), (gx - 6, gy + 10, 12, 4))
+            c.fill((230, 180, 60), (gx - 2, gy + 4, 4, 7))
+            pygame.draw.circle(c, (255, 210, 70), (gx, gy), 8)
+            pygame.draw.circle(c, (255, 240, 160), (gx - 3, gy - 3), 2)
+            if random.random() < 0.3:
+                self.sparks(gx + random.uniform(-10, 10), gy, YELLOW, 1)
+            draw_text(c, "WORLD CHAMP!", 3, YELLOW, LW // 2, 30)
         elif scene == "trophy":
             self.draw_arena(c)
             lift = int(abs(math.sin(t * 3)) * 3)
