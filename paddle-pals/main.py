@@ -3667,14 +3667,19 @@ class App:
             beaten = stage > step_index
             y = panel.y + 6 + n * row_h
             full = opp["name"]
-            name = full if len(full) * 8 - 2 <= 120 else short_name(key)
+            fits = len(full) * 8 - 2 <= 96
+            name = full if fits else short_name(key)
             if key == "octo":
                 name = "OCTO" if slot.get("done") or stage > step_index else "?????"
             col = opp["color"] if beaten or stage == step_index else (90, 90, 130)
             c.blit(text_surface("%d" % (n + 1), 1, GREY), (panel.x + 6, y + 2))
-            big = text_surface(name, 2, col)
-            c.blit(big, (panel.x + 16, y))
-            extra = full[len(name):].strip() if key != "octo" and full.startswith(name) else ""
+            if not fits and key != "octo" and not full.startswith(name):
+                c.blit(text_surface(full, 1, col), (panel.x + 16, y + 3))   # small letters
+                extra = ""
+            else:
+                big = text_surface(name, 2, col)
+                c.blit(big, (panel.x + 16, y))
+                extra = full[len(name):].strip() if key != "octo" and full.startswith(name) else ""
             if extra:                                   # e.g. "THE GIGACHAD"
                 c.blit(text_surface(extra, 1, col), (panel.x + 20 + big.get_width(), y + 3))
             if beaten:
@@ -3933,7 +3938,7 @@ class App:
                     else:
                         draw_text(c, "SPLASH!", 2, (150, 210, 255), pot_x, pot_y - 54)
                 else:
-                    draw_text(c, "DELICIOUS!", 3, YELLOW, LW // 2, 60)
+                    draw_text(c, "DELICIOUS!", 3, YELLOW, LW // 2, 28)
                     for k in range(3):
                         hx = 30 + k * 60 + int(math.sin(t * 3 + k) * 4)
                         c.fill(PINK, (hx, 90 - int((t * 20 + k * 15) % 30), 4, 4))
