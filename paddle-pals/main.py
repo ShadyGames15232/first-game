@@ -25,6 +25,7 @@ SCALE = 3
 W, H = LW * SCALE, LH * SCALE
 FPS = 60
 WIN_SCORE = 5
+HARD_GOALS = 2             # on Hard you only need this many goals to win
 
 MALLET_R = 11              # air hockey paddle size (radius)
 BALL = 16                  # puck size (it is drawn from 9x9 pixel art, doubled)
@@ -2316,11 +2317,11 @@ class App:
             self.steer(side, x, y, finger)
 
     def goal_target(self, paddle):
-        """How many goals this side needs to win. On Hard you only need 1!"""
+        """How many goals this side needs to win. On Hard you only need 2!"""
         if self.story_opp:
             return STORY_WIN
         if self.mode == 1 and self.level == "HARD" and paddle is self.bottom:
-            return 1
+            return HARD_GOALS
         return WIN_SCORE
 
     def song(self):
@@ -2997,8 +2998,9 @@ class App:
                     draw_text(c, "FIRST TO %d WINS" % STORY_WIN, 1, WHITE, LW // 2, LH // 2 - 50)
                 else:
                     draw_text(c, "COMPUTER", 2, PINK, LW // 2, TOP_Y + 30)
-                if self.goal_target(self.bottom) == 1:
-                    draw_text(c, "SCORE ONCE TO WIN!", 2, YELLOW, LW // 2, LH // 2 - 56)
+                if not self.story_opp and self.goal_target(self.bottom) == HARD_GOALS \
+                        and self.level == "HARD":
+                    draw_text(c, "SCORE %d TO WIN!" % HARD_GOALS, 2, YELLOW, LW // 2, LH // 2 - 56)
             else:
                 draw_text(c, "PLAYER 1", 2, BLUE, LW // 2, BOTTOM_Y - 40)
                 draw_text(c, "DRAG TO MOVE", 1, WHITE, LW // 2, BOTTOM_Y - 26)
@@ -3590,7 +3592,7 @@ class App:
             b.draw(c)
             caption = MAP_NAMES[b.label]
             if b.label == "HARD":
-                caption += " - SCORE 1 TO WIN"
+                caption += " - SCORE %d TO WIN" % HARD_GOALS
             draw_text(c, caption, 1, GREY, LW // 2, b.rect.bottom + 7)
         self.back_button.draw(c)
 
