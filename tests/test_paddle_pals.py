@@ -901,7 +901,7 @@ def test_chapter_two():
     assert played == expected, played
     assert app.story[0]["done2"]
     app.render()
-    assert app.story_play.label == "PLAY AGAIN"
+    assert app.story_play.label == "PLAY CHAPTER 3"
     # fire+ice puck: never from chests, and its power works
     assert game.PUCK_BY_ID["fireice"]["chance"] == 0
     app.equip("fireice")
