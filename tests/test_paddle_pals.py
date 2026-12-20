@@ -860,6 +860,65 @@ def test_octo_taunts_after_five_losses():
         assert not app.taunt
 
 
+def test_chapter_two():
+    app = new_app()
+    app.story = [{"hero": "emily", "chapter": 1, "stage": len(game.CHAPTERS[1]),
+                  "done": True, "done2": False, "octo_losses": 0}, None, None]
+    app.story_slot = 0
+    app.enter_story_home()
+    app.render()
+    assert app.story_play.label == "PLAY CHAPTER 2"
+    tap(app, *app.story_play.rect.center)
+    assert app.story[0]["chapter"] == 2 and app.state == "cutscene"
+    expected = ["lucia", "maple", "todoroki", "tiger", "declan", "hazel"]
+    played = []
+    while app.state != "story_home":
+        if app.state == "cutscene":
+            for _ in range(8):
+                app.step(1)
+            app.render()
+            tap(app, 90, 120)
+        elif app.state == "versus":
+            app.render()
+            played.append(app.versus_opp)
+            tap(app, *app.versus_play.rect.center)
+            for _ in range(20):
+                app.step(1)
+            app.render()
+            app.set_state("play")
+            app.bottom.score = game.STORY_WIN - 1
+            app.point(app.bottom, loser=app.top)
+            for _ in range(40):
+                app.step(1)
+            tap(app, *app.story_next.rect.center)
+            if played[-1] == "todoroki":
+                assert "fireice" in app.owned          # exclusive puck for beating him
+        else:
+            raise AssertionError(app.state)
+    assert played == expected, played
+    assert app.story[0]["done2"]
+    app.render()
+    assert app.story_play.label == "PLAY AGAIN"
+    # fire+ice puck: never from chests, and its power works
+    assert game.PUCK_BY_ID["fireice"]["chance"] == 0
+    app.equip("fireice")
+    app.start(1, "EASY")
+    app.set_state("play")
+    app.bx, app.by, app.vx, app.vy = 80.0, 200.0, 0.0, 3.0
+    app.bottom.vx = app.bottom.vy = 0.0
+    app.bounce(app.bottom)
+    assert app.slow_until > app.clock_s
+    app.set_state("pucks")
+    app.render()
+
+
+def test_old_saves_get_story_pucks():
+    st = game.Storage(memory=True)
+    st.save({"coins": 0, "story": [{"hero": "rod", "chapter": 2, "stage": 7, "done": True}]})
+    app = new_app(st)
+    assert "octo" in app.owned and "fireice" in app.owned
+
+
 def test_keyboard_shortcuts():
     app = new_app()
     app.key_down(pygame.K_1)
