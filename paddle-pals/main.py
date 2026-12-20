@@ -1108,8 +1108,8 @@ OPPONENTS = {
         "...KKKKKK..KKKKKK...",
                    ]),
     "hazel": dict(name="HAZEL", tag="THE WHOLE PARK SHOOK...", color=(150, 95, 215),
-                  scene="HARD", ai_speed=2.95, aim=15, predict=True, tricky=0.4,
-                  max=6.3, speed_up=1.08, r=14, art=[
+                  scene="HARD", ai_speed=2.6, aim=17, predict=True, tricky=0.25,
+                  max=5.9, speed_up=1.072, r=12, art=[
         "......KKKKKKK.......",
         ".....KnnnnnnnKK.....",
         "....KnnHHHnnnnnK....",
