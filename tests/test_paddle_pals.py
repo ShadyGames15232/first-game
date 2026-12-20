@@ -451,6 +451,9 @@ def test_every_puck_power_runs():
     for _ in range(12):                    # 0.2 seconds
         app.ai(app.top, 1, coming=True)
     assert (app.top.cx, app.top.cy) == (x, y)
+    app.clock_s += 0.25                    # 0.45 seconds: still frozen
+    app.ai(app.top, 1, coming=True)
+    assert (app.top.cx, app.top.cy) == (x, y)
     app.clock_s += 0.3
     app.render()
 

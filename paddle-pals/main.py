@@ -1781,8 +1781,8 @@ class App:
         elif p == "zigzag":
             self.zig_until = now + 1.2
         elif p == "cat":
-            self.scare_until = now + 0.25        # frozen for a quarter of a second
-            self.scare_show_until = now + 0.7
+            self.scare_until = now + 0.5         # frozen for half a second
+            self.scare_show_until = now + 0.8
             self.sounds.play("meow")
 
     def choose_level(self):
