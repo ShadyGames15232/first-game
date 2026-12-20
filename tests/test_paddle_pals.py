@@ -456,6 +456,17 @@ def test_every_puck_power_runs():
     assert (app.top.cx, app.top.cy) == (x, y)
     app.clock_s += 0.3
     app.render()
+    # in story mode the cat only freezes them for a quarter of a second
+    app = new_app()
+    app.owned.append("cat")
+    app.equip("cat")
+    app.start(1, opp="kai")
+    app.set_state("play")
+    assert app.story_opp
+    app.bx, app.by, app.vx, app.vy = 80.0, 200.0, 0.5, -3.0
+    app.bottom.vx = app.bottom.vy = 0.0
+    app.bounce(app.bottom)
+    assert 0.2 < app.scare_until - app.clock_s <= 0.25 + 1e-6
 
 
 def test_menu_has_a_live_rally():
