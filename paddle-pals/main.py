@@ -2606,7 +2606,8 @@ class App:
         elif p == "zigzag":
             self.zig_until = now + 1.2
         elif p == "cat":
-            self.scare_until = now + 0.5         # frozen for half a second
+            # frozen for half a second (a quarter of a second in story mode)
+            self.scare_until = now + (0.25 if self.story_opp else 0.5)
             self.scare_show_until = now + 0.8
             self.sounds.play("meow")
 
