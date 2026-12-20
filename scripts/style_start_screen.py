@@ -128,9 +128,71 @@ SPLASH = """
 </div>
 """ % (first, rest)
 
+# Online play: a small helper the game talks to. It uses the free PeerJS service to
+# find the friend who typed the same code, then sends messages straight between
+# the two devices. The first one to arrive "hosts" (runs the game).
+ONLINE = """
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1/dist/peerjs.min.js"></script>
+<script>
+window.PPNET = (function () {
+  var peer = null, conn = null, inbox = [], state = "idle", role = "", timer = null, gen = 0;
+  function clear() {
+    if (timer) { clearTimeout(timer); timer = null; }
+    try { if (conn) conn.close(); } catch (e) {}
+    try { if (peer) peer.destroy(); } catch (e) {}
+    conn = null; peer = null; inbox = [];
+  }
+  function use(c, g) {
+    conn = c;
+    c.on("open", function () { if (g === gen) { state = "connected"; if (timer) { clearTimeout(timer); timer = null; } } });
+    c.on("data", function (d) { if (g === gen) inbox.push(d); });
+    c.on("close", function () { if (g === gen && state === "connected") state = "closed"; });
+    c.on("error", function () { if (g === gen && state === "connected") state = "closed"; });
+  }
+  function host(id, g) {
+    role = "host"; state = "waiting";
+    peer = new Peer(id);
+    peer.on("connection", function (c) { if (g !== gen) return; if (conn) { c.close(); return; } use(c, g); });
+    peer.on("disconnected", function () { if (g === gen && state === "waiting") { try { peer.reconnect(); } catch (e) {} } });
+    peer.on("error", function (err) {
+      if (g !== gen) return;
+      if (err.type === "unavailable-id") { clear(); join(id, g); }      // someone is already waiting: join them
+      else if (state !== "connected") { state = "error"; }
+    });
+  }
+  function join(id, g) {
+    role = "guest"; state = "joining";
+    peer = new Peer();
+    peer.on("open", function () {
+      if (g !== gen) return;
+      use(peer.connect(id), g);
+      timer = setTimeout(function () { if (g === gen && state !== "connected") { clear(); host(id, g); } }, 9000);
+    });
+    peer.on("error", function (err) {
+      if (g !== gen) return;
+      if (err.type === "peer-unavailable") { clear(); host(id, g); }   // nobody there after all: wait for them
+      else if (state !== "connected") { state = "error"; }
+    });
+  }
+  return {
+    start: function (id) {
+      clear(); gen += 1;
+      if (typeof Peer === "undefined") { state = "error"; return; }
+      try { host(id, gen); } catch (e) { state = "error"; }
+    },
+    status: function () { return state; },
+    role: function () { return role; },
+    send: function (text) { try { if (conn && state === "connected") conn.send(text); } catch (e) {} },
+    poll: function () { var out = JSON.stringify(inbox); inbox = []; return out; },
+    stop: function () { gen += 1; clear(); state = "idle"; role = ""; }
+  };
+})();
+</script>
+"""
+
 if "</head>" not in html or "<body>" not in html:
     sys.exit("style_start_screen: page has no <head>/<body>, cannot style it")
-html = html.replace("</head>", STYLE + "</head>", 1)
+html = html.replace("</head>", STYLE + ONLINE + "</head>", 1)
 html = html.replace("<body>", "<body>" + SPLASH, 1)
 open(path, "w", encoding="utf-8").write(html)
 print("style_start_screen: styled", path)

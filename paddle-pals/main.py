@@ -1895,6 +1895,8 @@ CODE_MAX = 12
 # homemade meme-style sounds for the PALS puck
 MEME_SOUNDS = ["meme_boom", "meme_bruh", "meme_horn", "meme_slide",
                "meme_bonk", "meme_oof", "meme_sad", "meme_boing"]
+# online play: codes are letters, at least this long
+ONLINE_MIN = 3
 # the tutorial: (title, words, picture)
 TUTORIAL = [
     ("WELCOME!", "PADDLE PALS IS AIR HOCKEY! HERE'S HOW TO PLAY.", "table"),
@@ -2056,6 +2058,7 @@ PLACE_NAMES = {"SNOW": "SNOWY MOUNTAINS", "BEACH": "SUNNY BEACH", "VOLCANO": "TH
 BOSS_SCENES = ("stranger", "octo_reveal", "c2_hazel", "c2_reveal", "c3_chicken", "c4_max")
 STORY_SLOTS = 3
 MENU_STATES = ("menu", "level", "chest", "opening", "pucks", "sound", "code", "tutorial",
+               "online_code", "online_wait",
                "story_slots", "story_pick", "story_home", "cutscene", "versus")
 
 
@@ -2196,6 +2199,54 @@ class Storage:
                     json.dump(data, f)
         except Exception as err:
             print("Could not save:", err)
+
+
+class WebNet:
+    """Online play in the web browser. The page has a little helper (PPNET, using
+    the free PeerJS service) that finds the friend who typed the same code and
+    then sends messages straight between the two devices."""
+
+    def __init__(self):
+        import platform as web
+        self.js = web.window.PPNET
+
+    def start(self, code):
+        self.js.start("paddlepals-" + code.lower())
+
+    def status(self):
+        return str(self.js.status())      # waiting / joining / connected / closed / error
+
+    def role(self):
+        return str(self.js.role())        # host (runs the game) or guest
+
+    def send(self, msg):
+        try:
+            self.js.send(json.dumps(msg))
+        except Exception:
+            pass
+
+    def poll(self):
+        try:
+            return [json.loads(m) for m in json.loads(str(self.js.poll()))]
+        except Exception:
+            return []
+
+    def stop(self):
+        try:
+            self.js.stop()
+        except Exception:
+            pass
+
+
+def make_net():
+    """The online connection, or None where online play can't work."""
+    if sys.platform != "emscripten":
+        return None
+    try:
+        return WebNet()
+    except Exception as err:
+        print("No online helper:", err)
+        return None
 
 
 def make_stadium():
@@ -2716,6 +2767,8 @@ class Sounds:
         return pygame.mixer.Sound(buffer=out.tobytes())
 
     def play(self, name):
+        if getattr(self, "listener", None):
+            self.listener(name)                   # online: tell your friend's game too
         if not self.ok or name not in self.recipes:
             return
         if name not in self.bank:
@@ -2967,7 +3020,17 @@ class App:
         ]
         self.chest_menu_button = Button("CHEST", 250, ORANGE, width=78, height=26, cx=48)
         self.pucks_menu_button = Button("PUCKS", 250, EPIC, width=78, height=26, cx=132)
-        self.story_button = Button("STORY", 283, GREEN, width=162, height=28)
+        self.story_button = Button("STORY", 283, GREEN, width=78, height=28, cx=48)
+        self.online_button = Button("ONLINE", 283, (60, 200, 200), width=78, height=28, cx=132)
+        # online play
+        self.net_factory = make_net
+        self.net = None
+        self.net_role = None
+        self.net_sounds = []
+        self.online_text = ""
+        self.online_msg = ("", WHITE)
+        self.online_cancel = Button("CANCEL", 294, GREY, width=100, height=24)
+        self.again_asked = False
         # story mode screens
         self.slot_rects = [pygame.Rect(12, 50 + i * 70, LW - 24, 62) for i in range(STORY_SLOTS)]
         self.story_back = Button("BACK", 294, GREY, width=80, height=24)
@@ -3054,6 +3117,10 @@ class App:
         self.slow_until = self.ghost_until = self.zig_until = 0.0
         self.flash_until = self.roast_t = 0.0
         self.shrink_until = 0.0
+        if mode == 3:
+            self.top_r = self.top.r = MALLET_R           # online: same size paddles
+            self.again_asked = False
+            self.net_sounds[:] = []
         self.reset_ball(random.choice((-1, 1)))
         self.animals = [[name, random.uniform(0, LW), y, speed, random.uniform(0, 6)]
                         for name, y, speed in LEVEL_ANIMALS.get(self.scene_level(), [])]
@@ -3117,6 +3184,27 @@ class App:
             self.key_down(e.key)
 
     def key_down(self, key):
+        if self.state == "online_code":
+            if key == pygame.K_ESCAPE:
+                self.go_menu()
+            elif key == pygame.K_BACKSPACE:
+                self.online_type("DEL")
+            elif key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+                self.online_type("OK")
+            elif pygame.K_a <= key <= pygame.K_z:
+                self.online_type(chr(key).upper())
+            return
+        if self.mode == 3 and self.state in ("online_wait", "serve", "play", "over"):
+            if key == pygame.K_ESCAPE:
+                self.leave_online()
+            elif key in (pygame.K_RETURN, pygame.K_SPACE) and self.state == "over" \
+                    and self.t > 0.5 and not self.again_asked:
+                self.online_again()
+            return
+        if self.state == "online_wait":
+            if key == pygame.K_ESCAPE:
+                self.leave_online()
+            return
         if self.state == "tutorial":
             if key == pygame.K_ESCAPE:
                 self.end_tutorial()
@@ -3384,7 +3472,140 @@ class App:
         self.save()
         self.go_menu()
 
+    # ---------- online ----------
+    def open_online(self, msg=None):
+        self.online_text = ""
+        self.online_msg = msg or ("PICK A SECRET CODE", GREY)
+        self.set_state("online_code")
+        self.sounds.play("click")
+
+    def online_type(self, key):
+        if key == "DEL":
+            self.online_text = self.online_text[:-1]
+        elif key == "OK":
+            self.online_go()
+            return
+        elif key != "SPACE" and len(self.online_text) < CODE_MAX:
+            self.online_text += key
+        self.sounds.play("beep")
+
+    def online_go(self):
+        code = self.online_text
+        if len(code) < ONLINE_MIN:
+            self.online_msg = ("TYPE AT LEAST %d LETTERS" % ONLINE_MIN, ORANGE)
+            self.sounds.play("wall")
+            return
+        net = self.net_factory()
+        if net is None:
+            self.online_msg = ("ONLINE ONLY WORKS IN A WEB BROWSER", ORANGE)
+            return
+        self.net = net
+        self.net.start(code)
+        self.set_state("online_wait")
+        self.sounds.play("click")
+
+    def leave_online(self, msg=None):
+        """Stop playing online (you left, or your friend did)."""
+        if self.net:
+            self.net.stop()
+        self.net = None
+        self.net_role = None
+        self.sounds.listener = None
+        if msg:
+            self.go_menu()
+            self.open_online(msg)
+        else:
+            self.go_menu()
+
+    def online_again(self):
+        if self.net_role == "host":
+            self.start(3)
+        else:
+            self.again_asked = True
+            self.net.send({"again": 1})
+            self.sounds.play("click")
+
+    def update_net(self, dt):
+        if not self.net:
+            return
+        status = self.net.status()
+        if self.state == "online_wait":
+            if status == "connected":
+                self.net_role = self.net.role()
+                self.sounds.listener = self.net_sounds.append if self.net_role == "host" else None
+                self.start(3)
+            elif status == "error":
+                self.leave_online(("COULD NOT CONNECT - TRY AGAIN!", ORANGE))
+            return
+        if self.mode != 3 or self.state not in ("serve", "play", "over"):
+            return
+        if status in ("closed", "error"):
+            self.leave_online(("YOUR FRIEND LEFT THE GAME", ORANGE))
+            return
+        for msg in self.net.poll():
+            if self.net_role == "host":
+                if "p" in msg:                       # where your friend's paddle is
+                    x, y = msg["p"]
+                    self.top.target = (LW - x, LH - y)
+                if msg.get("again") and self.state == "over":
+                    self.start(3)
+            elif "s" in msg:
+                self.apply_snapshot(msg)
+
+    def snapshot(self):
+        """Everything your friend's game needs to draw this moment (host only)."""
+        snd, self.net_sounds[:] = list(self.net_sounds), []
+        return {"s": self.state, "t": round(self.t, 3),
+                "b": [round(self.bx, 2), round(self.by, 2)], "v": [round(self.vx, 3), round(self.vy, 3)],
+                "m": [round(self.bottom.cx, 2), round(self.bottom.cy, 2)],
+                "sc": [self.bottom.score, self.top.score], "w": self.winner,
+                "ch": round(self.charge.get("top", 0.0), 3), "f": self.first_serve, "snd": snd}
+
+    def apply_snapshot(self, m):
+        """Show the host's game, turned around so you're at the bottom (guest only)."""
+        if self.state != m["s"]:
+            self.state = m["s"]
+            if self.state == "serve":
+                self.again_asked = False
+        self.t = m["t"]
+        self.bx, self.by = LW - BALL - m["b"][0], LH - BALL - m["b"][1]
+        self.vx, self.vy = -m["v"][0], -m["v"][1]
+        self.top.move_to(LW - m["m"][0], LH - m["m"][1])
+        self.bottom.score, self.top.score = m["sc"][1], m["sc"][0]
+        self.winner = {"bottom": "top", "top": "bottom"}.get(m["w"])
+        self.charge["bottom"] = m["ch"]
+        self.first_serve = m["f"]
+        for name in m["snd"]:
+            self.sounds.play(name)
+
     def pointer_down(self, pid, x, y, finger=False):
+        if self.state == "online_code":
+            for key, r in self.code_keys:
+                if r.inflate(2, 2).collidepoint(x, y):
+                    self.online_type(key)
+                    return
+            if self.code_ok.hit(x, y):
+                self.online_type("OK")
+            elif self.code_back.hit(x, y):
+                self.go_menu()
+            return
+        if self.state == "online_wait":
+            if self.online_cancel.hit(x, y):
+                self.leave_online()
+                self.open_online()
+            return
+        if self.mode == 3 and self.state == "over":
+            if self.t < 0.5:
+                return
+            if self.over_buttons[0].hit(x, y) and not self.again_asked:
+                self.online_again()
+            elif self.over_buttons[1].hit(x, y):
+                self.leave_online()
+            return
+        if self.mode == 3 and self.state in ("serve", "play") and \
+                self.pause_rect.inflate(10, 10).collidepoint(x, y):
+            self.leave_online()                          # online: the pause button leaves
+            return
         if self.state == "tutorial":
             if self.tut_skip.hit(x, y):
                 self.end_tutorial()
@@ -3459,6 +3680,8 @@ class App:
             elif self.chest_menu_button.hit(x, y):
                 self.set_state("chest")
                 self.sounds.play("click")
+            elif self.online_button.hit(x, y):
+                self.open_online()
             elif self.story_button.hit(x, y):
                 self.confirm_delete = None
                 self.set_state("story_slots")
@@ -3710,7 +3933,7 @@ class App:
         return x, y
 
     def side_for(self, y):
-        if self.mode == 1:
+        if self.mode in (1, 3):
             return "bottom"          # one player: drag anywhere
         return "bottom" if y >= LH / 2 else "top"
 
@@ -3763,6 +3986,21 @@ class App:
             self.handle_event(e)
         if not self.tutorial_seen and self.state == "menu":
             self.open_tutorial()                     # first time playing: show how!
+        self.update_net(dt)
+        if self.mode == 3 and self.net_role == "guest" and self.state in ("serve", "play", "over"):
+            self.t += secs
+            self.update_particles(dt)
+            if self.state != "over":
+                # the guest only moves its own paddle; your friend's game does the rest
+                self.bottom.start_frame()
+                self.keyboard(dt)
+                self.bottom.glide(dt)
+                self.bottom.end_frame(dt)
+                if self.net:
+                    self.net.send({"p": [round(self.bottom.cx, 2), round(self.bottom.cy, 2)]})
+            elif random.random() < 0.3 * dt:
+                self.confetti()
+            return
         if self.state == "paused":
             return
         self.t += secs
@@ -3809,6 +4047,7 @@ class App:
         if self.state == "over":
             if random.random() < 0.3 * dt:
                 self.confetti()
+            self.send_snapshot()
             return
 
         self.bottom.start_frame()
@@ -3816,7 +4055,7 @@ class App:
         self.keyboard(dt)
         if not self.bottom_ai:
             self.bottom.glide(dt)
-        if self.mode == 2:
+        if self.mode in (2, 3):
             self.top.glide(dt)
         if self.mode == 1:
             self.ai(self.top, dt, coming=self.vy < 0)
@@ -3834,6 +4073,7 @@ class App:
             if self.t >= SERVE_TIME:
                 self.first_serve = False
                 self.launch()
+            self.send_snapshot()
             return
 
         if self.vx == 0 and self.vy == 0:
@@ -3844,12 +4084,17 @@ class App:
                 self.vx = random.uniform(-0.6, 0.6)
                 self.vy = away * START_SPEED
         self.move_ball(dt)
+        self.send_snapshot()
+
+    def send_snapshot(self):
+        if self.mode == 3 and self.net_role == "host" and self.net:
+            self.net.send(self.snapshot())
 
     def is_human(self, paddle):
         """Only real players get a power bar - never the computer."""
         if paddle is self.bottom:
             return not self.bottom_ai
-        return self.mode == 2
+        return self.mode in (2, 3)
 
     def charge_power(self, dt):
         """Pulling your paddle back (towards your own goal) fills your power bar."""
@@ -3869,7 +4114,7 @@ class App:
             return
         arrows = (keys[pygame.K_RIGHT] - keys[pygame.K_LEFT], keys[pygame.K_DOWN] - keys[pygame.K_UP])
         wasd = (keys[pygame.K_d] - keys[pygame.K_a], keys[pygame.K_s] - keys[pygame.K_w])
-        if self.mode == 1:
+        if self.mode in (1, 3):
             arrows = (arrows[0] + wasd[0], arrows[1] + wasd[1])
             wasd = (0, 0)
         for paddle, (kx, ky) in ((self.bottom, arrows), (self.top, wasd)):
@@ -4178,6 +4423,10 @@ class App:
             self.draw_code(c)
         elif self.state == "tutorial":
             self.draw_tutorial(c)
+        elif self.state == "online_code":
+            self.draw_online_code(c)
+        elif self.state == "online_wait":
+            self.draw_online_wait(c)
         elif self.state == "sound":
             self.draw_sound(c)
         elif self.state == "story_slots":
@@ -4278,6 +4527,11 @@ class App:
                 if not self.story_opp and self.goal_target(self.bottom) == HARD_GOALS \
                         and self.level == "HARD":
                     draw_text(c, "SCORE %d TO WIN!" % HARD_GOALS, 2, YELLOW, LW // 2, LH // 2 - 56)
+            elif self.mode == 3:
+                draw_text(c, "YOU", 2, BLUE, LW // 2, BOTTOM_Y - 40)
+                draw_text(c, "DRAG TO MOVE", 1, WHITE, LW // 2, BOTTOM_Y - 26)
+                draw_text(c, "YOUR FRIEND", 2, PINK, LW // 2, TOP_Y + 30)
+                draw_text(c, "ONLINE!", 1, (60, 200, 200), LW // 2, LH // 2 - 50)
             else:
                 draw_text(c, "PLAYER 1", 2, BLUE, LW // 2, BOTTOM_Y - 40)
                 draw_text(c, "DRAG TO MOVE", 1, WHITE, LW // 2, BOTTOM_Y - 26)
@@ -4317,6 +4571,14 @@ class App:
                 draw_text(c, "YOU HAVE %d" % self.coins, 1, WHITE, LW // 2, 80)
                 if self.coins >= CHEST_COST and int(self.t * 3) % 2 == 0:
                     draw_text(c, "OPEN A CHEST IN THE MENU!", 1, ORANGE, LW // 2, 94)
+        elif self.mode == 3:
+            if self.winner == "bottom":
+                draw_text(c, "YOU WIN!", 3, GREEN, LW // 2, LH - 70)
+            else:
+                draw_text(c, "GOOD GAME!", 3, ORANGE, LW // 2, LH - 76)
+                draw_text(c, "YOUR FRIEND WINS", 1, WHITE, LW // 2, LH - 58)
+            if self.again_asked:
+                draw_text(c, "WAITING FOR YOUR FRIEND...", 1, YELLOW, LW // 2, 70)
         else:
             top_won = self.winner == "top"
             draw_text(c, "YOU WIN!" if top_won else "GOOD GAME!", 3,
@@ -4391,6 +4653,7 @@ class App:
             b.draw(c)
         draw_text(c, "2 PLAYERS: ONE AT EACH END", 1, GREY, LW // 2, 224)
         self.story_button.draw(c)
+        self.online_button.draw(c)
         self.chest_menu_button.draw(c)
         self.pucks_menu_button.draw(c)
         if self.version:
@@ -4399,6 +4662,48 @@ class App:
             r = self.chest_menu_button.rect
             pygame.draw.circle(c, YELLOW, (r.right - 2, r.top + 1), 6)
             draw_text(c, "!", 1, DARK, r.right - 2, r.top + 1)
+
+    def draw_online_code(self, c):
+        draw_text(c, "ONLINE", 3, (60, 200, 200), LW // 2, 14)
+        draw_text(c, "YOU AND YOUR FRIEND TYPE", 1, WHITE, LW // 2, 29)
+        box = pygame.Rect(8, 36, LW - 16, 24)
+        pygame.draw.rect(c, (24, 20, 58), box)
+        pygame.draw.rect(c, (60, 200, 200), box, 1)
+        draw_text(c, self.online_text, 2, WHITE, LW // 2, box.centery)
+        if int(self.t * 2) % 2 == 0:
+            end = LW // 2 + max(0, len(self.online_text) * 8 - 2) // 2 + 3
+            c.fill(YELLOW, (end, box.centery + 5, 6, 2))
+        text, color = self.online_msg
+        draw_text(c, text, 1, color, LW // 2, 71)
+        for key, r in self.code_keys:
+            if key == "SPACE":
+                continue
+            pygame.draw.rect(c, DARK, r.move(2, 2))
+            pygame.draw.rect(c, (40, 80, 100), r)
+            pygame.draw.rect(c, WHITE, r, 1)
+            draw_text(c, key, 2 if len(key) == 1 else 1, WHITE, r.centerx, r.centery)
+        self.code_ok.label = "PLAY!"
+        self.code_ok.draw(c)
+        self.code_ok.label = "OK"
+        self.code_back.draw(c)
+
+    def draw_online_wait(self, c):
+        draw_text(c, "ONLINE", 3, (60, 200, 200), LW // 2, 24)
+        draw_text(c, "YOUR CODE:", 1, GREY, LW // 2, 60)
+        draw_text(c, self.online_text, fit_size(self.online_text, LW - 10), YELLOW, LW // 2, 80)
+        dots = "." * (1 + int(self.t * 2) % 3)
+        joining = self.net and self.net.status() == "joining"
+        draw_text(c, ("CONNECTING" if joining else "WAITING FOR YOUR FRIEND") + dots, 1, WHITE,
+                  LW // 2, 120)
+        # two paddles bouncing a puck while you wait
+        k = math.sin(self.t * 3)
+        draw_mallet(c, LW // 2, 150, PINK)
+        draw_mallet(c, LW // 2, 230, BLUE)
+        draw_puck(c, LW // 2 + int(math.sin(self.t * 5) * 20), 190 + int(k * 26), self.puck)
+        for n, line in enumerate(wrap_text("YOUR FRIEND OPENS PADDLE PALS, TAPS ONLINE "
+                                           "AND TYPES THE SAME CODE.", (LW - 16) // 6)):
+            draw_text(c, line, 1, GREY, LW // 2, 250 + n * 9)
+        self.online_cancel.draw(c)
 
     def draw_tutorial(self, c):
         title, words, pic = TUTORIAL[self.tut_page]
