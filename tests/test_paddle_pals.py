@@ -237,15 +237,25 @@ def test_levels_get_harder():
         assert p + c >= 3, (name, results)        # games really finish
 
 
+_last_mouse = [0, 0]
+
+
 def mouse_move(x, y):
-    return pygame.event.Event(pygame.MOUSEMOTION, pos=(x * game.SCALE, y * game.SCALE),
-                              rel=(0, 0), buttons=(0, 0, 0), touch=False)
+    """A pretend mouse move. Like a real mouse it says how far it moved (rel),
+    which is what counts when the mouse is locked to the game."""
+    px, py = x * game.SCALE, y * game.SCALE
+    rel = (px - _last_mouse[0], py - _last_mouse[1])
+    _last_mouse[:] = [px, py]
+    return pygame.event.Event(pygame.MOUSEMOTION, pos=(px, py),
+                              rel=rel, buttons=(0, 0, 0), touch=False)
 
 
 def test_mouse_moves_paddle_without_clicking():
     app = new_app()
     app.start(1, "EASY")
     app.clock_s = 5.0
+    app.bottom.move_to(50, 290)
+    _last_mouse[:] = [50 * game.SCALE, 290 * game.SCALE]   # the mouse starts on your paddle
     app.step(1, [mouse_move(50, 150)])
     settle(app)
     assert abs(app.bottom.center - 50) < 0.01, app.bottom.center
@@ -264,6 +274,8 @@ def test_mouse_moves_paddle_without_clicking():
     app.step(1, [mouse_move(30, 290)])
     # two players: mouse moves the paddle on its half
     app.start(2)
+    app.step(1)
+    _last_mouse[:] = [app.vmouse[0] * game.SCALE, app.vmouse[1] * game.SCALE]
     app.step(1, [mouse_move(40, 40)])
     settle(app)
     assert abs(app.top.center - 40) < 0.01
