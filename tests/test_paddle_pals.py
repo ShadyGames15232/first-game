@@ -36,7 +36,9 @@ def settle(app, frames=40):
 def new_app(storage=None):
     pygame.init()
     screen = pygame.display.set_mode((game.W, game.H))
-    return game.App(screen, storage=storage or game.Storage(memory=True))
+    app = game.App(screen, storage=storage or game.Storage(memory=True))
+    app.tutorial_seen = True               # skip the first-time tutorial in tests
+    return app
 
 
 def test_sounds_are_made_in_code():
