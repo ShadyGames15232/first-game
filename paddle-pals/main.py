@@ -828,8 +828,8 @@ OPPONENTS = {
         "...KKKKKK..KKKKKK...",
                  ]),
     "octo": dict(name="?????", tag="WHO IS THIS HUGE GUY?!", color=(120, 70, 170),
-                 scene="HARD", ai_speed=2.3, aim=20, predict=False, tricky=0.2,
-                 max=5.6, speed_up=1.07, r=12, art=[
+                 scene="HARD", ai_speed=3.2, aim=14, predict=True, tricky=0.5,
+                 max=6.6, speed_up=1.085, r=15, art=[
         "..........KKKKKKKKKK..........",
         "........KKuuuuuuuuuuKK........",
         ".......KuuuuuuuuuuuuuuK.......",
