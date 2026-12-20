@@ -1904,6 +1904,8 @@ TUTORIAL = [
     ("COINS AND PUCKS", "WIN GAMES TO GET COINS. OPEN CHESTS TO GET COOL PUCKS WITH POWERS!", "chest"),
     ("STORY MODE", "PLAY AS EMILY OR ROD AND BEAT EVERYONE IN THE STORY!", "story"),
 ]
+# the order pucks are listed in on the MY PUCKS screen
+RARITY_ORDER = ["STARTER", "COMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC", "EXCLUSIVE", "SECRET"]
 # the part of the MY PUCKS screen that scrolls
 PUCK_LIST = pygame.Rect(0, 28, LW, 194)
 # the roast pot puck flashbangs the computer this often (seconds), blinding it
@@ -3250,7 +3252,9 @@ class App:
 
     def shown_pucks(self):
         """Pucks on the MY PUCKS list. Secret ones stay hidden until you have them."""
-        return [p for p in PUCKS if not p.get("secret") or p["id"] in self.owned]
+        shown = [p for p in PUCKS if not p.get("secret") or p["id"] in self.owned]
+        # sorted from most common to rarest; story and secret pucks at the end
+        return sorted(shown, key=lambda p: (RARITY_ORDER.index(p["rarity"]), -p["chance"]))
 
     def max_puck_scroll(self):
         return max(0, 30 + len(self.shown_pucks()) * 21 - PUCK_LIST.bottom)
