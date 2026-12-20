@@ -915,6 +915,47 @@ def test_chapter_two():
     app.render()
 
 
+def test_chapter_three():
+    app = new_app()
+    app.story = [{"hero": "rod", "chapter": 2, "stage": len(game.CHAPTERS[2]),
+                  "done": True, "done2": True, "done3": False, "octo_losses": 0}, None, None]
+    app.story_slot = 0
+    app.enter_story_home()
+    app.render()
+    assert app.story_play.label == "PLAY CHAPTER 3"
+    tap(app, *app.story_play.rect.center)
+    assert app.story[0]["chapter"] == 3
+    played = []
+    while app.state != "story_home":
+        if app.state == "cutscene":
+            for _ in range(8):
+                app.step(1)
+            app.render()
+            tap(app, 90, 120)
+        elif app.state == "versus":
+            app.render()
+            played.append(app.versus_opp)
+            tap(app, *app.versus_play.rect.center)
+            for _ in range(30):
+                app.step(1)
+            app.render()
+            if app.story_opp == "chicken":
+                assert app.top.r < game.MALLET_R            # a tiny paddle
+            app.set_state("play")
+            app.bottom.score = game.STORY_WIN - 1
+            app.point(app.bottom, loser=app.top)
+            for _ in range(40):
+                app.step(1)
+            app.render()
+            tap(app, *app.story_next.rect.center)
+        else:
+            raise AssertionError(app.state)
+    assert played == ["gears", "blitz", "rob", "joe", "kai", "chicken"], played
+    assert app.story[0]["done3"]
+    app.render()
+    assert app.story_play.label == "PLAY AGAIN"
+
+
 def test_old_saves_get_story_pucks():
     st = game.Storage(memory=True)
     st.save({"coins": 0, "story": [{"hero": "rod", "chapter": 2, "stage": 7, "done": True}]})
