@@ -334,6 +334,7 @@ SPRITES = {
 }
 # For each level: (animal, height on screen, speed). Speed < 0 walks left.
 LEVEL_ANIMALS = {
+    "STADIUM": [],
     "EASY": [("bunny", 52, 0.22), ("butterfly", 118, -0.35), ("ladybug", 200, 0.15),
              ("snail", 236, -0.08), ("bunny", 274, -0.18)],
     "MEDIUM": [("fish", 50, 0.3), ("turtle", 110, -0.15), ("octopus", 205, 0.12),
@@ -1193,6 +1194,288 @@ OPPONENTS = {
         "...KccccK..KccccK...",
         "...KKKKKK..KKKKKK...",
                 ]),
+    # ---- Chapter 3: the stadium (made-up players) ----
+    "gears": dict(name="GEARS", tag="A GENIUS IN A ROBOT SUIT", color=(200, 200, 220),
+                  scene="STADIUM", ai_speed=2.6, aim=17, predict=True, tricky=0.25,
+                  max=5.8, speed_up=1.072, art=[
+        "......KKKKKK........",
+        "....KKzzzzzzKK......",
+        "...KzzzccczzzzK.....",
+        "..KzzcczzzzzzzzK....",
+        "..KzzzzzzzzzzzzzK...",
+        "..KzzzzzzzzzzSSzK...",
+        "..KzSSSSSSSSSSSzK...",
+        "..KzSzzSSSSzzSSSK...",
+        "..KSSSkSSSSSkSSSK...",
+        "..KSSSkSSSSSkSSSK...",
+        "..KSSSSSSTSSSSSSK...",
+        "..KSSSSSVVVSSSSSK...",
+        "...KTSSSSSSSSSTK....",
+        "....KKKSSSSKKKK.....",
+        "...KcccccccccccK....",
+        "..KcccccccccccccK...",
+        "..KcccccccccccccK...",
+        ".KcKcccccbbccccKcK..",
+        ".KcKcccccbbccccKcK..",
+        ".KcKcccccccccccKcK..",
+        ".KcKcccccccccccKcK..",
+        ".KzKzccccccccczKzK..",
+        ".KSKzzzzzzzzzzzKSK..",
+        ".KSKKzzzzzzzzzKKSK..",
+        "..KK.KzzzzzzzzK.KK..",
+        ".....KzzzzzzzzK.....",
+        "....KzzzzKKzzzzK....",
+        "....KzzzK..KzzzK....",
+        "....KzzzK..KzzzK....",
+        "....KzzKK..KzzKK....",
+        "....KzzKK..KzzKK....",
+        "....KzzKK..KzzKK....",
+        "....KzzKK..KzzKK....",
+        "....KzzKK..KzzKK....",
+        "....KKKKK..KKKKK....",
+        "....KKKKK..KKKKK....",
+        "...KccccK..KccccK...",
+        "...KccccK..KccccK...",
+        "...KccccK..KccccK...",
+        "...KKKKKK..KKKKKK...",
+                  ]),
+    "blitz": dict(name="BLITZ", tag="THE FASTEST PLAYER ALIVE", color=(215, 60, 60),
+                  scene="STADIUM", ai_speed=2.7, aim=17, predict=True, tricky=0.3,
+                  max=6.0, speed_up=1.074, art=[
+        "......KKKKKK........",
+        "....KKFFFFFFKK......",
+        "...KFFFWWWFFFFK.....",
+        "..KFFWWFFFFFFFFK....",
+        "..KFFFFFFFFFFFFFK...",
+        "..KFFFFFFFFFFSSFK...",
+        "..KFSSSSSSSSSSSFK...",
+        "..KFSFFSSSSFFSSSK...",
+        "..KSSSkSSSSSkSSSK...",
+        "..KSSSkSSSSSkSSSK...",
+        "..KSSSSSSTSSSSSSK...",
+        "..KSSSSSVVVSSSSSK...",
+        "...KTSSSSSSSSSTK....",
+        "....KKKSSSSKKKK.....",
+        "...KFFFFwFFwFFFK....",
+        "..KFFFFFwFFwFFFFK...",
+        "..KFFFFFFFFFFFFFK...",
+        ".KFKFFFFWWWFFFFKFK..",
+        ".KFKFFFFFWFFFFFKFK..",
+        ".KFKFFFFWWWFFFFKFK..",
+        ".KFKFFFFFFFFFFFKFK..",
+        ".KfKfFFFFFFFFFfKfK..",
+        ".KSKfffffffffffKSK..",
+        ".KSKKcccccccccKKSK..",
+        "..KK.KccccccccK.KK..",
+        ".....KccccccccK.....",
+        "....KccccKKccccK....",
+        "....KcccK..KcccK....",
+        "....KcccK..KcccK....",
+        "....KcczK..KcczK....",
+        "....KcczK..KcczK....",
+        "....KcczK..KcczK....",
+        "....KcczK..KcczK....",
+        "....KcczK..KcczK....",
+        "....KzzzK..KzzzK....",
+        "....KzzzK..KzzzK....",
+        "...KwwwwK..KwwwwK...",
+        "...KFFwwK..KFFwwK...",
+        "...KccccK..KccccK...",
+        "...KKKKKK..KKKKKK...",
+                  ]),
+    "rob": dict(name="ROCKET ARM ROB", short="ROB", tag="HUGE THROWING ARM", color=BLUE,
+                scene="STADIUM", ai_speed=2.8, aim=16, predict=True, tricky=0.35,
+                max=6.1, speed_up=1.076, art=[
+        "......KKKKKK........",
+        "....KKLLLLLLKK......",
+        "...KLLLWWWLLLLK.....",
+        "..KLLWWLLLLLLLLK....",
+        "..KLLLLLLLLLLLLLK...",
+        "..KLLLLLLLLLLSSLK...",
+        "..KLSSSSSSSSSSSLK...",
+        "..KLSLLSSSSLLSSSK...",
+        "..KSSSkSSSSSkSSSK...",
+        "..KSSSkSSSSSkSSSK...",
+        "..KSSSSSSTSSSSSSK...",
+        "..KSSSSSVVVSSSSSK...",
+        "...KTSSSSSSSSSTK....",
+        "....KKKSSSSKKKK.....",
+        "...KLLLLwLLwLLLK....",
+        "..KLLLLLwLLwLLLLK...",
+        "..KLLLLLLLLLLLLLK...",
+        ".KLKLLLLWWWLLLLKLK..",
+        ".KLKLLLLWLLLLLLKLK..",
+        ".KLKLLLLWWWLLLLKLK..",
+        ".KLKLLLLLLLLLLLKLK..",
+        ".KMKMLLLLLLLLLMKMK..",
+        ".KSKMMMMMMMMMMMKSK..",
+        ".KSKKyyyyyyyyyKKSK..",
+        "..KK.KyyyyyyyyK.KK..",
+        ".....KyyyyyyyyK.....",
+        "....KyyyyKKyyyyK....",
+        "....KyyyK..KyyyK....",
+        "....KyyyK..KyyyK....",
+        "....KyyXK..KyyXK....",
+        "....KyyXK..KyyXK....",
+        "....KyyXK..KyyXK....",
+        "....KyyXK..KyyXK....",
+        "....KyyXK..KyyXK....",
+        "....KXXXK..KXXXK....",
+        "....KXXXK..KXXXK....",
+        "...KwwwwK..KwwwwK...",
+        "...KLLwwK..KLLwwK...",
+        "...KccccK..KccccK...",
+        "...KKKKKK..KKKKKK...",
+                ]),
+    "joe": dict(name="TOE SUCKING JOE", short="JOE", tag="NO SHOES. EVER.", color=(90, 190, 90),
+                scene="STADIUM", ai_speed=2.9, aim=16, predict=True, tricky=0.35,
+                max=6.2, speed_up=1.078, art=[
+        "......KKKKKK........",
+        "....KKnnnnnnKK......",
+        "...KnnnHHHnnnnK.....",
+        "..KnnHHnnnnnnnnK....",
+        "..KnnnnnnnnnnnnnK...",
+        "..KnnnnnnnnnnSSnK...",
+        "..KnSSSSSSSSSSSnK...",
+        "..KnSnnSSSSnnSSSK...",
+        "..KSSSkSSSSSkSSSK...",
+        "..KSSSkSSSSSkSSSK...",
+        "..KSSSSSSTSSSSSSK...",
+        "..KSSSSSVVVSSSSSK...",
+        "...KTSSSSSSSSSTK....",
+        "....KKKSSSSKKKK.....",
+        "...KggggwggwgggK....",
+        "..KgggggwggwggggK...",
+        "..KgggggggggggggK...",
+        ".KgKgggggggggggKgK..",
+        ".KgKgggggggggggKgK..",
+        ".KgKgggggggggggKgK..",
+        ".KgKgggggggggggKgK..",
+        ".KGKGgggggggggGKGK..",
+        ".KSKGGGGGGGGGGGKSK..",
+        ".KSKKJJJJJJJJJKKSK..",
+        "..KK.KJJJJJJJJK.KK..",
+        ".....KJJJJJJJJK.....",
+        "....KJJJJKKJJJJK....",
+        "....KJJJK..KJJJK....",
+        "....KJJJK..KJJJK....",
+        "....KJJDK..KJJDK....",
+        "....KJJDK..KJJDK....",
+        "....KJJDK..KJJDK....",
+        "....KJJDK..KJJDK....",
+        "....KJJDK..KJJDK....",
+        "....KDDDK..KDDDK....",
+        "....KDDDK..KDDDK....",
+        "...KSSSSK..KSSSSK...",
+        "...KSTSTK..KSTSTK...",
+        "...KSSSSK..KSSSSK...",
+        "...KKKKKK..KKKKKK...",
+                ]),
+    "kai": dict(name="CATCH-EM KAI", short="KAI", tag="CATCHES EVERYTHING", color=(170, 110, 230),
+                scene="STADIUM", ai_speed=3.0, aim=15, predict=True, tricky=0.4,
+                max=6.4, speed_up=1.08, art=[
+        "......KKKKKK........",
+        "....KKZZZZZZKK......",
+        "...KZZZzzzZZZZK.....",
+        "..KZZzzZZZZZZZZK....",
+        "..KZZZZZZZZZZZZZK...",
+        "..KZZZZZZZZZZSSZK...",
+        "..KZSSSSSSSSSSSZK...",
+        "..KZSZZSSSSZZSSSK...",
+        "..KSSSkSSSSSkSSSK...",
+        "..KSSSkSSSSSkSSSK...",
+        "..KSSSSSSTSSSSSSK...",
+        "..KSSSSSVVVSSSSSK...",
+        "...KTSSSSSSSSSTK....",
+        "....KKKSSSSKKKK.....",
+        "...KuuuuwuuwuuuK....",
+        "..KuuuuuwuuwuuuuK...",
+        "..KuuuuuuuuuuuuuK...",
+        ".KuKuuuuWWWuuuuKuK..",
+        ".KuKuuuuuuWuuuuKuK..",
+        ".KuKuuuuuWuuuuuKuK..",
+        ".KuKuuuuuuuuuuuKuK..",
+        ".KUKUuuuuuuuuuUKUK..",
+        ".KSKUUUUUUUUUUUKSK..",
+        ".KSKKcccccccccKKSK..",
+        "..KK.KccccccccK.KK..",
+        ".....KccccccccK.....",
+        "....KccccKKccccK....",
+        "....KcccK..KcccK....",
+        "....KcccK..KcccK....",
+        "....KcczK..KcczK....",
+        "....KcczK..KcczK....",
+        "....KcczK..KcczK....",
+        "....KcczK..KcczK....",
+        "....KcczK..KcczK....",
+        "....KzzzK..KzzzK....",
+        "....KzzzK..KzzzK....",
+        "...KwwwwK..KwwwwK...",
+        "...KuuwwK..KuuwwK...",
+        "...KccccK..KccccK...",
+        "...KKKKKK..KKKKKK...",
+                ]),
+    "chicken": dict(name="FRICKIN CHICKEN", short="CHICKEN", tag="TINY... BUT FAST!",
+                    color=(245, 245, 245), scene="STADIUM", ai_speed=3.3, aim=13, predict=True,
+                    tricky=0.5, max=6.6, speed_up=1.085, r=9, art=[
+        "....RR......",
+        "...RRRR.....",
+        "..KWWWWK....",
+        ".KWWkWWWK...",
+        ".KWWWWWWKoo.",
+        ".KWWWWWWWoo.",
+        "..KWWWWWRK..",
+        "..KWWWWWWWK.",
+        ".KWWWWWWWWWK",
+        ".KWcWWWWWcWK",
+        ".KWWccccWWK.",
+        "..KKWWWWKK..",
+        "....y..y....",
+        "...yy..yy...",
+                    ]),
+    "dj": dict(name="DJ MEGAPHONE", tag="THE ANNOUNCER", color=PINK, scene="STADIUM",
+               ai_speed=2.0, aim=20, predict=False, tricky=0.0, max=5.0, speed_up=1.06, art=[
+        "......KKKKKK........",
+        "....KKyyyyyyKK......",
+        "...KyyyWWWyyyyK.....",
+        "..KyyWWyyyyyyyyK....",
+        "..KyyyyyyyyyyyyyK...",
+        "..kkkkkkkkkkkkkkk...",
+        ".kkySSSSSSSSSSSykk..",
+        ".kkySyySSSSyySSSkk..",
+        ".kkSSSkSSSSSkSSSkk..",
+        ".kkSSSkSSSSSkSSSkk..",
+        "..KSSSSSSTSSSSSSK...",
+        "..KSSSSSVVVSSSSSK...",
+        "...KTSSSSSSSSSTK....",
+        "....KKKSSSSKKKK.....",
+        "...KppppwppwpppK....",
+        "..KpppppwppwppppK...",
+        "..KpppppppppppppK...",
+        ".KpKpppppppppppKpK..",
+        ".KpKpppppppppppKpK..",
+        ".KpKpppppppppppKpK..",
+        ".KpKpppppppppppKpK..",
+        ".KQKQpppppppppQKQK..",
+        ".KSKQQQQQQQQQQQKSK..",
+        ".KSKKJJJJJJJJJKKSK..",
+        "..KK.KJJJJJJJJK.KK..",
+        ".....KJJJJJJJJK.....",
+        "....KJJJJKKJJJJK....",
+        "....KJJJK..KJJJK....",
+        "....KJJJK..KJJJK....",
+        "....KJJDK..KJJDK....",
+        "....KJJDK..KJJDK....",
+        "....KJJDK..KJJDK....",
+        "....KJJDK..KJJDK....",
+        "....KJJDK..KJJDK....",
+        "....KDDDK..KDDDK....",
+        "....KDDDK..KDDDK....",
+        "...KwwwwK..KwwwwK...",
+        "...KppwwK..KppwwK...",
+        "...KccccK..KccccK...",
+        "...KKKKKK..KKKKKK...",
+               ]),
 }
 STORY_WIN = 3                 # story matches are first to 3
 CHAPTER_PRIZE = 10000         # coins for winning the tournament (first time)
@@ -1208,7 +1491,12 @@ CHAPTERS = {
         ("match", "declan"), ("scene", "c2_hazel"), ("match", "hazel"),
         ("scene", "c2_reveal"), ("scene", "c2_invite")],
 }
-CHAPTER_TITLES = {1: "THE TOURNAMENT", 2: "FAMOUS!"}
+CHAPTERS[3] = [("scene", "c3_intro"), ("match", "gears"), ("scene", "c3_2"),
+               ("match", "blitz"), ("scene", "c3_3"), ("match", "rob"), ("scene", "c3_4"),
+               ("match", "joe"), ("scene", "c3_5"), ("match", "kai"),
+               ("scene", "c3_chicken"), ("match", "chicken"), ("scene", "c3_end")]
+LAST_CHAPTER = max(CHAPTERS)
+CHAPTER_TITLES = {1: "THE TOURNAMENT", 2: "FAMOUS!", 3: "THE STADIUM"}
 # exclusive pucks you win by beating someone in story mode
 STORY_PUCKS = {"octo": "octo", "todoroki": "fireice"}
 STORY_MATCHES = [k for kind, k in STORY_STEPS if kind == "match"]
@@ -1284,7 +1572,33 @@ CUTSCENES.update({
 # the old octo puck page now uses the general "puck:" scene
 CUTSCENES["octo_reveal"] = [("puck:octo", t) if sc == "octo_puck" else (sc, t)
                             for sc, t in CUTSCENES["octo_reveal"]]
-BOSS_SCENES = ("stranger", "octo_reveal", "c2_hazel", "c2_reveal")
+CUTSCENES.update({
+    "c3_intro": [
+        ("stadium_walk", "{HERO} WALKED INTO THE GIANT STADIUM..."),
+        ("stadium", "THE CROWD WAS HUGE!"),
+        ("announce", "DJ MEGAPHONE: LADIES AND GENTLEMEN... PLEASE WELCOME... {HERO}!!!"),
+        ("cheer_stadium", "THE WHOLE STADIUM CHEERED!"),
+        ("announce:gears", "DJ MEGAPHONE: FIRST UP... THE GENIUS IN THE ROBOT SUIT... GEARS!"),
+    ],
+    "c3_2": [("announce:blitz", "DJ MEGAPHONE: {HERO} WINS! NEXT UP... THE FASTEST PLAYER ALIVE... BLITZ!")],
+    "c3_3": [("announce:rob", "DJ MEGAPHONE: WHAT A GAME! NEXT... THE QUARTERBACK... ROCKET ARM ROB!")],
+    "c3_4": [("announce:joe", "DJ MEGAPHONE: INCREDIBLE! NEXT... HE NEVER WEARS SHOES... TOE SUCKING JOE!")],
+    "c3_5": [("announce:kai", "DJ MEGAPHONE: UNSTOPPABLE! NEXT... HE CATCHES EVERYTHING... CATCH-EM KAI!")],
+    "c3_chicken": [
+        ("announce", "DJ MEGAPHONE: AND NOW... THE FINAL BOSS..."),
+        ("chicken_in", "A TINY CHICKEN WALKED ONTO THE FIELD..."),
+        ("chicken_in", "FRICKIN CHICKEN: BAWK! BAWK! I'M FRICKIN CHICKEN!"),
+        ("announce:chicken", "DJ MEGAPHONE: DON'T LET HIS SIZE FOOL YOU!"),
+    ],
+    "c3_end": [
+        ("cheer_stadium", "{HERO} BEAT FRICKIN CHICKEN!"),
+        ("shack", "{HERO} WALKED FRICKIN CHICKEN OVER TO CLUCK SHACK..."),
+        ("pot", "...AND THREW HIM IN THE POT!"),
+        ("pot_eat", "{HERO}: DELICIOUS!"),
+        ("continued", "TO BE CONTINUED..."),
+    ],
+})
+BOSS_SCENES = ("stranger", "octo_reveal", "c2_hazel", "c2_reveal", "c3_chicken")
 STORY_SLOTS = 3
 MENU_STATES = ("menu", "level", "chest", "opening", "pucks", "sound",
                "story_slots", "story_pick", "story_home", "cutscene", "versus")
@@ -1332,8 +1646,11 @@ def draw_portrait(surf, key, rect, name, color):
     """A framed head-and-shoulders picture of someone, with their name."""
     rows = person_art(key)
     width = len(rows[0])
-    x0 = (width - 20) // 2                      # the big guy is wider: take the middle
-    face = pixel_art([r[x0:x0 + 20] for r in rows[:16]], 2)
+    if width >= 20:
+        x0 = (width - 20) // 2                  # the big guy is wider: take the middle
+        face = pixel_art([r[x0:x0 + 20] for r in rows[:16]], 2)
+    else:
+        face = pixel_art(rows[:16], 3)          # little ones (the chicken) get zoomed in
     pygame.draw.rect(surf, DARK, rect.move(1, 1))
     pygame.draw.rect(surf, (24, 20, 58), rect)
     inner = rect.inflate(-4, -4)
@@ -1426,6 +1743,58 @@ class Storage:
             print("Could not save:", err)
 
 
+def make_stadium():
+    """A big stadium at night: lights, a giant screen, a packed crowd and the field."""
+    rng = random.Random(11)
+    s = pygame.Surface((LW, LH))
+    s.fill((14, 14, 38), (0, 0, LW, 46))                      # night sky
+    for _ in range(30):
+        s.fill((200, 200, 240), (rng.randrange(LW), rng.randrange(0, 40), 1, 1))
+    for x in (6, LW - 14):                                   # light towers
+        s.fill((80, 80, 100), (x + 3, 8, 2, 40))
+        s.fill((255, 250, 210), (x, 4, 8, 6))
+        glow = pygame.Surface((40, 30), pygame.SRCALPHA)
+        pygame.draw.ellipse(glow, (255, 250, 200, 60), glow.get_rect())
+        s.blit(glow, (x - 16, -6))
+    screen = pygame.Rect(44, 4, 92, 34)                        # the giant screen
+    s.fill((60, 60, 80), screen.inflate(4, 4))
+    s.fill((20, 30, 70), screen)
+    title = text_surface("PADDLE PALS", 2, YELLOW)
+    s.blit(title, title.get_rect(center=(screen.centerx, screen.y + 12)))
+    sub = text_surface("WORLD CHAMPIONSHIP", 1, (150, 210, 255))
+    s.blit(sub, sub.get_rect(center=(screen.centerx, screen.y + 26)))
+    s.fill((60, 60, 80), (screen.centerx - 2, screen.bottom + 2, 4, 6))
+    # the stands, packed with fans
+    for row, y in enumerate(range(46, 120, 6)):
+        s.fill((70, 40, 95) if row % 2 else (58, 32, 82), (0, y, LW, 6))
+        for x in range(1 + (row % 2) * 2, LW, 4):
+            if x % 45 in (0, 1, 2, 3):                          # stairs
+                continue
+            shirt = rng.choice(((230, 70, 80), (70, 140, 230), (250, 210, 80), (90, 200, 110),
+                                (240, 240, 240), (200, 110, 230)))
+            skin = rng.choice(((250, 205, 165), (210, 160, 120), (160, 110, 75), (110, 75, 50)))
+            s.fill(shirt, (x, y + 3, 3, 3))
+            s.fill(skin, (x, y + 1, 3, 2))
+    for x in range(0, LW, 45):                                  # stair aisles
+        s.fill((120, 120, 140), (x, 46, 4, 74))
+    s.fill((230, 230, 240), (0, 120, LW, 2))                    # railing
+    for k, x in enumerate(range(0, LW, 36)):                    # advert boards
+        s.fill(((220, 60, 70), (60, 120, 220), (250, 200, 60), (80, 190, 100), (190, 100, 230))[k % 5],
+               (x, 122, 36, 8))
+    for k, word in enumerate(("GO!", "WOW", "YAY", "GO!", "POW")):
+        t = text_surface(word, 1, WHITE)
+        s.blit(t, (k * 36 + 18 - t.get_width() // 2, 124))
+    # the field
+    for k, y in enumerate(range(130, LH, 16)):
+        s.fill((52, 150, 62) if k % 2 else (62, 165, 72), (0, y, LW, 16))
+    for y in range(146, LH, 32):
+        s.fill((235, 245, 235), (0, y, LW, 1))
+        for x in range(10, LW, 20):
+            s.fill((235, 245, 235), (x, y + 15, 1, 3))
+    pygame.draw.circle(s, (235, 245, 235), (LW // 2, 232), 24, 1)
+    return s
+
+
 def make_park():
     """A sunny park for the story cutscenes."""
     rng = random.Random(7)
@@ -1488,7 +1857,7 @@ def draw_clouds(surf, t):
 def background(level):
     if level not in _backgrounds:
         maker = {"EASY": make_meadow, "MEDIUM": make_ocean, "HARD": make_space,
-                 "PARK": make_park}[level]
+                 "PARK": make_park, "STADIUM": make_stadium}[level]
         _backgrounds[level] = maker()
     return _backgrounds[level]
 
@@ -1905,6 +2274,7 @@ class App:
                                    "stage": int(slot.get("stage", 0)),
                                    "done": bool(slot.get("done", False)),
                                    "done2": bool(slot.get("done2", False)),
+                                   "done3": bool(slot.get("done3", False)),
                                    "octo_losses": int(slot.get("octo_losses", 0))})
             else:
                 self.story.append(None)
@@ -2264,9 +2634,9 @@ class App:
             if self.story_play.hit(x, y):
                 slot = self.story[self.story_slot]
                 if slot["stage"] >= len(self.steps()):
-                    if slot["chapter"] == 1:
-                        slot["chapter"] = 2              # chapter 2 unlocked!
-                    slot["stage"] = 0                    # (or play chapter 2 again)
+                    if slot["chapter"] < LAST_CHAPTER:
+                        slot["chapter"] += 1             # the next chapter unlocked!
+                    slot["stage"] = 0                    # (or play the last one again)
                     self.save()
                 self.run_story_step()
             elif self.change_hero.hit(x, y):
@@ -2393,7 +2763,8 @@ class App:
         if self.state in MENU_STATES:
             return "menu"
         if self.mode == 1:
-            return self.scene_level()  # each level has its own song
+            lvl = self.scene_level()   # each level has its own song
+            return lvl if lvl in SONGS else "HARD"
         return "menu"
 
     # ---------- story mode ----------
@@ -2470,8 +2841,8 @@ class App:
                 slot["done"] = True
                 self.coins += CHAPTER_PRIZE        # the tournament prize, once
                 self.sounds.play("coin")
-            elif slot["chapter"] == 2:
-                slot["done2"] = True
+            elif slot["chapter"] >= 2:
+                slot["done%d" % slot["chapter"]] = True
         self.save()
         self.story_opp = None
         if slot["stage"] >= len(steps):
@@ -2500,7 +2871,7 @@ class App:
         slot = self.story[self.story_slot]
         if slot is None:
             self.story[self.story_slot] = {"hero": hero, "chapter": 1, "stage": 0,
-                                           "done": False, "done2": False}
+                                           "done": False, "done2": False, "done3": False}
         else:
             slot["hero"] = hero
         self.save()
@@ -3282,6 +3653,8 @@ class App:
             draw_trophy(c, 160, 72, 1)
         if slot.get("done2"):
             c.blit(text_surface("WORLD CHAMPIONSHIP!", 1, (200, 120, 255)), (72, 82))
+        if slot.get("done3"):
+            c.blit(text_surface("STADIUM CHAMP!", 1, (150, 210, 255)), (72, 92))
         # the tournament ladder
         who = self.matches(slot)
         row_h = 18 if len(who) <= 5 else 16
@@ -3293,14 +3666,20 @@ class App:
             step_index = steps.index(("match", key))
             beaten = stage > step_index
             y = panel.y + 6 + n * row_h
-            name = short_name(key)
+            full = opp["name"]
+            fits = len(full) * 8 - 2 <= 96
+            name = full if fits else short_name(key)
             if key == "octo":
                 name = "OCTO" if slot.get("done") or stage > step_index else "?????"
             col = opp["color"] if beaten or stage == step_index else (90, 90, 130)
             c.blit(text_surface("%d" % (n + 1), 1, GREY), (panel.x + 6, y + 2))
-            big = text_surface(name, 2, col)
-            c.blit(big, (panel.x + 16, y))
-            extra = opp["name"][len(name):].strip() if key != "octo" else ""
+            if not fits and key != "octo" and not full.startswith(name):
+                c.blit(text_surface(full, 1, col), (panel.x + 16, y + 3))   # small letters
+                extra = ""
+            else:
+                big = text_surface(name, 2, col)
+                c.blit(big, (panel.x + 16, y))
+                extra = full[len(name):].strip() if key != "octo" and full.startswith(name) else ""
             if extra:                                   # e.g. "THE GIGACHAD"
                 c.blit(text_surface(extra, 1, col), (panel.x + 20 + big.get_width(), y + 3))
             if beaten:
@@ -3312,10 +3691,10 @@ class App:
             elif stage == step_index or (stage == step_index - 1 and n == 0):
                 if int(self.t * 3) % 2 == 0:
                     c.blit(text_surface("NEXT", 1, YELLOW), (panel.right - 26, y + 3))
-        if complete and chapter == 1:
-            self.story_play.label = "PLAY CHAPTER 2"
+        if complete and chapter < LAST_CHAPTER:
+            self.story_play.label = "PLAY CHAPTER %d" % (chapter + 1)
             if int(self.t * 3) % 2 == 0:
-                draw_text(c, "CHAPTER 2 UNLOCKED!", 1, YELLOW, LW // 2, 206)
+                draw_text(c, "CHAPTER %d UNLOCKED!" % (chapter + 1), 1, YELLOW, LW // 2, 206)
         elif complete:
             self.story_play.label = "PLAY AGAIN"
             draw_text(c, "TO BE CONTINUED...", 1, YELLOW, LW // 2, 206)
@@ -3503,6 +3882,66 @@ class App:
             draw_text(c, "TO BE", 4, YELLOW, LW // 2, 90)
             draw_text(c, "CONTINUED...", 3, YELLOW, LW // 2, 124)
             draw_hero(c, hero, LW // 2, 182 + bob, scale=1)
+        elif scene in ("stadium", "stadium_walk", "cheer_stadium"):
+            c.blit(background("STADIUM"), (0, 0))
+            if scene == "stadium_walk":
+                x = 20 + (t * 26) % (LW - 20)
+                draw_hero(c, hero, x, 158 - int(abs(math.sin(t * 8)) * 3), scale=2)
+            else:
+                jump = int(abs(math.sin(t * 6)) * 8) if scene == "cheer_stadium" else 0
+                draw_hero(c, hero, LW // 2, 158 - jump, scale=2)
+            if int(t * 4) % 2 == 0:                       # camera flashes in the crowd
+                rng = random.Random(int(t * 4))
+                for _ in range(5):
+                    c.fill(WHITE, (rng.randrange(LW), rng.randrange(48, 118), 2, 2))
+        elif scene.startswith("announce"):
+            c.blit(background("STADIUM"), (0, 0))
+            who = scene.split(":")[1] if ":" in scene else hero
+            draw_hero(c, "dj", 40, 158 + bob, scale=2)
+            # his megaphone
+            mx, my = 58, 140 + bob
+            pygame.draw.polygon(c, (200, 200, 220), [(mx, my), (mx + 14, my - 7), (mx + 14, my + 7)])
+            pygame.draw.polygon(c, DARK, [(mx, my), (mx + 14, my - 7), (mx + 14, my + 7)], 1)
+            if int(t * 4) % 2 == 0:
+                for k in range(3):
+                    c.fill(YELLOW, (mx + 18 + k * 5, my - 6 + k * 6, 3, 1))
+            scale = 3 if who == "chicken" else 2
+            draw_hero(c, who, 136, 158 - bob, scale=scale)
+            if who in OPPONENTS:
+                name = text_surface(short_name(who), 1, WHITE)
+                nr = name.get_rect(center=(136, 206))
+                c.fill(DARK, nr.inflate(6, 4))
+                c.blit(name, nr)
+        elif scene == "chicken_in":
+            c.blit(background("STADIUM"), (0, 0))
+            x = min(130, 60 + t * 30)
+            hop = int(abs(math.sin(t * 9)) * 5)
+            draw_hero(c, "chicken", x, 176 - hop, scale=3)
+            draw_hero(c, hero, 36, 158 + bob, scale=2)
+            if int(t * 3) % 2 == 0:
+                draw_text(c, "BAWK!", 2, WHITE, x, 128)
+        elif scene in ("shack", "pot", "pot_eat"):
+            self.draw_cluck_shack(c)
+            pot_x, pot_y = 128, 180
+            if scene == "shack":
+                draw_hero(c, hero, 40 + min(40, t * 20), 168 + bob, scale=2)
+                draw_hero(c, "chicken", 72 + min(40, t * 20), 186, scale=2)
+            else:
+                self.draw_pot(c, pot_x, pot_y, t)
+                draw_hero(c, hero, 50, 168 + bob, scale=2)
+                if scene == "pot":
+                    p = min(1.0, (t % 2.4) / 1.2)
+                    if p < 1:                               # flying through the air!
+                        cx = 70 + (pot_x - 70) * p
+                        cy = 140 + (pot_y - 30 - 140) * p - math.sin(math.pi * p) * 50
+                        draw_hero(c, "chicken", cx, cy, scale=2)
+                    else:
+                        draw_text(c, "SPLASH!", 2, (150, 210, 255), pot_x, pot_y - 54)
+                else:
+                    draw_text(c, "DELICIOUS!", 3, YELLOW, LW // 2, 28)
+                    for k in range(3):
+                        hx = 30 + k * 60 + int(math.sin(t * 3 + k) * 4)
+                        c.fill(PINK, (hx, 90 - int((t * 20 + k * 15) % 30), 4, 4))
         elif scene == "trophy":
             self.draw_arena(c)
             lift = int(abs(math.sin(t * 3)) * 3)
@@ -3534,6 +3973,44 @@ class App:
         pygame.draw.rect(c, (60, 60, 100), self.skip_rect)
         draw_text(c, "SKIP", 1, WHITE, self.skip_rect.centerx, self.skip_rect.centery)
 
+    def draw_cluck_shack(self, c):
+        """A made-up chicken restaurant."""
+        c.fill((140, 200, 245))
+        c.fill((170, 170, 180), (0, 196, LW, 32))              # sidewalk
+        for x in range(0, LW, 20):
+            c.fill((150, 150, 160), (x, 196, 1, 32))
+        shop = pygame.Rect(70, 92, 104, 104)
+        c.fill((250, 245, 235), shop)
+        for k, x in enumerate(range(shop.x, shop.right, 8)):    # striped roof
+            c.fill((220, 50, 60) if k % 2 == 0 else WHITE, (x, shop.y - 16, 8, 16))
+        c.fill(DARK, (shop.x, shop.y - 17, shop.w, 1))
+        sign = pygame.Rect(shop.x + 6, shop.y - 40, shop.w - 12, 20)
+        c.fill((220, 50, 60), sign)
+        c.fill(WHITE, sign.inflate(-4, -4))
+        draw_text(c, "CLUCK SHACK", 1, (220, 50, 60), sign.centerx, sign.centery)
+        c.fill((150, 90, 45), (shop.x + 10, shop.bottom - 40, 20, 40))   # door
+        c.fill((150, 200, 240), (shop.x + 44, shop.y + 20, 50, 30))      # window
+        c.fill(WHITE, (shop.x + 68, shop.y + 20, 2, 30))
+
+    def draw_pot(self, c, x, y, t):
+        """A big cooking pot with a fire under it and steam on top."""
+        for k in range(5):                                       # flames
+            fh = 6 + int(abs(math.sin(t * 9 + k)) * 6)
+            fx = x - 16 + k * 8
+            pygame.draw.polygon(c, (255, 140, 40), [(fx, y + 22), (fx + 4, y + 22 - fh), (fx + 8, y + 22)])
+            pygame.draw.polygon(c, YELLOW, [(fx + 2, y + 22), (fx + 4, y + 22 - fh // 2), (fx + 6, y + 22)])
+        body = pygame.Rect(x - 24, y - 20, 48, 34)
+        pygame.draw.rect(c, (70, 70, 85), body)
+        pygame.draw.rect(c, DARK, body, 1)
+        pygame.draw.ellipse(c, (110, 110, 125), (x - 28, y - 26, 56, 12))
+        pygame.draw.ellipse(c, (120, 180, 230), (x - 22, y - 24, 44, 8))      # water
+        c.fill((70, 70, 85), (x - 32, y - 14, 6, 4))
+        c.fill((70, 70, 85), (x + 26, y - 14, 6, 4))
+        for k in range(4):                                       # steam
+            sy = y - 34 - int((t * 18 + k * 10) % 40)
+            sx = x - 12 + k * 8 + int(math.sin(t * 2 + k) * 3)
+            pygame.draw.circle(c, (235, 240, 250), (sx, sy), 4)
+
     def draw_versus(self, c):
         key = self.versus_opp
         opp = OPPONENTS[key]
@@ -3550,9 +4027,11 @@ class App:
         size = fit_size(opp["name"], 92, (2, 1))
         if size == 2:
             draw_text(c, opp["name"], 2, opp["color"], 132, 198)
-        else:
+        elif opp["name"].startswith(short_name(key)):
             draw_text(c, short_name(key), 2, opp["color"], 132, 194)
             draw_text(c, opp["name"][len(short_name(key)):].strip(), 1, opp["color"], 132, 206)
+        else:
+            draw_text(c, opp["name"], 1, opp["color"], 132, 198)
         draw_text(c, opp["tag"], 1, WHITE, LW // 2, 216)
         draw_text(c, "FIRST TO %d WINS" % STORY_WIN, 1, GREY, LW // 2, 232)
         self.versus_play.draw(c)
