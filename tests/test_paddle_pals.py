@@ -585,8 +585,11 @@ def test_hard_needs_only_one_goal():
     app = new_app()
     app.start(1, "HARD")
     app.set_state("play")
-    app.point(app.bottom, loser=app.top)          # one goal...
-    assert app.state == "over" and app.winner == "bottom"   # ...and you win!
+    app.point(app.bottom, loser=app.top)          # one goal is not enough...
+    assert app.state == "serve"
+    app.set_state("play")
+    app.point(app.bottom, loser=app.top)          # ...two goals and you win!
+    assert app.state == "over" and app.winner == "bottom"
     assert app.reward == game.COIN_REWARD["HARD"]
     app.render()
     # the computer still needs 5
