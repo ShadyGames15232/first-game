@@ -963,8 +963,44 @@ def test_chapter_three():
             raise AssertionError(app.state)
     assert played == ["gears", "blitz", "rob", "joe", "kai", "chicken"], played
     assert app.story[0]["done3"]
+    assert "roast" in app.owned                   # exclusive puck for beating the chicken
+    assert game.PUCK_BY_ID["roast"]["chance"] == 0
     app.render()
     assert app.story_play.label == "PLAY AGAIN"
+
+
+def test_roast_pot_flashbangs_every_15_seconds():
+    app = new_app()
+    app.owned.append("roast")
+    app.equip("roast")
+    app.start(1, "EASY")
+    app.set_state("play")
+    for _ in range(int(14.5 * 60)):
+        app.state = "play"
+        app.step(1)
+    assert app.flash_until < app.clock_s           # no flash yet
+    for _ in range(60):
+        app.state = "play"
+        app.step(1)
+    assert app.flash_until > app.clock_s           # BANG!
+    app.render()
+    x, y = app.top.cx, app.top.cy
+    app.ai(app.top, 1, coming=True)
+    assert (app.top.cx, app.top.cy) == (x, y)      # can't see!
+    # it doesn't flash in 2 player games
+    app = new_app()
+    app.owned.append("roast")
+    app.equip("roast")
+    app.start(2)
+    app.set_state("play")
+    for _ in range(16 * 60):
+        app.state = "play"
+        app.step(1)
+    assert app.flash_until == 0.0
+    st = game.Storage(memory=True)
+    st.save({"coins": 0, "story": [{"hero": "rod", "chapter": 3, "stage": 1,
+                                    "done": True, "done2": True, "done3": True}]})
+    assert "roast" in new_app(st).owned
 
 
 def test_old_saves_get_story_pucks():
