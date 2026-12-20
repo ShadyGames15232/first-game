@@ -1416,8 +1416,8 @@ OPPONENTS = {
         "...KKKKKK..KKKKKK...",
                 ]),
     "chicken": dict(name="FRICKIN CHICKEN", short="CHICKEN", tag="TINY... BUT FAST!",
-                    color=(245, 245, 245), scene="STADIUM", ai_speed=3.3, aim=13, predict=True,
-                    tricky=0.5, max=6.6, speed_up=1.085, r=9, art=[
+                    color=(245, 245, 245), scene="STADIUM", ai_speed=4.0, aim=9, predict=True,
+                    tricky=0.62, max=7.1, speed_up=1.09, r=10, art=[
         "....RR......",
         "...RRRR.....",
         "..KWWWWK....",
