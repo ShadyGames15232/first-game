@@ -1099,10 +1099,11 @@ def test_scroll_the_puck_list():
     last = len(game.PUCKS) - 1
     assert app.puck_row_rect(last).bottom > game.PUCK_LIST.bottom    # hidden at first
     # drag up with a finger to scroll down
-    app.step(1, [finger(pygame.FINGERDOWN, 90, 200)])
-    for y in range(195, 60, -5):
-        app.step(1, [finger(pygame.FINGERMOTION, 90, y)])
-    app.step(1, [finger(pygame.FINGERUP, 90, 60)])
+    for _ in range(4):                     # a few big swipes to reach the bottom
+        app.step(1, [finger(pygame.FINGERDOWN, 90, 200)])
+        for y in range(195, 40, -5):
+            app.step(1, [finger(pygame.FINGERMOTION, 90, y)])
+        app.step(1, [finger(pygame.FINGERUP, 90, 40)])
     assert app.puck_scroll == app.max_puck_scroll()
     assert app.puck_row_rect(last).bottom <= game.PUCK_LIST.bottom
     app.render()
