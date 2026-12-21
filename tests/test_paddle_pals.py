@@ -1423,6 +1423,33 @@ def test_map_vote():
         game.map_thumb(key)
 
 
+def test_chapter_prizes():
+    # a save that finished chapters 2-4 before they paid coins gets paid once
+    st = game.Storage(memory=True)
+    st.save({"coins": 100, "story": [{"hero": "rod", "chapter": 4, "stage": len(game.CHAPTERS[4]),
+                                      "done": True, "done2": True, "done3": True, "done4": True},
+                                     {"hero": "emily", "chapter": 3, "stage": 2,
+                                      "done": True, "done2": True}, None]})
+    app = new_app(st)
+    owed = 15000 + 20000 + 25000 + 15000
+    assert app.back_pay == owed and app.coins == 100 + owed
+    app.go_menu()
+    app.step(1)
+    app.render()
+    assert st.mem["coins"] == 100 + owed               # saved straight away
+    again = new_app(st)
+    assert again.back_pay == 0 and again.coins == 100 + owed   # never paid twice
+    # finishing chapter 4 pays 25,000 coins
+    app = new_app()
+    app.story = [{"hero": "emily", "chapter": 4, "stage": len(game.CHAPTERS[4]) - 1,
+                  "done": True, "done2": True, "done3": True, "done4": False,
+                  "octo_losses": 0, "paid": [1, 2, 3]}, None, None]
+    app.story_slot = 0
+    before = app.coins
+    app.story_advance()
+    assert app.coins == before + 25000 and app.story[0]["done4"]
+
+
 def test_old_saves_get_story_pucks():
     st = game.Storage(memory=True)
     st.save({"coins": 0, "story": [{"hero": "rod", "chapter": 2, "stage": 7, "done": True}]})
