@@ -1404,6 +1404,9 @@ def test_map_vote():
         app.step(1)
     assert app.state == "serve" and app.scene_level() == "VOLCANO"
     app.render()
+    # the voted map is really drawn behind the game
+    corner = app.canvas.get_at((10, 20))[:3]
+    assert corner == game.background("VOLCANO").get_at((10, 20))[:3]
     # 1 player games still use the level's own map
     app.start(1, "EASY")
     assert app.scene_level() == "EASY"

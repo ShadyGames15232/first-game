@@ -4520,8 +4520,8 @@ class App:
         half = LH // 2
         if self.state in MENU_STATES:
             c.fill(BG_BOTTOM)
-        elif self.mode == 1:
-            c.blit(background(self.scene_level()), (0, 0))
+        elif self.mode == 1 or (self.mode in (2, 3) and self.vs_scene):
+            c.blit(background(self.scene_level()), (0, 0))       # the level's map, or the one you voted for
             for name, x, y, speed, phase in getattr(self, "animals", ()):
                 bob = int(round(math.sin(phase) * 2))
                 c.blit(sprite(name, speed < 0), (int(x), y + bob))
