@@ -804,13 +804,15 @@ def test_chapter_one():
     assert app.cut["id"] == "octo_reveal"
     seen = []
     coins = app.coins
+    had = set(app.achieved)
     while app.state == "cutscene":
         seen.append(app.cut["id"])
         app.render()
         tap(app, 90, 120)
     assert "trophy" in seen
     assert app.state == "story_home" and app.story[0]["done"]
-    assert app.coins == coins + game.CHAPTER_PRIZE
+    extra = sum(game.ACH_BY_ID[a][3] for a in app.achieved if a not in had)   # achievements
+    assert app.coins == coins + game.CHAPTER_PRIZE + extra
     app.render()
     # playing again does not pay the prize twice
     tap(app, *app.story_play.rect.center)
@@ -1632,9 +1634,9 @@ def test_achievements():
     app.check_achievements()
     for aid in ("pucks10", "legend", "diamond", "octo"):
         assert aid in app.achieved, aid
-    for _ in range(5 * 60):
+    for _ in range(40 * 60):
         app.step(1)
-    assert not app.toasts                                   # pop-ups go away
+    assert not app.toasts                                   # pop-ups go away, one after another
     app.set_state("achievements")
     app.render()
 
