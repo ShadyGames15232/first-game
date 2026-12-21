@@ -3593,6 +3593,8 @@ class App:
                 if "vote" in msg and msg["vote"] in MAP_NAMES:
                     self.votes["top"] = msg["vote"]
                     self.check_votes()
+            elif msg.get("voted") and self.state == "vote":
+                self.votes["top"] = "voted"          # your friend picked (we don't know what)
             elif "bg" in msg:
                 self.show_vote_result(msg["bg"], msg["flip"])
             elif "s" in msg:
@@ -3620,6 +3622,8 @@ class App:
         if self.mode == 3 and self.net_role == "guest":
             self.net.send({"vote": key})
         else:
+            if self.mode == 3 and self.net:
+                self.net.send({"voted": 1})      # tell your friend you picked
             self.check_votes()
 
     def check_votes(self):
@@ -4816,12 +4820,15 @@ class App:
             c.fill((40, 18, 46), (0, 0, LW, half))
             draw_text(c, "YOUR FRIEND", 2, PINK, LW // 2, 50)
             if self.votes["top"] or self.vote_win:
-                draw_text(c, "VOTED!", 3, GREEN, LW // 2, 80)
+                draw_text(c, "PICKED A MAP!", 2, GREEN, LW // 2, 80)
+                if not self.votes["bottom"] and int(self.t * 2) % 2 == 0:
+                    draw_text(c, "THEY'RE WAITING FOR YOU!", 1, YELLOW, LW // 2, 112)
+                    draw_text(c, "PICK A MAP BELOW", 1, YELLOW, LW // 2, 124)
             else:
                 dots = "." * (1 + int(self.t * 2) % 3)
                 draw_text(c, "IS PICKING" + dots, 1, WHITE, LW // 2, 80)
-            if self.votes["bottom"] and int(self.t * 2) % 2 == 0:
-                draw_text(c, "WAITING FOR YOUR FRIEND", 1, YELLOW, LW // 2, 120)
+                if self.votes["bottom"] and int(self.t * 2) % 2 == 0:
+                    draw_text(c, "WAITING FOR YOUR FRIEND", 1, YELLOW, LW // 2, 120)
         c.fill(NET, (0, half - 1, LW, 2))
         r = self.vote_close                              # an X to go back
         pygame.draw.rect(c, DARK, r.move(1, 1))
