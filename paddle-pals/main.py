@@ -3910,7 +3910,7 @@ class App:
         draw_text(c, "ACHIEVEMENTS", 2, YELLOW, LW // 2, 10)
         draw_text(c, "%d OF %d" % (got, len(ACHIEVEMENTS)), 1, GREY, LW // 2, 22)
         for i, (aid, name, what, coins) in enumerate(ACHIEVEMENTS):
-            r = pygame.Rect(4, 28 + i * 16, LW - 8, 15)
+            r = pygame.Rect(4, 28 + i * 15, LW - 8, 14)
             done = aid in self.achieved
             c.fill((40, 70, 50) if done else (24, 20, 58), r)
             if done:
