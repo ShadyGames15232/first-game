@@ -1353,12 +1353,17 @@ def test_online_mode():
     both(40)
     assert guest.state == "over" and guest.winner == "top"
     guest.render(); host.render()
-    # the guest asks for a rematch, the host's game starts again for both
+    # a rematch starts only when BOTH press play again
     tap(guest, *guest.over_buttons[0].rect.center)
     assert guest.again_asked
     guest.render()
+    both(10)
+    assert host.state == "over" and host.friend_again      # the host is asked...
+    host.render()
+    tap(host, *host.over_buttons[0].rect.center)           # ...and says yes
     both(3)
     assert host.state == "serve" and guest.state == "serve"
+    assert not guest.again_asked and not host.friend_again
     assert host.bottom.score == 0 and guest.top.score == 0
     # the guest leaves: the host is told
     both(5)
