@@ -7,6 +7,7 @@ move your paddle. First to 5 points wins.
 All pictures and sounds are made in code: no image or sound files.
 """
 import asyncio
+import datetime
 import json
 import math
 import os
@@ -1897,6 +1898,14 @@ CODE_MAX = 12
 # homemade meme-style sounds for the PALS puck
 MEME_SOUNDS = ["meme_boom", "meme_bruh", "meme_horn", "meme_slide",
                "meme_bonk", "meme_oof", "meme_sad", "meme_boing"]
+# the daily gift: coins for day 1..7 in a row (day 7 and up keep the biggest prize)
+DAILY = [500, 750, 1000, 1500, 2000, 2500, 5000]
+
+
+def today():
+    return datetime.date.today()
+
+
 # maps you can vote for in 2 player and online games: (background, name)
 MAPS = [("EASY", "MEADOW"), ("MEDIUM", "OCEAN"), ("HARD", "SPACE"), ("PARK", "PARK"),
         ("STADIUM", "STADIUM"), ("SNOW", "SNOW"), ("BEACH", "BEACH"), ("VOLCANO", "VOLCANO"),
@@ -2077,7 +2086,7 @@ PLACE_NAMES = {"SNOW": "SNOWY MOUNTAINS", "BEACH": "SUNNY BEACH", "VOLCANO": "TH
 BOSS_SCENES = ("stranger", "octo_reveal", "c2_hazel", "c2_reveal", "c3_chicken", "c4_max")
 STORY_SLOTS = 3
 MENU_STATES = ("menu", "level", "chest", "opening", "pucks", "sound", "code", "tutorial",
-               "online_code", "online_wait", "vote", "vote_result",
+               "online_code", "online_wait", "vote", "vote_result", "daily",
                "story_slots", "story_pick", "story_home", "cutscene", "versus")
 
 
@@ -3033,6 +3042,11 @@ class App:
         self.state = "menu"
         # the tutorial shows the first time you play (tests use memory saves: no tutorial)
         self.tutorial_seen = bool(saved.get("tutorial_seen")) or self.storage.memory
+        # daily gift: the last day you claimed it, and how many days in a row
+        self.daily_last = str(saved.get("daily_last", ""))
+        self.daily_streak = int(saved.get("daily_streak", 0))
+        self.daily_checked = self.storage.memory      # tests: don't pop up by itself
+        self.daily_claim = Button("CLAIM!", 262, GREEN, width=130, height=32)
         self.tut_page = 0
         self.tut_next = Button("NEXT", 280, GREEN, width=96, height=30, cx=118)
         self.tut_skip = Button("SKIP", 280, GREY, width=56, height=30, cx=38)
@@ -3244,6 +3258,15 @@ class App:
             self.key_down(e.key)
 
     def key_down(self, key):
+        if self.state == "daily":
+            if key in (pygame.K_RETURN, pygame.K_SPACE):
+                if self.daily_ready():
+                    self.claim_daily()
+                else:
+                    self.go_menu()
+            elif key == pygame.K_ESCAPE:
+                self.go_menu()
+            return
         if self.state in ("vote", "vote_result"):
             if key == pygame.K_ESCAPE:
                 if self.mode == 3:
@@ -3384,7 +3407,8 @@ class App:
                            "story": self.story,
                            "music_vol": round(self.music_vol, 2),
                            "sfx_vol": round(self.sfx_vol, 2),
-                           "tutorial_seen": self.tutorial_seen})
+                           "tutorial_seen": self.tutorial_seen,
+                           "daily_last": self.daily_last, "daily_streak": self.daily_streak})
 
     def open_chest(self, rng=random):
         if self.coins < CHEST_COST:
@@ -3660,6 +3684,30 @@ class App:
             elif "s" in msg:
                 self.apply_snapshot(msg)
 
+    # ---------- the daily gift ----------
+    def daily_ready(self, day=None):
+        return self.daily_last != str(day or today())
+
+    def daily_next_streak(self, day=None):
+        """Which day of the streak today's gift is (it starts over if you missed a day)."""
+        day = day or today()
+        yesterday = str(day - datetime.timedelta(days=1))
+        return self.daily_streak + 1 if self.daily_last == yesterday else 1
+
+    def claim_daily(self, day=None):
+        day = day or today()
+        if not self.daily_ready(day):
+            return 0
+        self.daily_streak = self.daily_next_streak(day)
+        self.daily_last = str(day)
+        prize = DAILY[min(self.daily_streak, len(DAILY)) - 1]
+        self.coins += prize
+        self.save()
+        self.sounds.play("coin")
+        for _ in range(3):
+            self.confetti()
+        return prize
+
     # ---------- voting for a map ----------
     def start_vote(self, mode):
         self.mode = mode
@@ -3776,6 +3824,13 @@ class App:
             self.sounds.play(name)
 
     def pointer_down(self, pid, x, y, finger=False):
+        if self.state == "daily":
+            if self.daily_claim.hit(x, y):
+                if self.daily_ready():
+                    self.claim_daily()
+                else:
+                    self.go_menu()
+            return
         if self.state == "vote":
             self.vote_tap(x, y)
             return
@@ -4189,6 +4244,10 @@ class App:
             self.handle_event(e)
         if not self.tutorial_seen and self.state == "menu":
             self.open_tutorial()                     # first time playing: show how!
+        elif not self.daily_checked and self.state == "menu":
+            self.daily_checked = True
+            if self.daily_ready():
+                self.set_state("daily")              # today's gift is waiting!
         self.update_net(dt)
         self.update_votes()
         if not self.back_pay_saved:
@@ -4648,6 +4707,8 @@ class App:
             self.draw_code(c)
         elif self.state == "tutorial":
             self.draw_tutorial(c)
+        elif self.state == "daily":
+            self.draw_daily(c)
         elif self.state == "vote":
             self.draw_vote(c)
         elif self.state == "vote_result":
@@ -4915,6 +4976,50 @@ class App:
             r = self.chest_menu_button.rect
             pygame.draw.circle(c, YELLOW, (r.right - 2, r.top + 1), 6)
             draw_text(c, "!", 1, DARK, r.right - 2, r.top + 1)
+
+    def draw_daily(self, c):
+        ready = self.daily_ready()
+        day = self.daily_next_streak() if ready else self.daily_streak
+        draw_text(c, "DAILY GIFT!", 3, YELLOW, LW // 2, 22)
+        draw_text(c, "DAY %d IN A ROW" % day, 2, WHITE, LW // 2, 44)
+        for i, prize in enumerate(DAILY):
+            r = pygame.Rect(0, 0, 38, 44)
+            if i < 4:
+                r.topleft = (8 + i * 42, 62)
+            else:
+                r.topleft = (29 + (i - 4) * 42, 112)
+            n = i + 1
+            got = n < day or (n == day and not ready) or (day > len(DAILY) and n == len(DAILY) and not ready)
+            now = (n == min(day, len(DAILY))) and ready
+            color = (60, 60, 110)
+            if got:
+                color = (40, 120, 70)
+            elif now:
+                color = ORANGE
+            bob = int(math.sin(self.t * 6) * 2) if now else 0
+            r.move_ip(0, bob)
+            pygame.draw.rect(c, DARK, r.move(2, 2))
+            pygame.draw.rect(c, color, r)
+            pygame.draw.rect(c, YELLOW if now else WHITE, r, 1)
+            draw_text(c, "DAY %d" % n, 1, WHITE, r.centerx, r.y + 7)
+            draw_coin(c, r.centerx, r.y + 20, 1)
+            amount = "%dK" % (prize // 1000) if prize >= 1000 and prize % 1000 == 0 else str(prize)
+            draw_text(c, amount, 1, YELLOW if not got else WHITE, r.centerx, r.y + 35)
+            if got:                                     # a check mark for days you got
+                pygame.draw.lines(c, WHITE, False, [(r.x + 4, r.bottom - 10), (r.x + 7, r.bottom - 6),
+                                                    (r.x + 13, r.bottom - 15)], 2)
+        if ready:
+            prize = DAILY[min(day, len(DAILY)) - 1]
+            draw_chest(c, LW // 2, 190, 3, shake=int(math.sin(self.t * 10) * 2))
+            draw_text(c, "+%d COINS!" % prize, 2, YELLOW, LW // 2, 238)
+            self.daily_claim.label = "CLAIM!"
+        else:
+            draw_chest(c, LW // 2, 190, 3, opened=True)
+            draw_text(c, "COME BACK TOMORROW!", 1, YELLOW, LW // 2, 236)
+            self.daily_claim.label = "OK"
+        self.daily_claim.draw(c)
+        draw_text(c, "MISS A DAY AND YOU", 1, GREY, LW // 2, 290)
+        draw_text(c, "START AGAIN AT DAY 1", 1, GREY, LW // 2, 300)
 
     def draw_vote_half(self, side):
         """One player's half of the vote screen, drawn the right way up for them."""

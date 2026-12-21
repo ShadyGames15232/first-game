@@ -38,6 +38,7 @@ def new_app(storage=None):
     screen = pygame.display.set_mode((game.W, game.H))
     app = game.App(screen, storage=storage or game.Storage(memory=True))
     app.tutorial_seen = True               # skip the first-time tutorial in tests
+    app.daily_checked = True               # and the daily gift pop-up
     return app
 
 
@@ -1515,6 +1516,45 @@ def test_online_powers():
     both(2)
     assert host.fx["bottom"]["flash"] > host.clock_s
     host.render()
+
+
+def test_daily_gift():
+    import datetime
+    app = new_app()
+    d1 = datetime.date(2026, 12, 20)
+    coins = app.coins
+    assert app.daily_ready(d1)
+    assert app.claim_daily(d1) == game.DAILY[0]
+    assert app.coins == coins + game.DAILY[0] and not app.daily_ready(d1)
+    assert app.claim_daily(d1) == 0                      # only once a day
+    # days in a row get bigger
+    for n in range(1, 9):
+        day = d1 + datetime.timedelta(days=n)
+        prize = app.claim_daily(day)
+        assert prize == game.DAILY[min(n + 1, len(game.DAILY)) - 1]
+    assert app.daily_streak == 9
+    # missing a day starts again at day 1
+    later = d1 + datetime.timedelta(days=12)
+    assert app.claim_daily(later) == game.DAILY[0] and app.daily_streak == 1
+    # it pops up when you open the game, if today's gift is waiting
+    st = game.Storage(memory=True)
+    app = new_app(st)
+    app.daily_checked = False
+    app.go_menu()
+    app.step(1)
+    assert app.state == "daily"
+    app.render()
+    tap(app, *app.daily_claim.rect.center)
+    assert app.daily_last == str(game.today())
+    assert st.mem["daily_last"] == str(game.today())     # saved
+    app.render()
+    tap(app, *app.daily_claim.rect.center)               # OK
+    assert app.state == "menu"
+    again = new_app(st)
+    again.daily_checked = False
+    again.go_menu()
+    again.step(1)
+    assert again.state == "menu"                         # already claimed today
 
 
 def test_old_saves_get_story_pucks():
