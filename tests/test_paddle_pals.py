@@ -1598,6 +1598,47 @@ def test_paddle_skins():
         game.draw_skin(app.canvas, 50, 50, key, game.BLUE)
 
 
+def test_achievements():
+    st = game.Storage(memory=True)
+    app = new_app(st)
+    app.go_menu()
+    app.render()
+    tap(app, *app.trophy_rect.center)
+    assert app.state == "achievements"
+    app.render()
+    tap(app, *app.ach_back.rect.center)
+    assert app.state == "menu"
+    # win a game: FIRST WIN pops up and pays coins
+    app.start(1, "EASY")
+    app.set_state("play")
+    coins = app.coins
+    app.bottom.score = game.WIN_SCORE - 1
+    app.point(app.bottom, app.top)
+    for _ in range(40):
+        app.step(1)
+    assert "first_win" in app.achieved and app.stats["wins"] == 1
+    assert app.coins >= coins + 250 + 500                  # level coins + achievement coins
+    assert app.toasts
+    app.render()
+    # only once
+    before = app.coins
+    app.check_achievements()
+    assert app.coins == before
+    # saved
+    again = new_app(st)
+    assert "first_win" in again.achieved and again.stats["wins"] == 1
+    # owning things counts too
+    app.owned = [p["id"] for p in game.PUCKS]
+    app.check_achievements()
+    for aid in ("pucks10", "legend", "diamond", "octo"):
+        assert aid in app.achieved, aid
+    for _ in range(5 * 60):
+        app.step(1)
+    assert not app.toasts                                   # pop-ups go away
+    app.set_state("achievements")
+    app.render()
+
+
 def test_old_saves_get_story_pucks():
     st = game.Storage(memory=True)
     st.save({"coins": 0, "story": [{"hero": "rod", "chapter": 2, "stage": 7, "done": True}]})
