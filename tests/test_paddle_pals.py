@@ -38,6 +38,7 @@ def new_app(storage=None):
     screen = pygame.display.set_mode((game.W, game.H))
     app = game.App(screen, storage=storage or game.Storage(memory=True))
     app.tutorial_seen = True               # skip the first-time tutorial in tests
+    app.daily_checked = True               # and the daily gift pop-up
     return app
 
 
