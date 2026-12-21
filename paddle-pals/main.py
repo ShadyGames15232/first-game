@@ -1895,6 +1895,23 @@ CODE_MAX = 12
 # homemade meme-style sounds for the PALS puck
 MEME_SOUNDS = ["meme_boom", "meme_bruh", "meme_horn", "meme_slide",
                "meme_bonk", "meme_oof", "meme_sad", "meme_boing"]
+# maps you can vote for in 2 player and online games: (background, name)
+MAPS = [("EASY", "MEADOW"), ("MEDIUM", "OCEAN"), ("HARD", "SPACE"), ("PARK", "PARK"),
+        ("STADIUM", "STADIUM"), ("SNOW", "SNOW"), ("BEACH", "BEACH"), ("VOLCANO", "VOLCANO"),
+        ("MOON", "MOON")]
+MAP_NAMES = dict(MAPS)
+VOTE_SHOW = 1.8          # seconds the winning map is shown before the game starts
+_thumbs = {}
+
+
+def map_thumb(key):
+    """A little picture of a map for the vote screen."""
+    if key not in _thumbs:
+        part = background(key).subsurface(pygame.Rect(0, 40, LW, 138))
+        _thumbs[key] = pygame.transform.scale(part, (52, 40))
+    return _thumbs[key]
+
+
 # online play: codes are letters, at least this long
 ONLINE_MIN = 3
 # the tutorial: (title, words, picture)
@@ -2058,7 +2075,7 @@ PLACE_NAMES = {"SNOW": "SNOWY MOUNTAINS", "BEACH": "SUNNY BEACH", "VOLCANO": "TH
 BOSS_SCENES = ("stranger", "octo_reveal", "c2_hazel", "c2_reveal", "c3_chicken", "c4_max")
 STORY_SLOTS = 3
 MENU_STATES = ("menu", "level", "chest", "opening", "pucks", "sound", "code", "tutorial",
-               "online_code", "online_wait",
+               "online_code", "online_wait", "vote", "vote_result",
                "story_slots", "story_pick", "story_home", "cutscene", "versus")
 
 
@@ -3031,6 +3048,12 @@ class App:
         self.online_msg = ("", WHITE)
         self.online_cancel = Button("CANCEL", 294, GREY, width=100, height=24)
         self.again_asked = False
+        # voting for a map (2 players and online)
+        self.vs_scene = None
+        self.votes = {"bottom": None, "top": None}
+        self.vote_win = None
+        self.vote_flip = False
+        self.vote_close = pygame.Rect(3, LH // 2 - 9, 18, 18)
         # story mode screens
         self.slot_rects = [pygame.Rect(12, 50 + i * 70, LW - 24, 62) for i in range(STORY_SLOTS)]
         self.story_back = Button("BACK", 294, GREY, width=80, height=24)
@@ -3184,6 +3207,20 @@ class App:
             self.key_down(e.key)
 
     def key_down(self, key):
+        if self.state in ("vote", "vote_result"):
+            if key == pygame.K_ESCAPE:
+                if self.mode == 3:
+                    self.leave_online()
+                else:
+                    self.go_menu()
+            elif self.state == "vote" and pygame.K_1 <= key <= pygame.K_9:
+                self.cast_vote("bottom", MAPS[key - pygame.K_1][0])
+            elif self.state == "vote" and key in (pygame.K_RETURN, pygame.K_SPACE):
+                # a surprise: random picks for anyone who hasn't voted
+                for side in (("bottom", "top") if self.mode == 2 else ("bottom",)):
+                    if not self.votes[side]:
+                        self.cast_vote(side, random.choice(MAPS)[0])
+            return
         if self.state == "online_code":
             if key == pygame.K_ESCAPE:
                 self.go_menu()
@@ -3252,7 +3289,7 @@ class App:
         elif key == pygame.K_1 and self.state == "menu":
             self.choose_level()
         elif key == pygame.K_2 and self.state == "menu":
-            self.start(2)
+            self.start_vote(2)
         elif key == pygame.K_m and self.state == "menu":
             # quick mute / unmute
             if self.music_vol > 0:
@@ -3281,7 +3318,11 @@ class App:
     def scene_level(self):
         """Which background and music to use (story matches pick their own)."""
         opp = getattr(self, "story_opp", None)
-        return OPPONENTS[opp]["scene"] if opp else self.level
+        if opp:
+            return OPPONENTS[opp]["scene"]
+        if self.mode in (2, 3) and getattr(self, "vs_scene", None):
+            return self.vs_scene                # the map the players voted for
+        return self.level
 
     def apply_level(self):
         opp = getattr(self, "story_opp", None)
@@ -3533,11 +3574,11 @@ class App:
             if status == "connected":
                 self.net_role = self.net.role()
                 self.sounds.listener = self.net_sounds.append if self.net_role == "host" else None
-                self.start(3)
+                self.start_vote(3)
             elif status == "error":
                 self.leave_online(("COULD NOT CONNECT - TRY AGAIN!", ORANGE))
             return
-        if self.mode != 3 or self.state not in ("serve", "play", "over"):
+        if self.mode != 3 or self.state not in ("serve", "play", "over", "vote", "vote_result"):
             return
         if status in ("closed", "error"):
             self.leave_online(("YOUR FRIEND LEFT THE GAME", ORANGE))
@@ -3549,8 +3590,78 @@ class App:
                     self.top.target = (LW - x, LH - y)
                 if msg.get("again") and self.state == "over":
                     self.start(3)
+                if "vote" in msg and msg["vote"] in MAP_NAMES:
+                    self.votes["top"] = msg["vote"]
+                    self.check_votes()
+            elif "bg" in msg:
+                self.show_vote_result(msg["bg"], msg["flip"])
             elif "s" in msg:
                 self.apply_snapshot(msg)
+
+    # ---------- voting for a map ----------
+    def start_vote(self, mode):
+        self.mode = mode
+        self.story_opp = None
+        self.votes = {"bottom": None, "top": None}
+        self.vote_win = None
+        self.set_state("vote")
+        self.sounds.play("click")
+
+    def vote_rects(self):
+        """Where each map's picture is, in a half of the screen (0..LH/2)."""
+        return [(key, pygame.Rect(9 + (i % 3) * 56, 22 + (i // 3) * 44, 52, 40))
+                for i, (key, name) in enumerate(MAPS)]
+
+    def cast_vote(self, side, key):
+        if self.votes[side] == key or self.state != "vote":
+            return
+        self.votes[side] = key
+        self.sounds.play("beep")
+        if self.mode == 3 and self.net_role == "guest":
+            self.net.send({"vote": key})
+        else:
+            self.check_votes()
+
+    def check_votes(self):
+        """Both picked? Same map wins - or flip a coin between the two."""
+        a, b = self.votes["bottom"], self.votes["top"]
+        if not a or not b or self.state != "vote":
+            return
+        flip = a != b
+        win = random.choice((a, b)) if flip else a
+        if self.mode == 3 and self.net:
+            self.net.send({"bg": win, "flip": flip})
+        self.show_vote_result(win, flip)
+
+    def show_vote_result(self, win, flip):
+        self.vote_win, self.vote_flip = win, flip
+        self.vs_scene = win
+        self.set_state("vote_result")
+        self.sounds.play("chest")
+
+    def update_votes(self):
+        if self.state == "vote_result" and self.t >= VOTE_SHOW:
+            if self.mode == 3 and self.net_role == "guest":
+                return                       # wait for your friend's game to start
+            self.start(self.mode)
+
+    def vote_tap(self, x, y):
+        if self.vote_close.inflate(8, 8).collidepoint(x, y):
+            if self.mode == 3:
+                self.leave_online()
+            else:
+                self.go_menu()
+            return
+        half = LH // 2
+        if y >= half:
+            side, lx, ly = "bottom", x, y - half
+        elif self.mode == 2:
+            side, lx, ly = "top", LW - x, half - y          # the top player's picture is upside down
+        else:
+            return
+        for key, r in self.vote_rects():
+            if r.inflate(4, 4).collidepoint(lx, ly):
+                self.cast_vote(side, key)
 
     def snapshot(self):
         """Everything your friend's game needs to draw this moment (host only)."""
@@ -3563,6 +3674,8 @@ class App:
 
     def apply_snapshot(self, m):
         """Show the host's game, turned around so you're at the bottom (guest only)."""
+        if self.state in ("vote", "vote_result"):
+            self.start(3)
         if self.state != m["s"]:
             self.state = m["s"]
             if self.state == "serve":
@@ -3579,6 +3692,11 @@ class App:
             self.sounds.play(name)
 
     def pointer_down(self, pid, x, y, finger=False):
+        if self.state == "vote":
+            self.vote_tap(x, y)
+            return
+        if self.state == "vote_result":
+            return
         if self.state == "online_code":
             for key, r in self.code_keys:
                 if r.inflate(2, 2).collidepoint(x, y):
@@ -3676,7 +3794,7 @@ class App:
             if self.menu_buttons[0].hit(x, y):
                 self.choose_level()
             elif self.menu_buttons[1].hit(x, y):
-                self.start(2)
+                self.start_vote(2)
             elif self.chest_menu_button.hit(x, y):
                 self.set_state("chest")
                 self.sounds.play("click")
@@ -3987,6 +4105,7 @@ class App:
         if not self.tutorial_seen and self.state == "menu":
             self.open_tutorial()                     # first time playing: show how!
         self.update_net(dt)
+        self.update_votes()
         if self.mode == 3 and self.net_role == "guest" and self.state in ("serve", "play", "over"):
             self.t += secs
             self.update_particles(dt)
@@ -4423,6 +4542,10 @@ class App:
             self.draw_code(c)
         elif self.state == "tutorial":
             self.draw_tutorial(c)
+        elif self.state == "vote":
+            self.draw_vote(c)
+        elif self.state == "vote_result":
+            self.draw_vote_result(c)
         elif self.state == "online_code":
             self.draw_online_code(c)
         elif self.state == "online_wait":
@@ -4662,6 +4785,62 @@ class App:
             r = self.chest_menu_button.rect
             pygame.draw.circle(c, YELLOW, (r.right - 2, r.top + 1), 6)
             draw_text(c, "!", 1, DARK, r.right - 2, r.top + 1)
+
+    def draw_vote_half(self, side):
+        """One player's half of the vote screen, drawn the right way up for them."""
+        half = pygame.Surface((LW, LH // 2))
+        half.fill((22, 18, 52) if side == "bottom" else (40, 18, 46))
+        pick = self.votes[side]
+        if pick:
+            draw_text(half, "YOU PICKED " + MAP_NAMES[pick] + "!", 1, YELLOW, LW // 2, 11)
+        else:
+            draw_text(half, "PICK A MAP!", 2, WHITE, LW // 2, 11)
+        for key, r in self.vote_rects():
+            half.blit(map_thumb(key), r)
+            if pick == key:
+                pygame.draw.rect(half, YELLOW, r.inflate(4, 4), 2)
+            else:
+                pygame.draw.rect(half, (90, 90, 140), r, 1)
+            label = text_surface(MAP_NAMES[key], 1, WHITE)
+            lr = label.get_rect(midbottom=(r.centerx, r.bottom - 2))
+            half.fill(DARK, lr.inflate(2, 2))
+            half.blit(label, lr)
+        return half
+
+    def draw_vote(self, c):
+        half = LH // 2
+        c.blit(self.draw_vote_half("bottom"), (0, half))
+        if self.mode == 2:
+            c.blit(pygame.transform.rotate(self.draw_vote_half("top"), 180), (0, 0))
+        else:
+            c.fill((40, 18, 46), (0, 0, LW, half))
+            draw_text(c, "YOUR FRIEND", 2, PINK, LW // 2, 50)
+            if self.votes["top"] or self.vote_win:
+                draw_text(c, "VOTED!", 3, GREEN, LW // 2, 80)
+            else:
+                dots = "." * (1 + int(self.t * 2) % 3)
+                draw_text(c, "IS PICKING" + dots, 1, WHITE, LW // 2, 80)
+            if self.votes["bottom"] and int(self.t * 2) % 2 == 0:
+                draw_text(c, "WAITING FOR YOUR FRIEND", 1, YELLOW, LW // 2, 120)
+        c.fill(NET, (0, half - 1, LW, 2))
+        r = self.vote_close                              # an X to go back
+        pygame.draw.rect(c, DARK, r.move(1, 1))
+        pygame.draw.rect(c, GREY, r)
+        pygame.draw.line(c, DARK, (r.x + 5, r.y + 5), (r.right - 6, r.bottom - 6), 2)
+        pygame.draw.line(c, DARK, (r.right - 6, r.y + 5), (r.x + 5, r.bottom - 6), 2)
+
+    def draw_vote_result(self, c):
+        c.blit(background(self.vote_win), (0, 0))
+        name = MAP_NAMES[self.vote_win]
+        for flip in ((False, True) if self.mode == 2 else (False,)):
+            y = LH // 2 + 50 if not flip else LH // 2 - 50
+            box = pygame.Rect(0, 0, LW - 20, 50)
+            box.center = (LW // 2, y)
+            c.fill(DARK, box)
+            pygame.draw.rect(c, YELLOW, box, 2)
+            top_line = "COIN FLIP!" if self.vote_flip else "YOU BOTH PICKED"
+            draw_text(c, top_line, 1, WHITE, LW // 2, y - 10 if not flip else y + 10, flip=flip)
+            draw_text(c, name + "!", 3, YELLOW, LW // 2, y + 8 if not flip else y - 8, flip=flip)
 
     def draw_online_code(self, c):
         draw_text(c, "ONLINE", 3, (60, 200, 200), LW // 2, 14)
