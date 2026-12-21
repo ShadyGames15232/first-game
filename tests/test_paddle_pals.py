@@ -80,10 +80,28 @@ def test_menu_one_player_and_drag():
     app.render()
 
 
+def vote_and_play(app, bottom="BEACH", top="BEACH"):
+    """Both players tap a map on the vote screen, then wait for the game."""
+    assert app.state == "vote"
+    half = game.LH // 2
+    rects = dict(app.vote_rects())
+    r = rects[bottom]
+    tap(app, r.centerx, r.centery + half)
+    r = rects[top]
+    tap(app, game.LW - r.centerx, half - r.centery)      # the top player's half is upside down
+    assert app.state == "vote_result"
+    app.render()
+    for _ in range(int(game.VOTE_SHOW * 60) + 2):
+        app.step(1)
+    assert app.state == "serve"
+
+
 def test_two_players_each_have_a_half():
     app = new_app()
     tap(app, *app.menu_buttons[1].rect.center)
-    assert app.mode == 2
+    app.render()
+    vote_and_play(app)
+    assert app.mode == 2 and app.scene_level() == "BEACH"
     app.step(1, [finger(pygame.FINGERDOWN, 40, 280, fid=1),
                  finger(pygame.FINGERDOWN, 130, 40, fid=2)])
     settle(app)
@@ -196,9 +214,9 @@ def test_level_buttons():
     tap(app, *app.menu_buttons[0].rect.center)
     tap(app, *app.back_button.rect.center)
     assert app.state == "menu"
-    # two players skips the level screen
+    # two players skips the level screen and votes for a map
     tap(app, *app.menu_buttons[1].rect.center)
-    assert app.state == "serve" and app.mode == 2
+    assert app.state == "vote" and app.mode == 2
 
 
 def test_levels_get_harder():
@@ -1282,13 +1300,29 @@ def test_online_mode():
         app.render()
         tap(app, *app.code_ok.rect.center)
         # the first one waits; the second one connects straight away
-        assert app.state == ("online_wait" if app is host else "serve")
+        assert app.state == ("online_wait" if app is host else "vote")
         app.render()
         app.step(1)
     host.step(1)
     assert host.mode == 3 and guest.mode == 3
     assert host.net_role == "host" and guest.net_role == "guest"
     both = lambda n=1: [(host.step(1), guest.step(1)) for _ in range(n)]
+    # both vote for a map on their own device
+    assert host.state == "vote" and guest.state == "vote"
+    host.render(); guest.render()
+    r = dict(guest.vote_rects())["MOON"]
+    tap(guest, r.centerx, r.centery + game.LH // 2)
+    guest.render()
+    both(2)
+    assert host.votes["top"] == "MOON"
+    r = dict(host.vote_rects())["SNOW"]
+    tap(host, r.centerx, r.centery + game.LH // 2)
+    both(2)
+    assert host.state == "vote_result" and guest.state == "vote_result"
+    assert host.vote_win == guest.vote_win in ("MOON", "SNOW")
+    both(int(game.VOTE_SHOW * 60) + 4)
+    assert host.state == "serve" and guest.state == "serve"
+    assert host.scene_level() == guest.scene_level() == host.vote_win
     both(10)
     host.render(); guest.render()
     # the guest moves its paddle: the host sees it on the top, turned around
@@ -1340,6 +1374,40 @@ def test_online_mode():
     assert app.state == "menu"
 
 
+def test_map_vote():
+    app = new_app()
+    app.start_vote(2)
+    # different picks: a coin flip picks one of the two
+    seen = set()
+    for _ in range(30):
+        app.start_vote(2)
+        app.cast_vote("bottom", "SNOW")
+        app.cast_vote("top", "MOON")
+        assert app.state == "vote_result" and app.vote_flip
+        seen.add(app.vote_win)
+    assert seen == {"SNOW", "MOON"}
+    app.render()
+    # same pick: that map, no coin flip
+    app.start_vote(2)
+    app.cast_vote("bottom", "VOLCANO")
+    app.render()
+    app.cast_vote("top", "VOLCANO")
+    assert app.vote_win == "VOLCANO" and not app.vote_flip
+    for _ in range(int(game.VOTE_SHOW * 60) + 2):
+        app.step(1)
+    assert app.state == "serve" and app.scene_level() == "VOLCANO"
+    app.render()
+    # 1 player games still use the level's own map
+    app.start(1, "EASY")
+    assert app.scene_level() == "EASY"
+    # the X goes back to the menu
+    app.start_vote(2)
+    tap(app, *app.vote_close.center)
+    assert app.state == "menu"
+    for key, name in game.MAPS:
+        game.map_thumb(key)
+
+
 def test_old_saves_get_story_pucks():
     st = game.Storage(memory=True)
     st.save({"coins": 0, "story": [{"hero": "rod", "chapter": 2, "stage": 7, "done": True}]})
@@ -1354,6 +1422,10 @@ def test_keyboard_shortcuts():
     app.key_down(pygame.K_ESCAPE)
     assert app.state == "menu"
     app.key_down(pygame.K_2)
+    assert app.state == "vote" and app.mode == 2
+    app.key_down(pygame.K_RETURN)                 # surprise maps for both
+    for _ in range(int(game.VOTE_SHOW * 60) + 2):
+        app.step(1)
     assert app.state == "serve" and app.mode == 2
     app.key_down(pygame.K_p)
     assert app.state == "paused"
