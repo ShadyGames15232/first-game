@@ -5005,15 +5005,16 @@ class App:
             draw_coin(c, r.centerx, r.y + 20, 1)
             amount = "%dK" % (prize // 1000) if prize >= 1000 and prize % 1000 == 0 else str(prize)
             draw_text(c, amount, 1, YELLOW if not got else WHITE, r.centerx, r.y + 35)
-            if got:
-                draw_text(c, "OK", 1, GREEN, r.right - 7, r.y + 7)
+            if got:                                     # a check mark for days you got
+                pygame.draw.lines(c, WHITE, False, [(r.x + 4, r.bottom - 10), (r.x + 7, r.bottom - 6),
+                                                    (r.x + 13, r.bottom - 15)], 2)
         if ready:
             prize = DAILY[min(day, len(DAILY)) - 1]
-            draw_chest(c, LW // 2, 200, 3, shake=int(math.sin(self.t * 10) * 2))
-            draw_text(c, "+%d COINS!" % prize, 2, YELLOW, LW // 2, 236)
+            draw_chest(c, LW // 2, 190, 3, shake=int(math.sin(self.t * 10) * 2))
+            draw_text(c, "+%d COINS!" % prize, 2, YELLOW, LW // 2, 238)
             self.daily_claim.label = "CLAIM!"
         else:
-            draw_chest(c, LW // 2, 200, 3, opened=True)
+            draw_chest(c, LW // 2, 190, 3, opened=True)
             draw_text(c, "COME BACK TOMORROW!", 1, YELLOW, LW // 2, 236)
             self.daily_claim.label = "OK"
         self.daily_claim.draw(c)
