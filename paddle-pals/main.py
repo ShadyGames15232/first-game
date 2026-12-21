@@ -1866,7 +1866,9 @@ OPPONENTS.update({
 OPPONENTS["max"].update(tag="CHAMPION OF THE WHOLE WORLD", scene="MOON", ai_speed=3.8, aim=10.5,
                         predict=True, tricky=0.58, max=7.0, speed_up=1.088, r=12)
 STORY_WIN = 3                 # story matches are first to 3
-CHAPTER_PRIZE = 10000         # coins for winning the tournament (first time)
+# coins for finishing each chapter (once per story save)
+CHAPTER_PRIZES = {1: 10000, 2: 15000, 3: 20000, 4: 25000}
+CHAPTER_PRIZE = CHAPTER_PRIZES[1]
 # Chapter 1, step by step. A save slot remembers which step it is on.
 STORY_STEPS = [("scene", "intro"), ("match", "robert"), ("match", "trevor"),
                ("match", "samantha"), ("match", "gary"), ("scene", "stranger"),
@@ -2950,7 +2952,10 @@ class App:
                                    "done2": bool(slot.get("done2", False)),
                                    "done3": bool(slot.get("done3", False)),
                                    "done4": bool(slot.get("done4", False)),
-                                   "octo_losses": int(slot.get("octo_losses", 0))})
+                                   "octo_losses": int(slot.get("octo_losses", 0)),
+                                   "paid": [int(c) for c in slot.get("paid", [])]})
+                if self.story[-1]["done"] and 1 not in self.story[-1]["paid"]:
+                    self.story[-1]["paid"].append(1)    # the tournament prize was already paid
             else:
                 self.story.append(None)
         # exclusive pucks for people saves have already beaten
@@ -2967,6 +2972,17 @@ class App:
                                   (ch == 3 and slot["done3"]) or (ch == 4 and slot["done4"]))
                         if beaten and puck not in self.owned:
                             self.owned.append(puck)
+        # prizes for chapters finished before they paid coins
+        self.back_pay = 0
+        for slot in self.story:
+            if not slot:
+                continue
+            for ch in range(2, LAST_CHAPTER + 1):
+                if (slot.get("done%d" % ch) or slot["chapter"] > ch) and ch not in slot["paid"]:
+                    slot["paid"].append(ch)
+                    self.coins += CHAPTER_PRIZES[ch]
+                    self.back_pay += CHAPTER_PRIZES[ch]
+        self.back_pay_saved = self.back_pay == 0
         self.story_slot = 0
         self.confirm_delete = None
         self.story_opp = None        # who you're playing in a story match
@@ -3990,12 +4006,13 @@ class App:
             self.owned.append(STORY_PUCKS[key])  # an exclusive puck for beating them
         slot["stage"] += 1
         if slot["stage"] >= len(steps):
-            if slot["chapter"] == 1 and not slot.get("done"):
-                slot["done"] = True
-                self.coins += CHAPTER_PRIZE        # the tournament prize, once
+            ch = slot["chapter"]
+            slot["done" if ch == 1 else "done%d" % ch] = True
+            paid = slot.setdefault("paid", [])
+            if ch not in paid:
+                paid.append(ch)
+                self.coins += CHAPTER_PRIZES.get(ch, 0)   # the chapter prize, once
                 self.sounds.play("coin")
-            elif slot["chapter"] >= 2:
-                slot["done%d" % slot["chapter"]] = True
         self.save()
         self.story_opp = None
         if slot["stage"] >= len(steps):
@@ -4025,7 +4042,7 @@ class App:
         if slot is None:
             self.story[self.story_slot] = {"hero": hero, "chapter": 1, "stage": 0,
                                            "done": False, "done2": False, "done3": False,
-                                           "done4": False}
+                                           "done4": False, "paid": []}
         else:
             slot["hero"] = hero
         self.save()
@@ -4122,6 +4139,9 @@ class App:
             self.open_tutorial()                     # first time playing: show how!
         self.update_net(dt)
         self.update_votes()
+        if not self.back_pay_saved:
+            self.back_pay_saved = True
+            self.save()                              # keep the chapter prizes you were given
         if self.mode == 3 and self.net_role == "guest" and self.state in ("serve", "play", "over"):
             self.t += secs
             self.update_particles(dt)
@@ -4791,6 +4811,14 @@ class App:
         draw_text(c, "PADDLE", 5, YELLOW, LW // 2, 66 + bob)
         draw_text(c, "PALS", 5, PINK, LW // 2, 98 + bob)
         draw_text(c, "FIRST TO 5 WINS!", 1, WHITE, LW // 2, 128)
+        if self.back_pay and self.clock_s < 15:
+            # coins for chapters you finished before chapters paid prizes
+            box = pygame.Rect(8, 112, LW - 16, 30)
+            c.fill(DARK, box)
+            pygame.draw.rect(c, YELLOW, box, 2)
+            draw_coin(c, box.x + 12, box.centery, 1)
+            draw_text(c, "+%d COINS!" % self.back_pay, 2, YELLOW, LW // 2 + 6, box.y + 10)
+            draw_text(c, "FOR CHAPTERS YOU BEAT", 1, WHITE, LW // 2 + 6, box.y + 22)
         for b in self.menu_buttons:
             b.draw(c)
         draw_text(c, "2 PLAYERS: ONE AT EACH END", 1, GREY, LW // 2, 224)
