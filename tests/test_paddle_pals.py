@@ -1450,6 +1450,73 @@ def test_chapter_prizes():
     assert app.coins == before + 25000 and app.story[0]["done4"]
 
 
+def online_pair(host_pw, guest_pw, host_puck="cat", guest_puck="globe"):
+    """Two games connected online, voted, and ready to play."""
+    hub = FakeHub()
+    host, guest = new_app(), new_app()
+    for app, pw, puck in ((host, host_pw, host_puck), (guest, guest_pw, guest_puck)):
+        app.owned = [p["id"] for p in game.PUCKS]
+        app.equip(puck)
+        app.net_factory = lambda: FakeNet(hub)
+        app.open_online()
+        app.online_text = "PUCKS"
+        app.online_go()
+        app.step(1)
+        assert app.state == "vote" or app is host
+    host.step(1)
+    for app, pw in ((host, host_pw), (guest, guest_pw)):
+        if pw:
+            tap(app, *app.powers_rect.center)            # turn POWERS ON
+        assert app.my_powers == pw
+        app.render()
+    guest.cast_vote("bottom", "MOON")
+    for _ in range(3):
+        host.step(1); guest.step(1)
+    host.cast_vote("bottom", "MOON")
+    for _ in range(int(game.VOTE_SHOW * 60) + 6):
+        host.step(1); guest.step(1)
+    assert host.state == "serve" and guest.state == "serve"
+    return host, guest
+
+
+def test_online_powers():
+    # only ON when you BOTH pick ON
+    host, guest = online_pair(True, False)
+    assert not host.powers_on and not guest.powers_on
+    assert host.power_of(host.top) == "classic" and host.power_of(host.bottom) == "classic"
+    host, guest = online_pair(True, True)
+    assert host.powers_on and guest.powers_on
+    assert host.power_of(host.bottom) == "cat" and host.power_of(host.top) == "globe"
+    both = lambda n=1: [(host.step(1), guest.step(1)) for _ in range(n)]
+    for _ in range(int(game.SERVE_TIME * 60) + 4):
+        both()
+    # your friend (guest, globe puck) hits it: the host's paddle shrinks...
+    host.player_hit(host.top)
+    both(2)
+    assert host.bottom.r < game.MALLET_R
+    # ...and the guest sees the host's paddle (at the top) shrink too
+    assert guest.top.r < game.MALLET_R
+    host.render(); guest.render()
+    # the host's cat puck scares the guest: frozen for a moment, with a MEOW
+    host.player_hit(host.bottom)
+    both(2)
+    assert guest.fx["bottom"]["freeze"] > guest.clock_s
+    assert guest.fx["bottom"]["meow"] > guest.clock_s
+    guest.render()
+    x, y = guest.bottom.cx, guest.bottom.cy
+    guest.steer("bottom", 20, 300)
+    both(5)
+    assert (guest.bottom.cx, guest.bottom.cy) == (x, y)        # can't move!
+    both(60)
+    assert (guest.bottom.cx, guest.bottom.cy) != (x, y)        # moving again
+    # the roast pot flashbangs the OTHER player, not you
+    host.guest_puck = "roast"
+    host.roast_t["bottom"] = game.ROAST_EVERY - 0.01
+    both(2)
+    assert host.fx["bottom"]["flash"] > host.clock_s
+    host.render()
+
+
 def test_old_saves_get_story_pucks():
     st = game.Storage(memory=True)
     st.save({"coins": 0, "story": [{"hero": "rod", "chapter": 2, "stage": 7, "done": True}]})
