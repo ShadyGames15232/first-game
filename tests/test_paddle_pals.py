@@ -1557,6 +1557,47 @@ def test_daily_gift():
     assert again.state == "menu"                         # already claimed today
 
 
+def test_paddle_skins():
+    st = game.Storage(memory=True)
+    app = new_app(st)
+    app.coins = 4000
+    app.set_state("pucks")
+    app.render()
+    tap(app, *app.skins_button.rect.center)
+    assert app.state == "skins"
+    app.render()
+    # tap a skin you don't have: a BUY button shows
+    fire = app.skin_rect(game.SKIN_ORDER.index("fire"))
+    tap(app, *fire.center)
+    assert app.skin_sel == "fire"
+    app.render()
+    tap(app, *app.skin_buy.rect.center)
+    assert "fire" in app.skins and app.skin == "fire" and app.coins == 1000
+    # too expensive: can't buy
+    gold = app.skin_rect(game.SKIN_ORDER.index("gold"))
+    tap(app, *gold.center)
+    app.render()
+    assert "NEED" in app.skin_buy.label
+    tap(app, *app.skin_buy.rect.center)
+    assert "gold" not in app.skins and app.coins == 1000
+    # tap an owned skin to use it
+    tap(app, *app.skin_rect(0).center)
+    assert app.skin == "classic"
+    tap(app, *fire.center)
+    assert app.skin == "fire"
+    # saved, and you wear it in games
+    again = new_app(st)
+    assert again.skin == "fire" and "fire" in again.skins
+    again.start(1, "EASY")
+    assert again.bottom.skin == "fire" and again.top.skin is None
+    again.render()
+    tap(app, *app.skins_back.rect.center)
+    assert app.state == "pucks"
+    # every skin can be drawn
+    for key in game.SKIN_ORDER:
+        game.draw_skin(app.canvas, 50, 50, key, game.BLUE)
+
+
 def test_old_saves_get_story_pucks():
     st = game.Storage(memory=True)
     st.save({"coins": 0, "story": [{"hero": "rod", "chapter": 2, "stage": 7, "done": True}]})
