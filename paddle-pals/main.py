@@ -2086,7 +2086,7 @@ PLACE_NAMES = {"SNOW": "SNOWY MOUNTAINS", "BEACH": "SUNNY BEACH", "VOLCANO": "TH
 BOSS_SCENES = ("stranger", "octo_reveal", "c2_hazel", "c2_reveal", "c3_chicken", "c4_max")
 STORY_SLOTS = 3
 MENU_STATES = ("menu", "level", "chest", "opening", "pucks", "sound", "code", "tutorial",
-               "online_code", "online_wait", "vote", "vote_result", "daily",
+               "online_code", "online_wait", "vote", "vote_result", "daily", "skins",
                "story_slots", "story_pick", "story_home", "cutscene", "versus")
 
 
@@ -2867,6 +2867,87 @@ def draw_mallet(surf, x, y, color, r=MALLET_R):
     surf.fill(WHITE, (x - r // 2, y - r // 2 - 1, 2, 2))             # shine
 
 
+# paddle skins you can buy with coins: id -> (name, price)
+SKINS = {
+    "classic": ("CLASSIC", 0), "fire": ("FIRE", 3000), "ice": ("ICE", 3000),
+    "melon": ("MELON", 5000), "smiley": ("SMILEY", 6000), "galaxy": ("GALAXY", 10000),
+    "rainbow": ("RAINBOW", 8000), "cat": ("CAT", 12000), "gold": ("GOLD", 15000),
+}
+SKIN_ORDER = ["classic", "fire", "ice", "melon", "smiley", "rainbow", "galaxy", "cat", "gold"]
+
+
+def draw_skin(surf, x, y, skin, color, r=MALLET_R):
+    """A paddle with a skin on it. CLASSIC is the plain paddle in its own color."""
+    if skin in (None, "classic"):
+        draw_mallet(surf, x, y, color, r)
+        return
+    x, y = int(round(x)), int(round(y))
+    pygame.draw.circle(surf, DARK, (x + 1, y + 2), r)
+    if skin == "fire":
+        pygame.draw.circle(surf, (150, 30, 20), (x, y), r)
+        pygame.draw.circle(surf, (240, 90, 30), (x, y - 1), r - 2)
+        pygame.draw.circle(surf, (255, 200, 60), (x, y - 1), max(2, r // 2))
+        for k in range(3):                                  # little flames
+            a = k * 2.1 + pygame.time.get_ticks() / 300
+            fx, fy = x + int(math.cos(a) * (r - 3)), y - 1 + int(math.sin(a) * (r - 3))
+            surf.fill((255, 240, 120), (fx - 1, fy - 1, 2, 2))
+    elif skin == "ice":
+        pygame.draw.circle(surf, (90, 160, 220), (x, y), r)
+        pygame.draw.circle(surf, (190, 235, 255), (x, y - 1), r - 2)
+        pygame.draw.line(surf, WHITE, (x - r // 2, y - 1), (x + r // 2, y - 1))
+        pygame.draw.line(surf, WHITE, (x, y - 1 - r // 2), (x, y - 1 + r // 2))
+        pygame.draw.line(surf, WHITE, (x - r // 3, y - 1 - r // 3), (x + r // 3, y - 1 + r // 3))
+        pygame.draw.line(surf, WHITE, (x + r // 3, y - 1 - r // 3), (x - r // 3, y - 1 + r // 3))
+    elif skin == "melon":
+        pygame.draw.circle(surf, (40, 120, 50), (x, y), r)
+        pygame.draw.circle(surf, (240, 250, 220), (x, y - 1), r - 2)
+        pygame.draw.circle(surf, (235, 70, 80), (x, y - 1), r - 3)
+        for dx, dy in ((-3, -3), (3, -2), (0, 2), (-4, 2), (4, 3)):
+            if dx * dx + dy * dy < (r - 4) ** 2:
+                surf.fill(DARK, (x + dx, y - 1 + dy, 1, 2))
+    elif skin == "smiley":
+        pygame.draw.circle(surf, (200, 150, 20), (x, y), r)
+        pygame.draw.circle(surf, (255, 220, 60), (x, y - 1), r - 1)
+        surf.fill(DARK, (x - r // 3 - 1, y - r // 3, 2, 3))
+        surf.fill(DARK, (x + r // 3, y - r // 3, 2, 3))
+        pygame.draw.arc(surf, DARK, (x - r // 2, y - r // 2, r, r), math.pi * 1.15, math.pi * 1.85, 1)
+    elif skin == "rainbow":
+        for k, col in enumerate(((230, 50, 50), (255, 150, 60), (255, 220, 90), (90, 190, 90),
+                                 (70, 120, 200), (170, 110, 230))):
+            rr = r - k * max(1, r // 6)
+            if rr > 0:
+                pygame.draw.circle(surf, col, (x, y - 1), rr)
+    elif skin == "galaxy":
+        pygame.draw.circle(surf, (40, 20, 80), (x, y), r)
+        pygame.draw.circle(surf, (70, 40, 130), (x, y - 1), r - 2)
+        for dx, dy in ((-4, -3), (3, -5), (5, 2), (-2, 4), (1, -1), (-6, 1)):
+            if dx * dx + dy * dy < (r - 3) ** 2:
+                surf.fill(WHITE if (dx + dy) % 2 else (255, 220, 120), (x + dx, y - 1 + dy, 1, 1))
+        pygame.draw.circle(surf, (200, 120, 255), (x, y - 1), max(2, r // 4))
+    elif skin == "cat":
+        for side in (-1, 1):                                # ears
+            pygame.draw.polygon(surf, (230, 130, 40), [(x + side * (r - 2), y - r + 4),
+                                                         (x + side * (r - 1), y - r - 3),
+                                                         (x + side * (r // 3), y - r + 1)])
+        pygame.draw.circle(surf, (200, 100, 30), (x, y), r)
+        pygame.draw.circle(surf, (240, 150, 60), (x, y - 1), r - 1)
+        surf.fill(DARK, (x - r // 3 - 1, y - r // 4, 2, 2))
+        surf.fill(DARK, (x + r // 3, y - r // 4, 2, 2))
+        surf.fill((255, 150, 170), (x - 1, y + 1, 2, 1))
+        for side in (-1, 1):
+            pygame.draw.line(surf, WHITE, (x + side * 3, y + 2), (x + side * (r - 2), y + 1))
+    elif skin == "gold":
+        pygame.draw.circle(surf, (170, 120, 20), (x, y), r)
+        pygame.draw.circle(surf, (250, 200, 50), (x, y - 1), r - 1)
+        pygame.draw.circle(surf, (200, 150, 30), (x, y - 1), r - 4, 1)
+        pygame.draw.circle(surf, (255, 240, 160), (x, y - 2), max(2, r // 3))
+        if (pygame.time.get_ticks() // 400) % 3 == 0:          # a twinkle
+            surf.fill(WHITE, (x + r // 2 - 1, y - r // 2 - 2, 2, 2))
+        surf.fill(WHITE, (x - r // 2, y - r // 2 - 1, 2, 2))
+    else:
+        draw_mallet(surf, x, y, color, r)
+
+
 class Paddle:
     """A round air hockey paddle that can move anywhere in its own half."""
 
@@ -2874,6 +2955,7 @@ class Paddle:
         self.home_y = home_y
         self.color = color
         self.r = MALLET_R            # size (the big boss has a bigger paddle)
+        self.skin = None             # a paddle skin (None = plain)
         self.top_side = home_y < LH / 2
         self.cx = LW / 2
         self.cy = home_y
@@ -2935,7 +3017,7 @@ class Paddle:
             self.vy = (self.cy - self.prev[1]) / dt
 
     def draw(self, surf):
-        draw_mallet(surf, self.cx, self.cy, self.color, self.r)
+        draw_skin(surf, self.cx, self.cy, self.skin, self.color, self.r)
 
 
 # ---------------------------------------------------------------
@@ -3017,6 +3099,12 @@ class App:
         if "classic" not in self.owned:
             self.owned.insert(0, "classic")
         self.puck = saved.get("puck", "classic")
+        self.skins = [k for k in saved.get("skins", ["classic"]) if k in SKINS] or ["classic"]
+        self.skin = saved.get("skin", "classic")
+        if self.skin not in self.skins:
+            self.skin = "classic"
+        self.skin_sel = None             # a skin you tapped in the shop
+        self.friend_skin = "classic"     # your online friend's skin
         if self.puck not in self.owned:
             self.puck = "classic"
         # volumes from 0.0 to 1.0 (an old "music off" setting becomes 0)
@@ -3070,6 +3158,7 @@ class App:
         # two pretend players who keep a rally going behind the menu
         self.demo_top = Paddle(34, PINK)
         self.demo_bottom = Paddle(LH - 12, BLUE)
+        self.demo_bottom.skin = None
         self.hits = 0
         self.top_speed = 0.0
         self.reset_ball(direction=random.choice((-1, 1)))
@@ -3140,7 +3229,10 @@ class App:
         self.code_keys.append(("DEL", pygame.Rect(118, 84 + 4 * 29, 54, 26)))
         self.code_ok = Button("OK", 248, GREEN, width=110, height=28)
         self.code_back = Button("BACK", 292, GREY, width=80, height=22)
-        self.pucks_back = Button("BACK", 300, GREY, width=80, height=22)
+        self.pucks_back = Button("BACK", 300, GREY, width=70, height=22, cx=46)
+        self.skins_button = Button("SKINS", 300, (255, 150, 60), width=80, height=22, cx=128)
+        self.skin_buy = Button("BUY", 270, GREEN, width=140, height=26)
+        self.skins_back = Button("BACK", 302, GREY, width=80, height=22)
         self.level_buttons = [
             Button("EASY", 128, GREEN),
             Button("MEDIUM", 174, ORANGE),
@@ -3195,6 +3287,8 @@ class App:
             self.again_asked = False
             self.friend_again = False
             self.net_sounds[:] = []
+        self.bottom.skin = self.skin                          # you always wear your skin
+        self.top.skin = self.friend_skin if mode == 3 else None
         self.reset_ball(random.choice((-1, 1)))
         self.animals = [[name, random.uniform(0, LW), y, speed, random.uniform(0, 6)]
                         for name, y, speed in LEVEL_ANIMALS.get(self.scene_level(), [])]
@@ -3404,6 +3498,7 @@ class App:
     # ---------- coins, chests, pucks ----------
     def save(self):
         self.storage.save({"coins": self.coins, "owned": self.owned, "puck": self.puck,
+                           "skins": self.skins, "skin": self.skin,
                            "story": self.story,
                            "music_vol": round(self.music_vol, 2),
                            "sfx_vol": round(self.sfx_vol, 2),
@@ -3425,6 +3520,34 @@ class App:
         self.particles.clear()
         self.set_state("opening")
         self.sounds.play("click")
+        return True
+
+    # ---------- paddle skins ----------
+    def skin_rect(self, i):
+        return pygame.Rect(6 + (i % 3) * 58, 40 + (i // 3) * 72, 54, 68)
+
+    def tap_skin(self, key):
+        if key in self.skins:
+            self.skin = key
+            self.skin_sel = None
+            self.save()
+            self.sounds.play("click")
+        else:
+            self.skin_sel = key                   # show it with a BUY button
+            self.sounds.play("beep")
+
+    def buy_skin(self, key):
+        price = SKINS[key][1]
+        if key in self.skins or self.coins < price:
+            self.sounds.play("wall")
+            return False
+        self.coins -= price
+        self.skins.append(key)
+        self.skin = key
+        self.skin_sel = None
+        self.save()
+        self.sounds.play("chest")
+        self.confetti()
         return True
 
     def equip(self, pid):
@@ -3674,12 +3797,15 @@ class App:
                     self.friend_powers = bool(msg.get("pw"))
                     puck = msg.get("puck")
                     self.guest_puck = puck if puck in PUCK_BY_ID else "classic"
+                    self.friend_skin = msg.get("skin") if msg.get("skin") in SKINS else "classic"
                     self.check_votes()
             elif msg.get("again"):
                 self.friend_again = True
             elif msg.get("voted") and self.state == "vote":
                 self.votes["top"] = "voted"          # your friend picked (we don't know what)
             elif "bg" in msg:
+                if msg.get("skin") in SKINS:
+                    self.friend_skin = msg["skin"]
                 self.show_vote_result(msg["bg"], msg["flip"], msg.get("pw", False))
             elif "s" in msg:
                 self.apply_snapshot(msg)
@@ -3715,6 +3841,7 @@ class App:
         self.votes = {"bottom": None, "top": None}
         self.vote_win = None
         self.friend_powers = False
+        self.friend_skin = "classic"
         self.set_state("vote")
         self.sounds.play("click")
 
@@ -3729,7 +3856,7 @@ class App:
         self.votes[side] = key
         self.sounds.play("beep")
         if self.mode == 3 and self.net_role == "guest":
-            self.net.send({"vote": key, "pw": self.my_powers, "puck": self.puck})
+            self.net.send({"vote": key, "pw": self.my_powers, "puck": self.puck, "skin": self.skin})
         else:
             if self.mode == 3 and self.net:
                 self.net.send({"voted": 1})      # tell your friend you picked
@@ -3744,7 +3871,7 @@ class App:
         win = random.choice((a, b)) if flip else a
         pw = self.mode == 3 and self.my_powers and self.friend_powers
         if self.mode == 3 and self.net:
-            self.net.send({"bg": win, "flip": flip, "pw": pw})
+            self.net.send({"bg": win, "flip": flip, "pw": pw, "skin": self.skin})
         self.show_vote_result(win, flip, pw)
 
     def show_vote_result(self, win, flip, pw=False):
@@ -3824,6 +3951,17 @@ class App:
             self.sounds.play(name)
 
     def pointer_down(self, pid, x, y, finger=False):
+        if self.state == "skins":
+            for i, key in enumerate(SKIN_ORDER):
+                if self.skin_rect(i).collidepoint(x, y):
+                    self.tap_skin(key)
+                    return
+            if self.skin_sel and self.skin_buy.hit(x, y):
+                self.buy_skin(self.skin_sel)
+            elif self.skins_back.hit(x, y):
+                self.set_state("pucks")
+                self.sounds.play("click")
+            return
         if self.state == "daily":
             if self.daily_claim.hit(x, y):
                 if self.daily_ready():
@@ -3968,6 +4106,10 @@ class App:
                 self.puck_drag[pid] = [y, self.puck_scroll, False]
             if self.pucks_back.hit(x, y):
                 self.go_menu()
+            elif self.skins_button.hit(x, y):
+                self.skin_sel = None
+                self.set_state("skins")
+                self.sounds.play("click")
         elif self.state == "level":
             for b in self.level_buttons:
                 if b.hit(x, y):
@@ -4709,6 +4851,8 @@ class App:
             self.draw_tutorial(c)
         elif self.state == "daily":
             self.draw_daily(c)
+        elif self.state == "skins":
+            self.draw_skins(c)
         elif self.state == "vote":
             self.draw_vote(c)
         elif self.state == "vote_result":
@@ -4935,6 +5079,7 @@ class App:
             b.draw(c)
 
     def draw_menu(self, c):
+        self.demo_bottom.skin = self.skin
         # demo puck
         draw_puck(c, self.bx + BALL / 2, self.by + BALL / 2, self.puck)
         # decorative paddles
@@ -4976,6 +5121,39 @@ class App:
             r = self.chest_menu_button.rect
             pygame.draw.circle(c, YELLOW, (r.right - 2, r.top + 1), 6)
             draw_text(c, "!", 1, DARK, r.right - 2, r.top + 1)
+
+    def draw_skins(self, c):
+        draw_text(c, "PADDLE SKINS", 2, (255, 150, 60), LW // 2, 12)
+        self.draw_coins_bar(c, 28)
+        for i, key in enumerate(SKIN_ORDER):
+            r = self.skin_rect(i)
+            name, price = SKINS[key]
+            owned = key in self.skins
+            pygame.draw.rect(c, (24, 20, 58), r)
+            border = YELLOW if key == self.skin else (WHITE if key == self.skin_sel else (60, 60, 110))
+            pygame.draw.rect(c, border, r, 2 if border != (60, 60, 110) else 1)
+            draw_skin(c, r.centerx, r.y + 22, key, BLUE, 14)
+            draw_text(c, name, 1, WHITE, r.centerx, r.y + 46)
+            if key == self.skin:
+                draw_text(c, "USING", 1, YELLOW, r.centerx, r.y + 58)
+            elif owned:
+                draw_text(c, "TAP", 1, GREY, r.centerx, r.y + 58)
+            else:
+                draw_coin(c, r.x + 8, r.y + 58, 1)
+                draw_text(c, str(price), 1, YELLOW if self.coins >= price else (150, 150, 150),
+                          r.centerx + 4, r.y + 58)
+        if self.skin_sel:
+            price = SKINS[self.skin_sel][1]
+            if self.coins >= price:
+                self.skin_buy.label = "BUY %s" % SKINS[self.skin_sel][0]
+                self.skin_buy.color = GREEN
+            else:
+                self.skin_buy.label = "NEED %d MORE" % (price - self.coins)
+                self.skin_buy.color = GREY
+            self.skin_buy.draw(c)
+        else:
+            draw_text(c, "TAP A SKIN TO USE OR BUY IT", 1, GREY, LW // 2, 270)
+        self.skins_back.draw(c)
 
     def draw_daily(self, c):
         ready = self.daily_ready()
@@ -5909,6 +6087,7 @@ class App:
         draw_text(c, info["desc"][0], 1, WHITE, LW // 2, 253)
         draw_text(c, info["desc"][1], 1, WHITE, LW // 2, 263)
         draw_text(c, "POWERS: 1 PLAYER + ONLINE", 1, GREY, LW // 2, 276)
+        self.skins_button.draw(c)
         self.pucks_back.draw(c)
 
     def draw_level(self, c):
