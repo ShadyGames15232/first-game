@@ -1921,6 +1921,14 @@ ACHIEVEMENTS = [
 ACH_BY_ID = {a[0]: a for a in ACHIEVEMENTS}
 STAT_NAMES = ("wins", "hard_wins", "goals", "pow", "trick", "chests", "online_wins")
 
+TRICK_COINS = 100        # bonus coins for a trick shot (1 player)
+
+
+def party_color(t):
+    """A color that keeps changing, for celebrating."""
+    return (YELLOW, PINK, GREEN, BLUE, ORANGE)[int(t * 8) % 5]
+
+
 # the daily gift: coins for day 1..7 in a row (day 7 and up keep the biggest prize)
 DAILY = [500, 750, 1000, 1500, 2000, 2500, 5000]
 
@@ -2615,6 +2623,10 @@ class Sounds:
                 "win": ([(523, 0.1), (659, 0.1), (784, 0.1), (1047, 0.3)], 0.2),
             }
             self.recipes["coin"] = ([(988, 0.06), (1319, 0.14)], 0.18)
+            # a big victory tune
+            self.recipes["fanfare"] = ([(523, 0.12), (659, 0.12), (784, 0.12), (1047, 0.2), (1319, 0.06),
+                                        (784, 0.1), (1047, 0.45)], 0.22)
+            self.recipes["trick"] = ([(660, 0.05), (880, 0.05), (1175, 0.05), (1568, 0.15)], 0.2)
             self.recipes["bang"] = ([(1400, 0.04), (180, 0.08), (120, 0.12), (90, 0.16)], 0.25)
             self.recipes["meow"] = ([(950, 0.05), (820, 0.06), (700, 0.08), (560, 0.12)], 0.2)
             self.recipes["chest"] = ([(392, 0.08), (523, 0.08), (659, 0.08), (784, 0.08),
@@ -3290,6 +3302,8 @@ class App:
         self.speed = START_SPEED
         self.serve_dir = direction
         self.trail = []
+        self.last_hit_by = None          # who hit the puck last
+        self.wall_hits = 0               # wall bounces since then (for trick shots)
 
     def start(self, mode, level=None, opp=None):
         self.mode = mode
@@ -3883,6 +3897,10 @@ class App:
         if new:
             self.save()
             self.sounds.play("coin")
+
+    def you_lost(self):
+        """Did the player (bottom) lose to the computer or an online friend?"""
+        return self.mode in (1, 3) and self.winner == "top"
 
     def update_toasts(self, secs):
         if self.toasts:
@@ -4535,8 +4553,15 @@ class App:
                 self.bottom.end_frame(dt)
                 if self.net:
                     self.net.send({"p": [round(self.bottom.cx, 2), round(self.bottom.cy, 2)]})
-            elif random.random() < 0.3 * dt:
+            elif self.you_lost():
+                if random.random() < 0.6 * dt:
+                    self.particles.append([random.uniform(0, LW), -4, -0.2,
+                                           random.uniform(2.5, 3.5), 200, (120, 130, 160)])
+            elif random.random() < 0.5 * dt:
                 self.confetti()
+                if random.random() < 0.15:
+                    self.sparks(random.uniform(20, LW - 20), random.uniform(30, LH - 60),
+                                random.choice((YELLOW, PINK, GREEN, BLUE, ORANGE)), 28)
             return
         if self.state == "paused":
             return
@@ -4587,8 +4612,18 @@ class App:
                 self.confetti()
             return
         if self.state == "over":
-            if random.random() < 0.3 * dt:
-                self.confetti()
+            if self.you_lost():
+                for _ in range(2):                       # a sad grey rain
+                    if random.random() < 0.6 * dt:
+                        self.particles.append([random.uniform(0, LW), -4, -0.2,
+                                               random.uniform(2.5, 3.5), 200, (120, 130, 160)])
+            else:
+                if random.random() < 0.5 * dt:
+                    self.confetti()
+                if random.random() < 0.06 * dt:          # fireworks!
+                    self.sparks(random.uniform(20, LW - 20), random.uniform(30, LH - 60),
+                                random.choice((YELLOW, PINK, GREEN, BLUE, ORANGE)), 28)
+                    self.sounds.play("wall")
             self.send_snapshot()
             return
 
@@ -4758,10 +4793,12 @@ class App:
             if self.bx < 0:
                 self.bx = 0
                 self.vx = abs(self.vx)
+                self.wall_hits += 1
                 self.sounds.play("wall")
             elif self.bx > LW - BALL:
                 self.bx = LW - BALL
                 self.vx = -abs(self.vx)
+                self.wall_hits += 1
                 self.sounds.play("wall")
             self.collide(self.bottom)
             self.collide(self.top)
@@ -4815,6 +4852,8 @@ class App:
             self.vy = math.copysign(min_vy, self.vy) if self.vy else away * min_vy
             self.vx = math.copysign(math.sqrt(self.speed ** 2 - min_vy ** 2), self.vx or 1)
         self.hits += 1
+        self.last_hit_by = paddle
+        self.wall_hits = 0
         side = "top" if paddle.top_side else "bottom"
         if self.is_human(paddle) and self.charge.get(side, 0) > 0.05:
             # let the power go: a harder hit, then the bar is empty again
@@ -4853,6 +4892,18 @@ class App:
 
     def point(self, scorer, loser):
         scorer.score += 1
+        # trick shot: you hit it, it bounced off a wall, and went in!
+        if getattr(self, "last_hit_by", None) is scorer and self.wall_hits >= 1 and \
+                (self.is_human(scorer) or self.mode == 3):
+            self.trick_until = self.clock_s + 1.5
+            self.trick_side = "bottom" if scorer is self.bottom else "top"
+            self.sounds.play("trick")
+            self.sparks(self.bx + BALL / 2, clamp(self.by, 4, LH - 4), YELLOW, 30)
+            if scorer is self.bottom and self.mode in (1, 3):
+                self.stat("trick")
+                if self.mode == 1:
+                    self.coins += TRICK_COINS
+                    self.save()
         if scorer is self.bottom and self.is_human(self.bottom) and self.mode in (1, 3):
             self.stat("goals")
         self.sparks(self.bx + BALL / 2, clamp(self.by, 4, LH - 4), scorer.color, 18)
@@ -4860,7 +4911,7 @@ class App:
             self.winner = "bottom" if scorer is self.bottom else "top"
             self.pointers.clear()
             self.set_state("over")
-            self.sounds.play("win")
+            self.sounds.play("meme_sad" if self.you_lost() else "fanfare")
             self.reward = 0
             if self.winner == "bottom" and not self.bottom_ai:
                 if self.mode == 1:
@@ -5067,6 +5118,14 @@ class App:
         if self.clock_s < self.pow_until:
             draw_text(c, "POW!", 3, YELLOW, self.pow_at[0], clamp(self.pow_at[1] - 20, 20, LH - 20))
         self.draw_flash(c)
+        if self.clock_s < getattr(self, "trick_until", 0.0):
+            left = self.trick_until - self.clock_s
+            grow = 3 + (1 if int(left * 10) % 2 else 0)
+            flip = self.trick_side == "top" and self.mode == 2
+            y = LH // 2 + (40 if self.trick_side == "bottom" else -40)
+            draw_text(c, "TRICK SHOT!", grow, party_color(left), LW // 2, y, flip=flip)
+            if self.trick_side == "bottom" and self.mode == 1:
+                draw_text(c, "+%d COINS" % TRICK_COINS, 1, YELLOW, LW // 2, y + 18)
         if self.clock_s < self.scare_show_until and self.state == "play":
             # the jump-scare cat!
             grow = min(1.0, (self.scare_show_until - self.clock_s) / 0.7 * 4)
@@ -5129,10 +5188,20 @@ class App:
                 draw_text(c, "DRAG TO MOVE", 1, WHITE, LW // 2, TOP_Y + 26, flip=True)
 
     def draw_over(self, c):
+        if self.you_lost():
+            gloom = pygame.Surface((LW, LH), pygame.SRCALPHA)
+            gloom.fill((30, 30, 50, 120))                  # everything goes grey and gloomy
+            c.blit(gloom, (0, 0))
+            shake = int(math.sin(self.t * 45) * 3) if self.t < 1.5 else 0
+            draw_text(c, "NOOOO!", 4, (190, 190, 215), LW // 2 + shake, 104)
+        else:
+            bounce = int(abs(math.sin(self.t * 5)) * 4)
+            word = "AMAZING!" if self.mode != 2 else "WHAT A GAME!"
+            draw_text(c, word, 3 if len(word) < 10 else 2, party_color(self.t), LW // 2, 108 - bounce)
         if self.story_opp:
             opp = OPPONENTS[self.story_opp]
             if self.winner == "bottom":
-                draw_text(c, "YOU BEAT", 3, GREEN, LW // 2, LH - 84)
+                draw_text(c, "YOU BEAT", 3, party_color(self.t), LW // 2, LH - 84)
                 draw_text(c, opp["name"] + "!", fit_size(opp["name"] + "!", LW - 8), GREEN,
                           LW // 2, LH - 62)
             else:
@@ -5150,10 +5219,10 @@ class App:
             return
         if self.mode == 1:
             if self.winner == "bottom":
-                draw_text(c, "YOU WIN!", 3, GREEN, LW // 2, LH - 70)
+                draw_text(c, "YOU WIN!", 4, party_color(self.t + 0.3), LW // 2, LH - 70)
             else:
-                draw_text(c, "NICE TRY!", 3, ORANGE, LW // 2, LH - 76)
-                draw_text(c, "COMPUTER WINS", 1, WHITE, LW // 2, LH - 58)
+                draw_text(c, "SO CLOSE!", 3, ORANGE, LW // 2, LH - 76)
+                draw_text(c, "THE COMPUTER WINS THIS TIME", 1, WHITE, LW // 2, LH - 58)
             draw_text(c, self.level + " LEVEL", 1, GREY, LW // 2, LH - 44)
             if self.reward:
                 draw_coin(c, 46, 60, 2)
@@ -5163,9 +5232,9 @@ class App:
                     draw_text(c, "OPEN A CHEST IN THE MENU!", 1, ORANGE, LW // 2, 94)
         elif self.mode == 3:
             if self.winner == "bottom":
-                draw_text(c, "YOU WIN!", 3, GREEN, LW // 2, LH - 70)
+                draw_text(c, "YOU WIN!", 4, party_color(self.t + 0.3), LW // 2, LH - 70)
             else:
-                draw_text(c, "GOOD GAME!", 3, ORANGE, LW // 2, LH - 76)
+                draw_text(c, "SO CLOSE!", 3, ORANGE, LW // 2, LH - 76)
                 draw_text(c, "YOUR FRIEND WINS", 1, WHITE, LW // 2, LH - 58)
             if self.again_asked:
                 draw_text(c, "WAITING FOR YOUR FRIEND...", 1, YELLOW, LW // 2, 70)

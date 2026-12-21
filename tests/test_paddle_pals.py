@@ -1641,6 +1641,48 @@ def test_achievements():
     app.render()
 
 
+def test_trick_shots_and_big_endings():
+    app = new_app()
+    app.start(1, "EASY")
+    app.set_state("play")
+    coins = app.coins
+    # you hit it, it bounces off a wall, then goes in: TRICK SHOT!
+    app.last_hit_by, app.wall_hits = app.bottom, 1
+    app.point(app.bottom, app.top)
+    assert app.trick_until > app.clock_s and app.stats["trick"] == 1
+    assert app.coins == coins + game.TRICK_COINS
+    app.render()
+    # a plain goal is not a trick shot
+    app.trick_until = 0.0
+    app.last_hit_by, app.wall_hits = app.bottom, 0
+    app.point(app.bottom, app.top)
+    assert app.trick_until == 0.0
+    # losing: grey rain and NOOOO
+    app.start(1, "EASY")
+    app.set_state("play")
+    app.top.score = game.WIN_SCORE - 1
+    app.point(app.top, app.bottom)
+    assert app.you_lost()
+    for _ in range(60):
+        app.step(1)
+    assert any(p[5] == (120, 130, 160) for p in app.particles)
+    app.render()
+    snd = game.Sounds()
+    if snd.ok:
+        for name in ("fanfare", "trick"):
+            snd.build(name)
+            assert snd.bank[name] is not None
+    # winning: fireworks and party colors
+    app.start(1, "EASY")
+    app.set_state("play")
+    app.bottom.score = game.WIN_SCORE - 1
+    app.point(app.bottom, app.top)
+    assert not app.you_lost()
+    for _ in range(120):
+        app.step(1)
+    app.render()
+
+
 def test_old_saves_get_story_pucks():
     st = game.Storage(memory=True)
     st.save({"coins": 0, "story": [{"hero": "rod", "chapter": 2, "stage": 7, "done": True}]})
