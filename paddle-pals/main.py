@@ -5118,9 +5118,9 @@ class App:
         if self.clock_s < self.pow_until:
             draw_text(c, "POW!", 3, YELLOW, self.pow_at[0], clamp(self.pow_at[1] - 20, 20, LH - 20))
         self.draw_flash(c)
-        if self.clock_s < getattr(self, "trick_until", 0.0):
+        if self.clock_s < getattr(self, "trick_until", 0.0) and self.state in ("play", "serve"):
             left = self.trick_until - self.clock_s
-            grow = 3 + (1 if int(left * 10) % 2 else 0)
+            grow = 3
             flip = self.trick_side == "top" and self.mode == 2
             y = LH // 2 + (40 if self.trick_side == "bottom" else -40)
             draw_text(c, "TRICK SHOT!", grow, party_color(left), LW // 2, y, flip=flip)
