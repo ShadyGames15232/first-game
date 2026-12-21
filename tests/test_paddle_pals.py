@@ -1310,6 +1310,13 @@ def test_online_mode():
     # both vote for a map on their own device
     assert host.state == "vote" and guest.state == "vote"
     host.render(); guest.render()
+    # the host picks first: the guest's screen shows that the host is waiting
+    host.cast_vote("bottom", "BEACH")
+    both(2)
+    assert guest.votes["top"] and guest.state == "vote"
+    guest.render()
+    host.votes["bottom"] = None                    # (start the vote fresh for the rest)
+    guest.votes["top"] = None
     r = dict(guest.vote_rects())["MOON"]
     tap(guest, r.centerx, r.centery + game.LH // 2)
     guest.render()
