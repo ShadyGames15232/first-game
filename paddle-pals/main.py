@@ -2908,8 +2908,10 @@ SKINS = {
     "classic": ("CLASSIC", 0), "fire": ("FIRE", 3000), "ice": ("ICE", 3000),
     "melon": ("MELON", 5000), "smiley": ("SMILEY", 6000), "galaxy": ("GALAXY", 10000),
     "rainbow": ("RAINBOW", 8000), "cat": ("CAT", 12000), "gold": ("GOLD", 15000),
+    "chicken": ("CHICKEN", 10000),
 }
-SKIN_ORDER = ["classic", "fire", "ice", "melon", "smiley", "rainbow", "galaxy", "cat", "gold"]
+SKIN_ORDER = ["classic", "fire", "ice", "melon", "smiley", "rainbow", "galaxy", "chicken", "cat",
+              "gold"]
 
 
 def draw_skin(surf, x, y, skin, color, r=MALLET_R):
@@ -2972,6 +2974,15 @@ def draw_skin(surf, x, y, skin, color, r=MALLET_R):
         surf.fill((255, 150, 170), (x - 1, y + 1, 2, 1))
         for side in (-1, 1):
             pygame.draw.line(surf, WHITE, (x + side * 3, y + 2), (x + side * (r - 2), y + 1))
+    elif skin == "chicken":
+        for k, dx in enumerate((-3, 0, 3)):               # the red comb on top
+            pygame.draw.circle(surf, (220, 40, 40), (x + dx, y - r + 1 - (k == 1)), max(2, r // 4))
+        pygame.draw.circle(surf, (190, 190, 200), (x, y), r)
+        pygame.draw.circle(surf, WHITE, (x, y - 1), r - 1)
+        surf.fill(DARK, (x - r // 3 - 1, y - r // 3, 2, 2))      # eyes
+        surf.fill(DARK, (x + r // 3, y - r // 3, 2, 2))
+        pygame.draw.polygon(surf, (255, 160, 40), [(x - 3, y), (x + 3, y), (x, y + 4)])   # beak
+        pygame.draw.circle(surf, (220, 40, 40), (x + 1, y + 5), 2)                       # wattle
     elif skin == "gold":
         pygame.draw.circle(surf, (170, 120, 20), (x, y), r)
         pygame.draw.circle(surf, (250, 200, 50), (x, y - 1), r - 1)
@@ -3574,7 +3585,7 @@ class App:
 
     # ---------- paddle skins ----------
     def skin_rect(self, i):
-        return pygame.Rect(6 + (i % 3) * 58, 40 + (i // 3) * 72, 54, 68)
+        return pygame.Rect(4 + (i % 4) * 44, 42 + (i // 4) * 70, 42, 66)
 
     def tap_skin(self, key):
         if key in self.skins:
