@@ -2932,7 +2932,23 @@ class Paddle:
 # ---------------------------------------------------------------
 # The game
 # ---------------------------------------------------------------
+FX_KEYS = ("freeze", "meow", "slow", "ghost", "shrink", "flash")
+
+
+def _fx_top(key):
+    """Older names for the effects on the top paddle (the computer, or your online friend)."""
+    return property(lambda self: self.fx["top"][key],
+                    lambda self, value: self.fx["top"].__setitem__(key, value))
+
+
 class App:
+    scare_until = _fx_top("freeze")
+    scare_show_until = _fx_top("meow")
+    slow_until = _fx_top("slow")
+    ghost_until = _fx_top("ghost")
+    shrink_until = _fx_top("shrink")
+    flash_until = _fx_top("flash")
+
     def __init__(self, screen=None, sounds=None, storage=None):
         self.screen = screen
         self.canvas = pygame.Surface((LW, LH))
@@ -3010,10 +3026,9 @@ class App:
         self.pow_until = 0.0
         self.pow_at = (0, 0)
         self.reveal = None              # (puck id, was it a duplicate?)
-        self.scare_until = self.scare_show_until = 0.0
-        self.slow_until = self.ghost_until = self.zig_until = 0.0
-        self.flash_until = self.roast_t = 0.0
-        self.shrink_until = 0.0
+        self.fx = {side: dict.fromkeys(FX_KEYS, 0.0) for side in ("top", "bottom")}
+        self.zig_until = 0.0
+        self.roast_t = {"top": 0.0, "bottom": 0.0}
         self.running = True
         self.state = "menu"
         # the tutorial shows the first time you play (tests use memory saves: no tutorial)
@@ -3071,6 +3086,11 @@ class App:
         self.vote_win = None
         self.vote_flip = False
         self.vote_close = pygame.Rect(3, LH // 2 - 9, 18, 18)
+        self.my_powers = False           # online: do you want puck powers on?
+        self.friend_powers = False
+        self.powers_on = False
+        self.guest_puck = "classic"
+        self.powers_rect = pygame.Rect(LW // 2 - 40, 102, 80, 24)
         # story mode screens
         self.slot_rects = [pygame.Rect(12, 50 + i * 70, LW - 24, 62) for i in range(STORY_SLOTS)]
         self.story_back = Button("BACK", 294, GREY, width=80, height=24)
@@ -3153,10 +3173,9 @@ class App:
         self.reward = 0
         self.charge = {"bottom": 0.0, "top": 0.0}
         self.pow_until = 0.0
-        self.scare_until = self.scare_show_until = 0.0
-        self.slow_until = self.ghost_until = self.zig_until = 0.0
-        self.flash_until = self.roast_t = 0.0
-        self.shrink_until = 0.0
+        self.fx = {side: dict.fromkeys(FX_KEYS, 0.0) for side in ("top", "bottom")}
+        self.zig_until = 0.0
+        self.roast_t = {"top": 0.0, "bottom": 0.0}
         if mode == 3:
             self.top_r = self.top.r = MALLET_R           # online: same size paddles
             self.again_asked = False
@@ -3391,8 +3410,16 @@ class App:
             self.sounds.play("click")
 
     def power(self):
-        """The equipped puck's power, only in 1 player mode."""
-        return self.puck if self.mode == 1 else "classic"
+        """Your puck's power (1 player, or online when you both picked POWERS ON)."""
+        return self.power_of(self.bottom)
+
+    def power_of(self, paddle):
+        """The power of the puck belonging to whoever plays this paddle."""
+        if self.mode == 1 and paddle is self.bottom:
+            return self.puck
+        if self.mode == 3 and getattr(self, "powers_on", False):
+            return self.puck if paddle is self.bottom else self.guest_puck
+        return "classic"
 
     def puck_row_rect(self, i):
         return pygame.Rect(6, 30 + i * 21 - int(round(self.puck_scroll)), LW - 12, 20)
@@ -3417,44 +3444,46 @@ class App:
                 if self.puck_row_rect(i).collidepoint(x, y) and p["id"] in self.owned:
                     self.equip(p["id"])
 
-    def flashbang(self):
-        """The roast pot puck: BANG! The computer can't see for a moment."""
-        self.roast_t = 0.0
-        self.flash_until = self.clock_s + FLASH_TIME
+    def flashbang(self, target="top"):
+        """The roast pot puck: BANG! The other player can't see for a moment."""
+        self.roast_t[target] = 0.0
+        self.fx[target]["flash"] = self.clock_s + FLASH_TIME
         self.sounds.play("bang")
 
-    def player_hit(self):
-        """You hit the puck: use its power on the computer."""
-        p = self.power()
+    def player_hit(self, paddle=None):
+        """Someone hit the puck: use their puck's power on the other player."""
+        paddle = paddle or self.bottom
+        p = self.power_of(paddle)
+        fx = self.fx["top" if paddle is self.bottom else "bottom"]
         now = self.clock_s
         if p == "ice":
-            self.slow_until = now + 1.0
+            fx["slow"] = now + 1.0
         elif p == "zoom":
             self.vx *= 1.15
             self.vy *= 1.15
         elif p == "fireice":
-            self.slow_until = now + 1.0
+            fx["slow"] = now + 1.0
             self.vx *= 1.1
             self.vy *= 1.1
         elif p == "ghost":
-            self.ghost_until = now + 0.6
+            fx["ghost"] = now + 0.6
         elif p == "zigzag":
             self.zig_until = now + 1.2
         elif p == "globe":
-            self.shrink_until = now + 2.0        # the computer's paddle shrinks!
+            fx["shrink"] = now + 2.0        # the computer's paddle shrinks!
         elif p == "rainbow":                     # a surprise power every hit
             p = random.choice(("bubble", "pizza", "donut", "snowflake", "ghosty"))
             if p == "ghosty":
-                self.ghost_until = now + 0.6
+                fx["ghost"] = now + 0.6
         if p == "bubble":
-            self.slow_until = now + 0.6
+            fx["slow"] = now + 0.6
         elif p == "pizza":
             self.vx *= 1.08
             self.vy *= 1.08
         elif p == "donut":
             self.zig_until = now + 0.6
         elif p == "snowflake":
-            self.slow_until = now + 1.5
+            fx["slow"] = now + 1.5
         elif p == "soccer":
             self.vx *= 1.06
             self.vy *= 1.06
@@ -3463,19 +3492,19 @@ class App:
             self.vx *= 1.25
             self.vy *= 1.25
         elif p == "alien":
-            self.ghost_until = now + 1.0
+            fx["ghost"] = now + 1.0
         elif p == "dragon":
             self.vx *= 1.12
             self.vy *= 1.12
-            self.slow_until = now + 1.0
-            self.shrink_until = now + 1.0
+            fx["slow"] = now + 1.0
+            fx["shrink"] = now + 1.0
         elif p == "diamond":
-            self.scare_until = now + 0.3         # frozen for a moment
-            self.shrink_until = now + 1.5
+            fx["freeze"] = now + 0.3         # frozen for a moment
+            fx["shrink"] = now + 1.5
         elif p == "cat":
             # frozen for half a second (a quarter of a second in story mode)
-            self.scare_until = now + (0.25 if self.story_opp else 0.5)
-            self.scare_show_until = now + 0.8
+            fx["freeze"] = now + (0.25 if self.story_opp else 0.5)
+            fx["meow"] = now + 0.8
             self.sounds.play("meow")
 
     def choose_level(self):
@@ -3618,13 +3647,16 @@ class App:
                     self.check_rematch()
                 if "vote" in msg and msg["vote"] in MAP_NAMES:
                     self.votes["top"] = msg["vote"]
+                    self.friend_powers = bool(msg.get("pw"))
+                    puck = msg.get("puck")
+                    self.guest_puck = puck if puck in PUCK_BY_ID else "classic"
                     self.check_votes()
             elif msg.get("again"):
                 self.friend_again = True
             elif msg.get("voted") and self.state == "vote":
                 self.votes["top"] = "voted"          # your friend picked (we don't know what)
             elif "bg" in msg:
-                self.show_vote_result(msg["bg"], msg["flip"])
+                self.show_vote_result(msg["bg"], msg["flip"], msg.get("pw", False))
             elif "s" in msg:
                 self.apply_snapshot(msg)
 
@@ -3634,6 +3666,7 @@ class App:
         self.story_opp = None
         self.votes = {"bottom": None, "top": None}
         self.vote_win = None
+        self.friend_powers = False
         self.set_state("vote")
         self.sounds.play("click")
 
@@ -3648,7 +3681,7 @@ class App:
         self.votes[side] = key
         self.sounds.play("beep")
         if self.mode == 3 and self.net_role == "guest":
-            self.net.send({"vote": key})
+            self.net.send({"vote": key, "pw": self.my_powers, "puck": self.puck})
         else:
             if self.mode == 3 and self.net:
                 self.net.send({"voted": 1})      # tell your friend you picked
@@ -3661,12 +3694,14 @@ class App:
             return
         flip = a != b
         win = random.choice((a, b)) if flip else a
+        pw = self.mode == 3 and self.my_powers and self.friend_powers
         if self.mode == 3 and self.net:
-            self.net.send({"bg": win, "flip": flip})
-        self.show_vote_result(win, flip)
+            self.net.send({"bg": win, "flip": flip, "pw": pw})
+        self.show_vote_result(win, flip, pw)
 
-    def show_vote_result(self, win, flip):
+    def show_vote_result(self, win, flip, pw=False):
         self.vote_win, self.vote_flip = win, flip
+        self.powers_on = bool(pw)
         self.vs_scene = win
         self.set_state("vote_result")
         self.sounds.play("chest")
@@ -3685,6 +3720,11 @@ class App:
                 self.go_menu()
             return
         half = LH // 2
+        if self.mode == 3 and self.powers_rect.inflate(8, 8).collidepoint(x, y):
+            if not self.votes["bottom"]:              # you can change it until you pick a map
+                self.my_powers = not self.my_powers
+                self.sounds.play("click")
+            return
         if y >= half:
             side, lx, ly = "bottom", x, y - half
         elif self.mode == 2:
@@ -3702,7 +3742,13 @@ class App:
                 "b": [round(self.bx, 2), round(self.by, 2)], "v": [round(self.vx, 3), round(self.vy, 3)],
                 "m": [round(self.bottom.cx, 2), round(self.bottom.cy, 2)],
                 "sc": [self.bottom.score, self.top.score], "w": self.winner,
-                "ch": round(self.charge.get("top", 0.0), 3), "f": self.first_serve, "snd": snd}
+                "ch": round(self.charge.get("top", 0.0), 3), "f": self.first_serve, "snd": snd,
+                "fx": [self.fx_left("top"), self.fx_left("bottom")],
+                "r": [self.bottom.r, self.top.r]}
+
+    def fx_left(self, side):
+        """How many seconds each power effect has left on one side."""
+        return [round(max(0.0, self.fx[side][k] - self.clock_s), 2) for k in FX_KEYS]
 
     def apply_snapshot(self, m):
         """Show the host's game, turned around so you're at the bottom (guest only)."""
@@ -3719,6 +3765,12 @@ class App:
         self.bottom.score, self.top.score = m["sc"][1], m["sc"][0]
         self.winner = {"bottom": "top", "top": "bottom"}.get(m["w"])
         self.charge["bottom"] = m["ch"]
+        if "fx" in m:
+            # the host's "top" is you; the host's "bottom" is your friend
+            for side, left in (("bottom", m["fx"][0]), ("top", m["fx"][1])):
+                for k, secs in zip(FX_KEYS, left):
+                    self.fx[side][k] = self.clock_s + secs if secs > 0 else 0.0
+            self.top.r, self.bottom.r = m["r"][0], m["r"][1]
         self.first_serve = m["f"]
         for name in m["snd"]:
             self.sounds.play(name)
@@ -4149,7 +4201,7 @@ class App:
                 # the guest only moves its own paddle; your friend's game does the rest
                 self.bottom.start_frame()
                 self.keyboard(dt)
-                self.bottom.glide(dt)
+                self.human_glide(self.bottom, "bottom", dt)
                 self.bottom.end_frame(dt)
                 if self.net:
                     self.net.send({"p": [round(self.bottom.cx, 2), round(self.bottom.cy, 2)]})
@@ -4159,14 +4211,19 @@ class App:
         if self.state == "paused":
             return
         self.t += secs
-        if self.state in ("serve", "play") and self.mode == 1:
-            small = self.clock_s < getattr(self, "shrink_until", 0.0)
-            base = getattr(self, "top_r", MALLET_R)
-            self.top.r = max(5, int(base * 0.55)) if small else base
-        if self.state == "play" and self.power() == "roast":
-            self.roast_t += secs
-            if self.roast_t >= ROAST_EVERY:
-                self.flashbang()
+        if self.state in ("serve", "play") and self.mode in (1, 3):
+            for paddle, side, base in ((self.top, "top", getattr(self, "top_r", MALLET_R)),
+                                       (self.bottom, "bottom", MALLET_R)):
+                if side == "bottom" and self.mode != 3:
+                    continue
+                small = self.clock_s < self.fx[side]["shrink"]
+                paddle.r = max(5, int(base * 0.55)) if small else base
+        if self.state == "play":
+            for owner, target in ((self.bottom, "top"), (self.top, "bottom")):
+                if self.power_of(owner) == "roast":
+                    self.roast_t[target] += secs
+                    if self.roast_t[target] >= ROAST_EVERY:
+                        self.flashbang(target)
         self.update_particles(dt)
         if self.state == "cutscene" and self.cut:
             scene = CUTSCENES[self.cut["id"]][self.cut["page"]][0]
@@ -4209,9 +4266,9 @@ class App:
         self.top.start_frame()
         self.keyboard(dt)
         if not self.bottom_ai:
-            self.bottom.glide(dt)
+            self.human_glide(self.bottom, "bottom", dt)
         if self.mode in (2, 3):
-            self.top.glide(dt)
+            self.human_glide(self.top, "top", dt)
         if self.mode == 1:
             self.ai(self.top, dt, coming=self.vy < 0)
         if self.bottom_ai:
@@ -4244,6 +4301,16 @@ class App:
     def send_snapshot(self):
         if self.mode == 3 and self.net_role == "host" and self.net:
             self.net.send(self.snapshot())
+
+    def human_glide(self, paddle, side, dt):
+        """Move a real player's paddle. Online, puck powers can freeze or slow it."""
+        if self.mode == 3:
+            fx = self.fx[side]
+            if self.clock_s < fx["freeze"] or self.clock_s < fx["flash"] - FLASH_TIME / 3:
+                return
+            if self.clock_s < fx["slow"]:
+                dt *= 0.5
+        paddle.glide(dt)
 
     def is_human(self, paddle):
         """Only real players get a power bar - never the computer."""
@@ -4340,14 +4407,18 @@ class App:
                                    self.by + BALL / 2 + random.uniform(-2, 2),
                                    random.uniform(-0.3, 0.3), random.uniform(-0.3, 0.3),
                                    random.uniform(8, 16), col])
-        p = self.power()
-        if p == "zigzag" and self.clock_s < self.zig_until:
+        if self.clock_s < self.zig_until:
             self.vx += math.cos(self.clock_s * 14) * 0.45 * dt
-        if p == "magnet" and self.by + BALL / 2 < LH / 2:
-            dx = (self.bx + BALL / 2) - self.top.cx
-            dy = (self.by + BALL / 2) - self.top.cy
-            if abs(dx) < 34 and abs(dy) < 60:
-                self.vx += (0.12 if dx >= 0 else -0.12) * dt
+        for owner, other in ((self.bottom, self.top), (self.top, self.bottom)):
+            # magnet: the puck slides away from the other player's paddle
+            if self.power_of(owner) != "magnet":
+                continue
+            on_their_side = (self.by + BALL / 2 < LH / 2) == (other is self.top)
+            if on_their_side:
+                dx = (self.bx + BALL / 2) - other.cx
+                dy = (self.by + BALL / 2) - other.cy
+                if abs(dx) < 34 and abs(dy) < 60:
+                    self.vx += (0.12 if dx >= 0 else -0.12) * dt
         self.vx = clamp(self.vx, -self.max_speed, self.max_speed)
         # Move in small steps so a fast ball never skips through a paddle
         steps = max(1, int(math.ceil(max(abs(self.vx), abs(self.vy)) * dt)))
@@ -4431,8 +4502,7 @@ class App:
                 self.pow_at = (self.bx + BALL / 2, self.by + BALL / 2)
                 self.sparks(self.bx + BALL / 2, self.by + BALL / 2, YELLOW, 16)
                 self.sounds.play("go")
-        if paddle is self.bottom:
-            self.player_hit()
+        self.player_hit(paddle)
         # the other paddle's computer brain aims a little differently each time
         other = self.top if paddle is self.bottom else self.bottom
         other.err = random.uniform(-self.ai_aim, self.ai_aim)
@@ -4635,9 +4705,12 @@ class App:
         self.top.draw(c)
         self.bottom.draw(c)
         if self.state in ("play", "paused", "serve"):
-            ghosting = (self.power() == "ghost" and self.clock_s < self.ghost_until)
-            draw_puck(c, self.bx + BALL / 2, self.by + BALL / 2, self.puck,
-                      alpha=70 if ghosting else 255)
+            alpha = 255
+            if self.clock_s < self.fx["bottom"]["ghost"]:
+                alpha = 25                      # your friend's ghost puck: you can hardly see it!
+            elif self.clock_s < self.ghost_until:
+                alpha = 70                      # your ghost puck tricking the other side
+            draw_puck(c, self.bx + BALL / 2, self.by + BALL / 2, self.puck, alpha=alpha)
         if self.state in ("serve", "play", "paused"):
             if self.is_human(self.bottom):
                 self.draw_power_bar(c, pygame.Rect(LW - 9, LH - 112, 6, 100), self.charge["bottom"])
@@ -4653,17 +4726,27 @@ class App:
             cat = pixel_art(CAT_SCARE, size)
             c.blit(cat, cat.get_rect(center=(int(self.top.cx), 70)))
             draw_text(c, "MEOW!", 3, WHITE, LW // 2, 112)
+        meow = self.fx["bottom"]["meow"]
+        if self.clock_s < meow and self.state == "play":
+            # your friend's cat puck scares YOU
+            grow = min(1.0, (meow - self.clock_s) / 0.7 * 4)
+            cat = pixel_art(CAT_SCARE, 2 + int(grow * 2))
+            c.blit(cat, cat.get_rect(center=(int(self.bottom.cx), LH - 70)))
+            draw_text(c, "MEOW!", 3, WHITE, LW // 2, LH - 112)
 
     def draw_flash(self, c):
-        left = self.flash_until - self.clock_s
-        if left <= 0 or self.state != "play":
+        if self.state != "play":
             return
-        fade = min(1.0, left / (FLASH_TIME * 0.6))
-        glare = pygame.Surface((LW, LH // 2), pygame.SRCALPHA)
-        glare.fill((255, 255, 240, int(235 * fade)))
-        c.blit(glare, (0, 0))                        # only the computer's side goes white
-        if left > FLASH_TIME * 0.4:
-            draw_text(c, "BANG!", 4, (255, 150, 60), LW // 2, 70)
+        for side, y0, text_y in (("top", 0, 70), ("bottom", LH // 2, LH - 70)):
+            left = self.fx[side]["flash"] - self.clock_s
+            if left <= 0:
+                continue
+            fade = min(1.0, left / (FLASH_TIME * 0.6))
+            glare = pygame.Surface((LW, LH // 2), pygame.SRCALPHA)
+            glare.fill((255, 255, 240, int(235 * fade)))
+            c.blit(glare, (0, y0))                   # only the flashbanged side goes white
+            if left > FLASH_TIME * 0.4:
+                draw_text(c, "BANG!", 4, (255, 150, 60), LW // 2, text_y)
 
     def draw_serve(self, c):
         left = SERVE_TIME - self.t
@@ -4861,17 +4944,26 @@ class App:
             c.blit(pygame.transform.rotate(self.draw_vote_half("top"), 180), (0, 0))
         else:
             c.fill((40, 18, 46), (0, 0, LW, half))
-            draw_text(c, "YOUR FRIEND", 2, PINK, LW // 2, 50)
+            draw_text(c, "YOUR FRIEND", 2, PINK, LW // 2, 18)
             if self.votes["top"] or self.vote_win:
-                draw_text(c, "PICKED A MAP!", 2, GREEN, LW // 2, 80)
+                draw_text(c, "PICKED A MAP!", 2, GREEN, LW // 2, 38)
                 if not self.votes["bottom"] and int(self.t * 2) % 2 == 0:
-                    draw_text(c, "THEY'RE WAITING FOR YOU!", 1, YELLOW, LW // 2, 112)
-                    draw_text(c, "PICK A MAP BELOW", 1, YELLOW, LW // 2, 124)
+                    draw_text(c, "THEY'RE WAITING FOR YOU!", 1, YELLOW, LW // 2, 56)
+                    draw_text(c, "PICK A MAP BELOW", 1, YELLOW, LW // 2, 66)
             else:
                 dots = "." * (1 + int(self.t * 2) % 3)
-                draw_text(c, "IS PICKING" + dots, 1, WHITE, LW // 2, 80)
+                draw_text(c, "IS PICKING" + dots, 1, WHITE, LW // 2, 38)
                 if self.votes["bottom"] and int(self.t * 2) % 2 == 0:
-                    draw_text(c, "WAITING FOR YOUR FRIEND", 1, YELLOW, LW // 2, 120)
+                    draw_text(c, "WAITING FOR YOUR FRIEND", 1, YELLOW, LW // 2, 58)
+            # puck powers: on only if you BOTH pick ON
+            draw_text(c, "PUCK POWERS?", 1, WHITE, LW // 2, 92)
+            r = self.powers_rect
+            on = self.my_powers
+            pygame.draw.rect(c, DARK, r.move(2, 2))
+            pygame.draw.rect(c, GREEN if on else GREY, r)
+            pygame.draw.rect(c, WHITE, r, 1)
+            draw_text(c, "ON" if on else "OFF", 2, DARK if on else WHITE, r.centerx, r.centery)
+            draw_text(c, "BOTH PICK ON TO USE THEM", 1, GREY, LW // 2, 136)
         c.fill(NET, (0, half - 1, LW, 2))
         r = self.vote_close                              # an X to go back
         pygame.draw.rect(c, DARK, r.move(1, 1))
@@ -4891,6 +4983,12 @@ class App:
             top_line = "COIN FLIP!" if self.vote_flip else "YOU BOTH PICKED"
             draw_text(c, top_line, 1, WHITE, LW // 2, y - 10 if not flip else y + 10, flip=flip)
             draw_text(c, name + "!", 3, YELLOW, LW // 2, y + 8 if not flip else y - 8, flip=flip)
+        if self.mode == 3:
+            box = pygame.Rect(0, 0, 120, 20)
+            box.center = (LW // 2, LH // 2 + 90)
+            c.fill(DARK, box)
+            draw_text(c, "POWERS ON!" if self.powers_on else "NO POWERS", 1,
+                      GREEN if self.powers_on else GREY, LW // 2, box.centery)
 
     def draw_online_code(self, c):
         draw_text(c, "ONLINE", 3, (60, 200, 200), LW // 2, 14)
@@ -5705,7 +5803,7 @@ class App:
         draw_text(c, "USING: " + info["name"], 2, YELLOW, LW // 2, 237)
         draw_text(c, info["desc"][0], 1, WHITE, LW // 2, 253)
         draw_text(c, info["desc"][1], 1, WHITE, LW // 2, 263)
-        draw_text(c, "POWERS WORK IN 1 PLAYER", 1, GREY, LW // 2, 276)
+        draw_text(c, "POWERS: 1 PLAYER + ONLINE", 1, GREY, LW // 2, 276)
         self.pucks_back.draw(c)
 
     def draw_level(self, c):
