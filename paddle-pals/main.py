@@ -4665,7 +4665,7 @@ class App:
 
     def draw_online_code(self, c):
         draw_text(c, "ONLINE", 3, (60, 200, 200), LW // 2, 14)
-        draw_text(c, "YOU AND YOUR FRIEND TYPE", 1, WHITE, LW // 2, 29)
+        draw_text(c, "BOTH OF YOU TYPE THE SAME CODE", 1, WHITE, LW // 2, 29)
         box = pygame.Rect(8, 36, LW - 16, 24)
         pygame.draw.rect(c, (24, 20, 58), box)
         pygame.draw.rect(c, (60, 200, 200), box, 1)
