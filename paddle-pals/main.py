@@ -1898,6 +1898,29 @@ CODE_MAX = 12
 # homemade meme-style sounds for the PALS puck
 MEME_SOUNDS = ["meme_boom", "meme_bruh", "meme_horn", "meme_slide",
                "meme_bonk", "meme_oof", "meme_sad", "meme_boing"]
+# achievements: (id, name, what to do, coins). Checked by App.achievement_progress.
+ACHIEVEMENTS = [
+    ("first_win", "FIRST WIN", "BEAT THE COMPUTER", 500),
+    ("win10", "WINNER", "WIN 10 GAMES", 2000),
+    ("win50", "CHAMPION", "WIN 50 GAMES", 10000),
+    ("hard", "HARD MODE HERO", "WIN ON HARD", 3000),
+    ("goals100", "SHARPSHOOTER", "SCORE 100 GOALS", 3000),
+    ("pow", "POW!", "HIT A BIG POWER SHOT", 500),
+    ("trick", "TRICK SHOT", "SCORE OFF A WALL", 1000),
+    ("chest1", "TREASURE", "OPEN A CHEST", 500),
+    ("chest20", "CHEST HUNTER", "OPEN 20 CHESTS", 5000),
+    ("pucks10", "COLLECTOR", "OWN 10 PUCKS", 3000),
+    ("legend", "LEGENDARY!", "GET A LEGENDARY PUCK", 5000),
+    ("diamond", "SHINY!", "FIND THE DIAMOND PUCK", 20000),
+    ("skin", "LOOKING GOOD", "BUY A PADDLE SKIN", 1000),
+    ("octo", "OCTO SMASHER", "BEAT ????? IN STORY", 2000),
+    ("world", "WORLD CHAMP", "FINISH CHAPTER 4", 5000),
+    ("online", "ONLINE WINNER", "WIN AN ONLINE GAME", 2000),
+    ("daily7", "7 DAYS IN A ROW", "CLAIM 7 DAILY GIFTS", 5000),
+]
+ACH_BY_ID = {a[0]: a for a in ACHIEVEMENTS}
+STAT_NAMES = ("wins", "hard_wins", "goals", "pow", "trick", "chests", "online_wins")
+
 # the daily gift: coins for day 1..7 in a row (day 7 and up keep the biggest prize)
 DAILY = [500, 750, 1000, 1500, 2000, 2500, 5000]
 
@@ -2087,6 +2110,7 @@ BOSS_SCENES = ("stranger", "octo_reveal", "c2_hazel", "c2_reveal", "c3_chicken",
 STORY_SLOTS = 3
 MENU_STATES = ("menu", "level", "chest", "opening", "pucks", "sound", "code", "tutorial",
                "online_code", "online_wait", "vote", "vote_result", "daily", "skins",
+               "achievements",
                "story_slots", "story_pick", "story_home", "cutscene", "versus")
 
 
@@ -3104,6 +3128,12 @@ class App:
         if self.skin not in self.skins:
             self.skin = "classic"
         self.skin_sel = None             # a skin you tapped in the shop
+        stats = saved.get("stats") or {}
+        self.stats = {k: int(stats.get(k, 0)) for k in STAT_NAMES}
+        self.achieved = [a for a in saved.get("achieved", []) if a in ACH_BY_ID]
+        self.toasts = []                 # achievement pop-ups waiting to show: [id, time left]
+        self.trophy_rect = pygame.Rect(14, 3, 20, 17)
+        self.ach_back = Button("BACK", 306, GREY, width=80, height=20)
         self.friend_skin = "classic"     # your online friend's skin
         if self.puck not in self.owned:
             self.puck = "classic"
@@ -3352,6 +3382,10 @@ class App:
             self.key_down(e.key)
 
     def key_down(self, key):
+        if self.state == "achievements":
+            if key in (pygame.K_ESCAPE, pygame.K_RETURN, pygame.K_SPACE):
+                self.go_menu()
+            return
         if self.state == "daily":
             if key in (pygame.K_RETURN, pygame.K_SPACE):
                 if self.daily_ready():
@@ -3503,12 +3537,14 @@ class App:
                            "music_vol": round(self.music_vol, 2),
                            "sfx_vol": round(self.sfx_vol, 2),
                            "tutorial_seen": self.tutorial_seen,
-                           "daily_last": self.daily_last, "daily_streak": self.daily_streak})
+                           "daily_last": self.daily_last, "daily_streak": self.daily_streak,
+                           "stats": self.stats, "achieved": self.achieved})
 
     def open_chest(self, rng=random):
         if self.coins < CHEST_COST:
             return False
         self.coins -= CHEST_COST
+        self.stat("chests")
         pid = roll_puck(rng)
         dup = pid in self.owned
         if dup:
@@ -3810,6 +3846,87 @@ class App:
             elif "s" in msg:
                 self.apply_snapshot(msg)
 
+    # ---------- achievements ----------
+    def stat(self, name, n=1):
+        self.stats[name] = self.stats.get(name, 0) + n
+
+    def achievement_progress(self, aid):
+        """(how far you are, the goal) for one achievement."""
+        st = self.stats
+        done = lambda flag: sum(1 for s in self.story if s and s.get(flag))
+        return {
+            "first_win": (st["wins"], 1), "win10": (st["wins"], 10), "win50": (st["wins"], 50),
+            "hard": (st["hard_wins"], 1), "goals100": (st["goals"], 100), "pow": (st["pow"], 1),
+            "trick": (st["trick"], 1), "chest1": (st["chests"], 1), "chest20": (st["chests"], 20),
+            "pucks10": (len(self.owned), 10),
+            "legend": (sum(1 for p in self.owned if PUCK_BY_ID[p]["rarity"] in ("LEGENDARY", "MYTHIC")), 1),
+            "diamond": (1 if "diamond" in self.owned else 0, 1),
+            "skin": (len(self.skins) - 1, 1),
+            "octo": (1 if "octo" in self.owned else 0, 1),
+            "world": (done("done4"), 1),
+            "online": (st["online_wins"], 1),
+            "daily7": (self.daily_streak, 7),
+        }[aid]
+
+    def check_achievements(self):
+        """Give any achievements you've just earned (with their coins)."""
+        new = False
+        for aid, name, what, coins in ACHIEVEMENTS:
+            if aid in self.achieved:
+                continue
+            have, goal = self.achievement_progress(aid)
+            if have >= goal:
+                self.achieved.append(aid)
+                self.coins += coins
+                self.toasts.append([aid, 3.0])
+                new = True
+        if new:
+            self.save()
+            self.sounds.play("coin")
+
+    def update_toasts(self, secs):
+        if self.toasts:
+            self.toasts[0][1] -= secs
+            if self.toasts[0][1] <= 0:
+                self.toasts.pop(0)
+
+    def draw_toast(self, c):
+        if not self.toasts:
+            return
+        aid, left = self.toasts[0]
+        _, name, what, coins = ACH_BY_ID[aid]
+        slide = min(1.0, (3.0 - left) * 5, left * 5)        # slides in and out from the top
+        box = pygame.Rect(6, int(-40 + 46 * slide), LW - 12, 38)
+        c.fill(DARK, box.move(2, 2))
+        c.fill((60, 40, 110), box)
+        pygame.draw.rect(c, YELLOW, box, 2)
+        draw_trophy(c, box.x + 14, box.y + 20, 1)
+        draw_text(c, "ACHIEVEMENT!", 1, YELLOW, box.centerx + 10, box.y + 8)
+        draw_text(c, name, fit_size(name, box.w - 34, (2, 1)), WHITE, box.centerx + 10, box.y + 20)
+        draw_text(c, "+%d COINS" % coins, 1, GREEN, box.centerx + 10, box.y + 31)
+
+    def draw_achievements(self, c):
+        got = len(self.achieved)
+        draw_text(c, "ACHIEVEMENTS", 2, YELLOW, LW // 2, 10)
+        draw_text(c, "%d OF %d" % (got, len(ACHIEVEMENTS)), 1, GREY, LW // 2, 22)
+        for i, (aid, name, what, coins) in enumerate(ACHIEVEMENTS):
+            r = pygame.Rect(4, 28 + i * 15, LW - 8, 14)
+            done = aid in self.achieved
+            c.fill((40, 70, 50) if done else (24, 20, 58), r)
+            if done:
+                pygame.draw.circle(c, YELLOW, (r.x + 7, r.centery), 5)
+                pygame.draw.lines(c, DARK, False, [(r.x + 4, r.centery), (r.x + 6, r.centery + 2),
+                                                   (r.x + 10, r.centery - 2)], 1)
+            else:
+                pygame.draw.circle(c, (70, 70, 110), (r.x + 7, r.centery), 5, 1)
+            c.blit(text_surface(name, 1, YELLOW if done else WHITE), (r.x + 15, r.y + 1))
+            c.blit(text_surface(what, 1, GREY), (r.x + 15, r.y + 8))
+            have, goal = self.achievement_progress(aid)
+            right = "+%d" % coins if done or goal == 1 else "%d/%d" % (min(have, goal), goal)
+            t = text_surface(right, 1, GREEN if done else ORANGE)
+            c.blit(t, (r.right - t.get_width() - 3, r.y + 4))
+        self.ach_back.draw(c)
+
     # ---------- the daily gift ----------
     def daily_ready(self, day=None):
         return self.daily_last != str(day or today())
@@ -3951,6 +4068,14 @@ class App:
             self.sounds.play(name)
 
     def pointer_down(self, pid, x, y, finger=False):
+        if self.state == "achievements":
+            if self.ach_back.hit(x, y):
+                self.go_menu()
+            return
+        if self.state == "menu" and self.trophy_rect.inflate(6, 6).collidepoint(x, y):
+            self.set_state("achievements")
+            self.sounds.play("click")
+            return
         if self.state == "skins":
             for i, key in enumerate(SKIN_ORDER):
                 if self.skin_rect(i).collidepoint(x, y):
@@ -4392,6 +4517,10 @@ class App:
                 self.set_state("daily")              # today's gift is waiting!
         self.update_net(dt)
         self.update_votes()
+        self.update_toasts(secs)
+        if self.state in MENU_STATES or self.state in ("over", "story_home", "cutscene"):
+            if int(self.clock_s * 2) != int((self.clock_s - secs) * 2):
+                self.check_achievements()            # twice a second, not during a game
         if not self.back_pay_saved:
             self.back_pay_saved = True
             self.save()                              # keep the chapter prizes you were given
@@ -4698,6 +4827,8 @@ class App:
             self.vx *= boost
             self.vy *= boost
             self.charge[side] = 0.0
+            if p > 0.6 and paddle is self.bottom:
+                self.stat("pow")
             if p > 0.6:
                 self.pow_until = self.clock_s + 0.6
                 self.pow_at = (self.bx + BALL / 2, self.by + BALL / 2)
@@ -4722,6 +4853,8 @@ class App:
 
     def point(self, scorer, loser):
         scorer.score += 1
+        if scorer is self.bottom and self.is_human(self.bottom) and self.mode in (1, 3):
+            self.stat("goals")
         self.sparks(self.bx + BALL / 2, clamp(self.by, 4, LH - 4), scorer.color, 18)
         if scorer.score >= self.goal_target(scorer):
             self.winner = "bottom" if scorer is self.bottom else "top"
@@ -4729,6 +4862,13 @@ class App:
             self.set_state("over")
             self.sounds.play("win")
             self.reward = 0
+            if self.winner == "bottom" and not self.bottom_ai:
+                if self.mode == 1:
+                    self.stat("wins")
+                    if self.level == "HARD" and not self.story_opp:
+                        self.stat("hard_wins")
+                elif self.mode == 3:
+                    self.stat("online_wins")
             self.taunt = False
             if self.story_opp == "octo":
                 slot = self.story[self.story_slot]
@@ -4853,6 +4993,8 @@ class App:
             self.draw_daily(c)
         elif self.state == "skins":
             self.draw_skins(c)
+        elif self.state == "achievements":
+            self.draw_achievements(c)
         elif self.state == "vote":
             self.draw_vote(c)
         elif self.state == "vote_result":
@@ -4884,6 +5026,7 @@ class App:
 
         for p in self.particles:
             c.fill(p[5], (int(p[0]), int(p[1]), 2, 2))
+        self.draw_toast(c)
 
     def draw_field(self, c):
         half = LH // 2
@@ -5092,6 +5235,11 @@ class App:
         pygame.draw.rect(c, DARK, r.move(1, 1))
         pygame.draw.rect(c, GREEN, r)
         draw_text(c, "HOW", 1, DARK, r.centerx + 1, r.centery)
+        # the achievements button: a little trophy
+        r = self.trophy_rect
+        pygame.draw.rect(c, DARK, r.move(1, 1))
+        pygame.draw.rect(c, (120, 80, 170), r)
+        draw_trophy(c, r.centerx, r.centery + 1, 1)
         # the tiny secret button in the top left corner
         r = self.secret_rect
         pygame.draw.rect(c, (60, 60, 110), r)
