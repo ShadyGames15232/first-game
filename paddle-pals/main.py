@@ -3048,6 +3048,7 @@ class App:
         self.online_msg = ("", WHITE)
         self.online_cancel = Button("CANCEL", 294, GREY, width=100, height=24)
         self.again_asked = False
+        self.friend_again = False
         # voting for a map (2 players and online)
         self.vs_scene = None
         self.votes = {"bottom": None, "top": None}
@@ -3143,6 +3144,7 @@ class App:
         if mode == 3:
             self.top_r = self.top.r = MALLET_R           # online: same size paddles
             self.again_asked = False
+            self.friend_again = False
             self.net_sounds[:] = []
         self.reset_ball(random.choice((-1, 1)))
         self.animals = [[name, random.uniform(0, LW), y, speed, random.uniform(0, 6)]
@@ -3559,12 +3561,19 @@ class App:
             self.go_menu()
 
     def online_again(self):
-        if self.net_role == "host":
-            self.start(3)
-        else:
-            self.again_asked = True
+        """You pressed PLAY AGAIN. The next match starts when you BOTH have."""
+        if self.again_asked:
+            return
+        self.again_asked = True
+        if self.net:
             self.net.send({"again": 1})
-            self.sounds.play("click")
+        self.sounds.play("click")
+        self.check_rematch()
+
+    def check_rematch(self):
+        if self.net_role == "host" and self.again_asked and self.friend_again \
+                and self.state == "over":
+            self.start(3)
 
     def update_net(self, dt):
         if not self.net:
@@ -3589,10 +3598,13 @@ class App:
                     x, y = msg["p"]
                     self.top.target = (LW - x, LH - y)
                 if msg.get("again") and self.state == "over":
-                    self.start(3)
+                    self.friend_again = True             # your friend wants a rematch
+                    self.check_rematch()
                 if "vote" in msg and msg["vote"] in MAP_NAMES:
                     self.votes["top"] = msg["vote"]
                     self.check_votes()
+            elif msg.get("again"):
+                self.friend_again = True
             elif msg.get("voted") and self.state == "vote":
                 self.votes["top"] = "voted"          # your friend picked (we don't know what)
             elif "bg" in msg:
@@ -3683,7 +3695,7 @@ class App:
         if self.state != m["s"]:
             self.state = m["s"]
             if self.state == "serve":
-                self.again_asked = False
+                self.again_asked = self.friend_again = False
         self.t = m["t"]
         self.bx, self.by = LW - BALL - m["b"][0], LH - BALL - m["b"][1]
         self.vx, self.vy = -m["v"][0], -m["v"][1]
@@ -4706,6 +4718,9 @@ class App:
                 draw_text(c, "YOUR FRIEND WINS", 1, WHITE, LW // 2, LH - 58)
             if self.again_asked:
                 draw_text(c, "WAITING FOR YOUR FRIEND...", 1, YELLOW, LW // 2, 70)
+            elif self.friend_again and int(self.t * 2) % 2 == 0:
+                draw_text(c, "YOUR FRIEND WANTS", 2, YELLOW, LW // 2, 62)
+                draw_text(c, "TO PLAY AGAIN!", 2, YELLOW, LW // 2, 80)
         else:
             top_won = self.winner == "top"
             draw_text(c, "YOU WIN!" if top_won else "GOOD GAME!", 3,
