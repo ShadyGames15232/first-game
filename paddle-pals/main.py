@@ -2446,6 +2446,8 @@ def draw_hero(surf, hero, cx, cy, scale=3):
 def draw_portrait(surf, key, rect, name, color):
     """A framed head-and-shoulders picture of someone, with their name."""
     rows = person_art(key)
+    while rows and set(rows[0]) == {"."}:
+        rows = rows[1:]                         # start at the top of their head
     width = len(rows[0])
     if width >= 20:
         x0 = (width - 20) // 2                  # the big guy is wider: take the middle
