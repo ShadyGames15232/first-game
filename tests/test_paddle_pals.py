@@ -1800,7 +1800,7 @@ def test_chapter_five_and_the_end():
     assert app.state == "story_home"
     app.render()
     assert app.story_play.label == "PLAY AGAIN"
-    for where in ("FACTORY", "LAB"):
+    for where in ("FACTORY", "LAB", "POWER", "THRONE"):
         game.background(where)
 
 

@@ -360,6 +360,8 @@ LEVEL_ANIMALS = {
     "MOON": [("space cat", 60, 0.15), ("space dog", 285, -0.12)],
     "LAB": [("fish", 40, 0.3), ("octopus", 80, -0.12)],
     "FACTORY": [],
+    "POWER": [],
+    "THRONE": [],
     "EASY": [("bunny", 52, 0.22), ("butterfly", 118, -0.35), ("ladybug", 200, 0.15),
              ("snail", 236, -0.08), ("bunny", 274, -0.18)],
     "MEDIUM": [("fish", 50, 0.3), ("turtle", 110, -0.15), ("octopus", 205, 0.12),
@@ -1942,7 +1944,7 @@ OPPONENTS.update({
         ".......KKKKKK.......",
                  ]),
     "sparky": dict(name="SPARKY", short="SPARKY", tag="FULL OF ELECTRICITY! BZZZT!",
-                   color=(255, 220, 90), scene="FACTORY", ai_speed=3.3, aim=13.5, predict=True,
+                   color=(255, 220, 90), scene="POWER", ai_speed=3.3, aim=13.5, predict=True,
                    tricky=0.47, max=6.6, speed_up=1.083, art=[
         "....................",
         "....................",
@@ -2030,7 +2032,7 @@ OPPONENTS.update({
         "....KKKK.....KKKK...",
                   ]),
     "octobot": dict(name="OCTO-BOT 3000", short="OCTO-BOT", tag="OCTO IN A GIANT ROBOT!",
-                    color=(230, 50, 50), scene="LAB", ai_speed=3.9, aim=10, predict=True,
+                    color=(230, 50, 50), scene="THRONE", ai_speed=3.9, aim=10, predict=True,
                     tricky=0.6, max=7.1, speed_up=1.09, r=16, art=[
         "..........KKKKrKKKKK..........",
         "........KKccccccccccKK........",
@@ -2324,7 +2326,8 @@ CUTSCENES.update({
         ("continued", "TO BE CONTINUED..."),
     ],
 })
-PLACE_NAMES = {"FACTORY": "ROBOT FACTORY", "LAB": "SECRET LAB",
+PLACE_NAMES = {"FACTORY": "ROBOT FACTORY", "LAB": "SECRET LAB", "POWER": "POWER ROOM",
+               "THRONE": "OCTO'S THRONE ROOM",
                "SNOW": "SNOWY MOUNTAINS", "BEACH": "SUNNY BEACH", "VOLCANO": "THE VOLCANO",
                "MOON": "THE MOON"}
 CUTSCENES.update({
@@ -2338,6 +2341,7 @@ CUTSCENES.update({
         ("visit:bolt", "BOLT: BEEP BOOP! PRISONER ESCAPING! YOU MUST BEAT ME FIRST!"),
     ],
     "c5_sparky": [
+        ("place:POWER", "{HERO} SNUCK INTO THE POWER ROOM. IT'S BUZZING!"),
         ("visit:sparky", "SPARKY: BZZZT! I'M FULL OF ELECTRICITY! YOU WON'T GET PAST ME!"),
     ],
     "c5_lab": [
@@ -2346,14 +2350,15 @@ CUTSCENES.update({
         ("visit:shark", "ROBO-SHARK: CHOMP CHOMP! NOBODY GETS PAST ME!"),
     ],
     "c5_boss": [
-        ("at:LAB:octo", "OCTO: YOU ESCAPED?! FINE. MEET MY BEST INVENTION EVER..."),
+        ("place:THRONE", "AT THE END OF THE LAB WAS OCTO'S THRONE ROOM..."),
+        ("at:THRONE:octo", "OCTO: YOU ESCAPED?! FINE. MEET MY BEST INVENTION EVER..."),
         ("octobot_reveal", "THE OCTO-BOT 3000!!!"),
         ("octobot_reveal", "OCTO: I'M INSIDE A GIANT ROBOT NOW! YOU CAN'T BEAT ME!"),
     ],
     "c5_end": [
         ("octobot_down", "CLANK! BOING! THE OCTO-BOT 3000 FELL TO PIECES!"),
-        ("at:LAB:octo", "OCTO: ...YOU WIN, {HERO}. YOU REALLY ARE THE BEST."),
-        ("at:LAB:octo", "OCTO: I'M SORRY I GRABBED YOU. CAN WE BE FRIENDS?"),
+        ("at:THRONE:octo", "OCTO: ...YOU WIN, {HERO}. YOU REALLY ARE THE BEST."),
+        ("at:THRONE:octo", "OCTO: I'M SORRY I GRABBED YOU. CAN WE BE FRIENDS?"),
         ("friends", "{HERO} AND OCTO SHOOK HANDS. NOW THEY'RE FRIENDS!"),
         ("party_octo", "BACK HOME, THE PARTY STARTED AGAIN - AND OCTO CAME TOO!"),
         ("legend", "{HERO} IS NOW A PADDLE PALS LEGEND!"),
@@ -2385,7 +2390,7 @@ MOVIE = [
     ("VOLCANO", ["HERO", "larry"], "LAVA LARRY AT THE VOLCANO..."),
     ("MOON", ["ace", "HERO", "max"], "...AND MAX STARR, ON THE MOON!"),
     ("FACTORY", ["bolt", "HERO", "sparky"], "OCTO CAME BACK AND GRABBED {HERO}! BUT {HERO} ESCAPED..."),
-    ("LAB", ["HERO", "octobot"], "...AND BEAT THE GIANT OCTO-BOT 3000!"),
+    ("THRONE", ["HERO", "octobot"], "...AND BEAT THE GIANT OCTO-BOT 3000!"),
     ("STADIUM", ["HERO", "octo"], "AND IN THE END, OCTO BECAME {HERO}'S FRIEND."),
 ]
 CREDITS_MOVIE_AT = CREDIT_STAR + ((len(CAST) + 1) // 2) * CAST_EACH
@@ -2832,6 +2837,66 @@ def make_factory():
     return s
 
 
+def make_power():
+    """Sparky's power room: humming machines and crackling electricity."""
+    rng = random.Random(17)
+    s = pygame.Surface((LW, LH))
+    for y in range(110):
+        s.fill((20 + y // 6, 18, 40 + y // 4), (0, y, LW, 1))
+    for x in (20, 90, 160):                                        # tesla coils
+        s.fill((120, 120, 140), (x - 4, 40, 8, 66))
+        for k in range(5):
+            s.fill((200, 120, 60), (x - 7, 46 + k * 11, 14, 4))
+        pygame.draw.circle(s, (170, 170, 190), (x, 36), 9)
+        pygame.draw.circle(s, (220, 220, 240), (x - 3, 33), 3)
+    for x0, x1 in ((20, 90), (90, 160)):                           # lightning between them
+        pts, x, y = [], x0, 36
+        while x < x1:
+            pts.append((x, y))
+            x += rng.randint(6, 12)
+            y = 36 + rng.randint(-8, 8)
+        pts.append((x1, 36))
+        pygame.draw.lines(s, (255, 240, 120), False, pts, 2)
+        pygame.draw.lines(s, WHITE, False, pts, 1)
+    s.fill((45, 40, 70), (0, 110, LW, LH - 110))                   # rubber floor tiles
+    for y in range(110, LH, 18):
+        for x in range(0 if (y // 18) % 2 else 9, LW, 18):
+            s.fill((52, 46, 80), (x, y, 9, 9))
+    for x in range(0, LW, 16):                                     # yellow danger stripes
+        pygame.draw.polygon(s, (240, 200, 40), [(x, 106), (x + 8, 106), (x + 2, 112), (x - 6, 112)])
+    for _ in range(25):                                            # little sparks
+        s.fill((255, 240, 120), (rng.randrange(LW), rng.randrange(110), 1, 1))
+    return s
+
+
+def make_throne():
+    """Octo's throne room: the final boss arena."""
+    rng = random.Random(18)
+    s = pygame.Surface((LW, LH))
+    for y in range(LH):
+        f = y / LH
+        s.fill((int(40 + 30 * f), int(10 + 10 * f), int(60 + 30 * f)), (0, y, LW, 1))
+    # a giant octopus logo on the wall
+    pygame.draw.circle(s, (120, 60, 160), (LW // 2, 50), 26)
+    for k in range(8):
+        x = LW // 2 - 28 + k * 8
+        pygame.draw.line(s, (120, 60, 160), (x + 4, 66), (x + (k % 3 - 1) * 4, 96), 4)
+    s.fill((230, 50, 50), (LW // 2 - 11, 44, 7, 6))                # glowing red eyes
+    s.fill((230, 50, 50), (LW // 2 + 5, 44, 7, 6))
+    for x in (12, 168):                                            # purple flames on torches
+        s.fill((110, 90, 70), (x - 2, 40, 4, 40))
+        pygame.draw.circle(s, (200, 110, 255), (x, 36), 6)
+        pygame.draw.circle(s, (255, 200, 255), (x, 36), 3)
+    s.fill((60, 30, 70), (0, 108, LW, 4))
+    for y in range(112, LH, 22):                                   # a checkered boss floor
+        for x in range(0 if (y // 22) % 2 else 22, LW, 44):
+            s.fill((70, 40, 90), (x, y, 22, 22))
+    pygame.draw.rect(s, (230, 50, 50), (2, 112, LW - 4, LH - 114), 1)   # glowing red border
+    for _ in range(40):
+        s.fill((200, 120, 255), (rng.randrange(LW), rng.randrange(105), 1, 1))
+    return s
+
+
 def make_lab():
     rng = random.Random(16)
     s = pygame.Surface((LW, LH))
@@ -2866,7 +2931,8 @@ def background(level):
         maker = {"EASY": make_meadow, "MEDIUM": make_ocean, "HARD": make_space,
                  "PARK": make_park, "STADIUM": make_stadium, "SNOW": make_snow,
                  "BEACH": make_beach, "VOLCANO": make_volcano, "MOON": make_moon,
-                 "FACTORY": make_factory, "LAB": make_lab}[level]
+                 "FACTORY": make_factory, "LAB": make_lab, "POWER": make_power,
+                 "THRONE": make_throne}[level]
         _backgrounds[level] = maker()
     return _backgrounds[level]
 
@@ -6636,7 +6702,7 @@ class App:
             draw_text(c, "TO THE...", 1, WHITE, LW // 2, 132)
             draw_text(c, "SECRET LAB", 2, YELLOW, LW // 2, 146)
         elif scene == "octobot_reveal":
-            c.blit(background("LAB"), (0, 0))
+            c.blit(background("THRONE"), (0, 0))
             if int(t * 4) % 2 == 0:
                 glow = pygame.Surface((LW, 228), pygame.SRCALPHA)
                 glow.fill((255, 0, 0, 50))                   # red alarm lights
@@ -6647,7 +6713,7 @@ class App:
             if int(t * 3) % 2 == 0:
                 draw_text(c, "!", 3, YELLOW, 30, 136)
         elif scene == "octobot_down":
-            c.blit(background("LAB"), (0, 0))
+            c.blit(background("THRONE"), (0, 0))
             bot = pygame.transform.rotate(pixel_art(person_art("octobot"), 2), 90)
             c.blit(bot, bot.get_rect(center=(110, 182)))     # lying on the floor
             draw_hero(c, "octo", 150, 150, scale=1)
