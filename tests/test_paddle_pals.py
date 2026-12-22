@@ -1685,7 +1685,7 @@ def test_trick_shots_and_big_endings():
 
 def test_powers_only_affect_the_other_player():
     app = new_app()
-    app.owned.append("lightning")
+    app.owned += ["lightning", "zigzag"]
     app.equip("lightning")
     app.start(1, "EASY")
     app.set_state("play")
