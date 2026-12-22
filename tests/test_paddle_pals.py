@@ -1683,6 +1683,37 @@ def test_trick_shots_and_big_endings():
     app.render()
 
 
+def test_powers_only_affect_the_other_player():
+    app = new_app()
+    app.owned.append("lightning")
+    app.equip("lightning")
+    app.start(1, "EASY")
+    app.set_state("play")
+    # you hit it: super fast toward the computer
+    app.bx, app.by, app.vx, app.vy = 80.0, 200.0, 0.0, -3.0
+    app.bounce(app.bottom)
+    fast = math.hypot(app.vx, app.vy)
+    assert app.boost > 1.0
+    # the computer hits it back: the extra speed is gone
+    app.vy = abs(app.vy)
+    app.bounce(app.top)
+    assert app.boost == 1.0
+    assert math.hypot(app.vx, app.vy) < fast
+    # wiggle pucks only wiggle on the computer's side
+    app.equip("zigzag")
+    app.start(1, "EASY")
+    app.set_state("play")
+    app.player_hit(app.bottom)
+    assert app.zig_side == "top" and app.zig_until > app.clock_s
+    app.bx, app.by, app.vx, app.vy = 80.0, 250.0, 0.0, 2.0     # on YOUR side
+    app.move_ball(1)
+    assert app.vx == 0.0                                       # no wiggle for you
+    app.bx, app.by, app.vx, app.vy = 80.0, 60.0, 0.0, -2.0     # on the computer's side
+    app.move_ball(1)
+    assert app.vx != 0.0                                       # wiggles for them
+    app.render()
+
+
 def test_old_saves_get_story_pucks():
     st = game.Storage(memory=True)
     st.save({"coins": 0, "story": [{"hero": "rod", "chapter": 2, "stage": 7, "done": True}]})

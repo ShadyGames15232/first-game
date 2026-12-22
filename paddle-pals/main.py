@@ -3315,6 +3315,9 @@ class App:
         self.trail = []
         self.last_hit_by = None          # who hit the puck last
         self.wall_hits = 0               # wall bounces since then (for trick shots)
+        self.boost = 1.0                 # extra speed from a puck power...
+        self.boosted_by = None           # ...and whose power it was
+        self.zig_side = "top"            # the side a wiggle power works on
 
     def start(self, mode, level=None, opp=None):
         self.mode = mode
@@ -3658,6 +3661,13 @@ class App:
         self.fx[target]["flash"] = self.clock_s + FLASH_TIME
         self.sounds.play("bang")
 
+    def boost_puck(self, factor, paddle):
+        """A speed power: faster, but only until the other player touches it."""
+        self.vx *= factor
+        self.vy *= factor
+        self.boost *= factor
+        self.boosted_by = paddle
+
     def player_hit(self, paddle=None):
         """Someone hit the puck: use their puck's power on the other player."""
         paddle = paddle or self.bottom
@@ -3667,15 +3677,14 @@ class App:
         if p == "ice":
             fx["slow"] = now + 1.0
         elif p == "zoom":
-            self.vx *= 1.15
-            self.vy *= 1.15
+            self.boost_puck(1.15, paddle)
         elif p == "fireice":
             fx["slow"] = now + 1.0
-            self.vx *= 1.1
-            self.vy *= 1.1
+            self.boost_puck(1.1, paddle)
         elif p == "ghost":
             fx["ghost"] = now + 0.6
         elif p == "zigzag":
+            self.zig_side = "top" if paddle is self.bottom else "bottom"
             self.zig_until = now + 1.2
         elif p == "globe":
             fx["shrink"] = now + 2.0        # the computer's paddle shrinks!
@@ -3686,24 +3695,22 @@ class App:
         if p == "bubble":
             fx["slow"] = now + 0.6
         elif p == "pizza":
-            self.vx *= 1.08
-            self.vy *= 1.08
+            self.boost_puck(1.08, paddle)
         elif p == "donut":
+            self.zig_side = "top" if paddle is self.bottom else "bottom"
             self.zig_until = now + 0.6
         elif p == "snowflake":
             fx["slow"] = now + 1.5
         elif p == "soccer":
-            self.vx *= 1.06
-            self.vy *= 1.06
+            self.boost_puck(1.06, paddle)
+            self.zig_side = "top" if paddle is self.bottom else "bottom"
             self.zig_until = now + 0.8
         elif p == "lightning":
-            self.vx *= 1.25
-            self.vy *= 1.25
+            self.boost_puck(1.25, paddle)
         elif p == "alien":
             fx["ghost"] = now + 1.0
         elif p == "dragon":
-            self.vx *= 1.12
-            self.vy *= 1.12
+            self.boost_puck(1.12, paddle)
             fx["slow"] = now + 1.0
             fx["shrink"] = now + 1.0
         elif p == "diamond":
@@ -4783,8 +4790,9 @@ class App:
                                    self.by + BALL / 2 + random.uniform(-2, 2),
                                    random.uniform(-0.3, 0.3), random.uniform(-0.3, 0.3),
                                    random.uniform(8, 16), col])
-        if self.clock_s < self.zig_until:
-            self.vx += math.cos(self.clock_s * 14) * 0.45 * dt
+        on_top = self.by + BALL / 2 < LH / 2
+        if self.clock_s < self.zig_until and on_top == (self.zig_side == "top"):
+            self.vx += math.cos(self.clock_s * 14) * 0.45 * dt   # only wiggles on THEIR side
         for owner, other in ((self.bottom, self.top), (self.top, self.bottom)):
             # magnet: the puck slides away from the other player's paddle
             if self.power_of(owner) != "magnet":
@@ -4850,6 +4858,14 @@ class App:
         self.bounce(paddle)
 
     def bounce(self, paddle):
+        if self.boost != 1.0 and self.boosted_by is not paddle:
+            # the other player's speed power stops when you touch the puck
+            self.vx /= self.boost
+            self.vy /= self.boost
+            self.boost, self.boosted_by = 1.0, None
+        side_hit = "top" if paddle.top_side else "bottom"
+        if side_hit == getattr(self, "zig_side", None):
+            self.zig_until = 0.0                 # and so does their wiggle
         hit_speed = math.hypot(self.vx, self.vy)
         self.speed = min(max(self.speed * self.speed_up, hit_speed), self.max_speed)
         self.top_speed = max(self.top_speed, self.speed)
@@ -5119,7 +5135,7 @@ class App:
             if self.clock_s < self.fx["bottom"]["ghost"]:
                 alpha = 25                      # your friend's ghost puck: you can hardly see it!
             elif self.clock_s < self.ghost_until:
-                alpha = 70                      # your ghost puck tricking the other side
+                alpha = 190                     # your ghost puck: only the other side can't see it
             draw_puck(c, self.bx + BALL / 2, self.by + BALL / 2, self.puck, alpha=alpha)
         if self.state in ("serve", "play", "paused"):
             if self.is_human(self.bottom):
