@@ -14,5 +14,8 @@ if __name__ == "__main__":
     screen = pygame.display.set_mode((game.W, game.H))
     app = game.App(screen, storage=game.Storage(memory=True))
     app.tutorial_seen = True; app.daily_checked = True
+    app.story = [{"hero": "rod", "chapter": 5, "stage": 0, "done": True, "done2": True,
+                  "done3": True, "done4": True, "done5": False, "octo_losses": 0, "paid": []}, None, None]
+    app.story_slot = 0
     for opp in ("bolt", "sparky", "shark", "octobot"):
         app.start(1, opp=opp); app.set_state("play"); snap(app, opp)
