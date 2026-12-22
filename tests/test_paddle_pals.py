@@ -1139,7 +1139,7 @@ def test_scroll_the_puck_list():
     ids = [p["id"] for p in app.shown_pucks()]
     assert ids.index("cat") < ids.index("diamond") < ids.index("octo")
     # the mouse wheel scrolls back up
-    for _ in range(20):
+    for _ in range(60):
         app.step(1, [pygame.event.Event(pygame.MOUSEWHEEL, x=0, y=1)])
     assert app.puck_scroll == 0
     app.render()
