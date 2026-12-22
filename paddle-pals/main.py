@@ -358,6 +358,8 @@ LEVEL_ANIMALS = {
     "BEACH": [("crab", 182, 0.15), ("crab", 300, -0.12)],
     "VOLCANO": [],
     "MOON": [("space cat", 60, 0.15), ("space dog", 285, -0.12)],
+    "LAB": [("fish", 40, 0.3), ("octopus", 80, -0.12)],
+    "FACTORY": [],
     "EASY": [("bunny", 52, 0.22), ("butterfly", 118, -0.35), ("ladybug", 200, 0.15),
              ("snail", 236, -0.08), ("bunny", 274, -0.18)],
     "MEDIUM": [("fish", 50, 0.3), ("turtle", 110, -0.15), ("octopus", 205, 0.12),
@@ -678,6 +680,20 @@ PUCKS = [
               "yrkyyykry",
               ".yykkkyy.",
               "..yyyyy.."]),
+    # Only for beating the Octo-Bot 3000 in Chapter 5 - never in chests.
+    dict(id="robot", name="ROBOT", rarity="EXCLUSIVE", chance=0.0,
+         odds="BEAT THE OCTO-BOT 3000",
+         desc=("ROBO-PUNCH: FASTER HITS", "AND THE OTHER SIDE SLOWS"),
+         trail=[(200, 200, 220), (230, 50, 50)],
+         art=["..zzzzz..",
+              ".zcccccz.",
+              "zcrrcrrcz",
+              "zcrrcrrcz",
+              "zcccccccz",
+              "zckckckcz",
+              "zcccccccz",
+              ".zcccccz.",
+              "..zzzzz.."]),
     # Only for beating Max Starr in Chapter 4 - never in chests.
     dict(id="globe", name="GLOBE", rarity="EXCLUSIVE", chance=0.0,
          odds="BEAT MAX STARR IN STORY",
@@ -1880,9 +1896,185 @@ OPPONENTS.update({
 # Max Starr is the champion of the whole world (the final boss of Chapter 4)
 OPPONENTS["max"].update(tag="CHAMPION OF THE WHOLE WORLD", scene="MOON", ai_speed=3.8, aim=10.5,
                         predict=True, tricky=0.58, max=7.0, speed_up=1.088, r=12)
+OPPONENTS.update({
+    "bolt": dict(name="BOLT", short="BOLT", tag="OCTO'S ROBOT GUARD", color=(150, 210, 255),
+                 scene="FACTORY", ai_speed=3.1, aim=14.5, predict=True, tricky=0.42, max=6.4,
+                 speed_up=1.08, art=[
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "......y......y......",
+        ".....KyK....KyK.....",
+        "......K......K......",
+        "......K......K......",
+        "....KKKKKKKKKKKK....",
+        "...KccccccccccccK...",
+        "..KccccKKKKKKccccK..",
+        "..KcccKbbbbbbKcccK..",
+        "..KcccKbBBBBbKcccK..",
+        "..KcccKbBkkBbKcccK..",
+        "..KcccKbBkkBbKcccK..",
+        "..KcccKbBBBBbKcccK..",
+        "..KcccKbbbbbbKcccK..",
+        "..KccccKKKKKKccccK..",
+        "..KccccccccccccccK..",
+        "..KczKzKzKzKzKzzcK..",
+        "..KccccccccccccccK..",
+        "...KccccccccccccK...",
+        "KK..KKKKKKKKKKKK..KK",
+        "KzK..KzzzzzzzzK..KzK",
+        "KzzKKzzrrzzrrzzKKzzK",
+        ".KzzzzzzzzzzzzzzzzK.",
+        "..KKKKzzzzzzzzKKKK..",
+        "......KzzzzzzK......",
+        ".......KzzzzK.......",
+        "......KZZZZZZK......",
+        ".....KZZzZZzZZK.....",
+        ".....KZzZZZZzZK.....",
+        ".....KZZzZZzZZK.....",
+        "......KZZZZZZK......",
+        ".......KKKKKK.......",
+                 ]),
+    "sparky": dict(name="SPARKY", short="SPARKY", tag="FULL OF ELECTRICITY! BZZZT!",
+                   color=(255, 220, 90), scene="FACTORY", ai_speed=3.3, aim=13.5, predict=True,
+                   tricky=0.47, max=6.6, speed_up=1.083, art=[
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "..........Ky........",
+        ".........Kyy........",
+        "........Kyy.........",
+        ".......KyyyyyK......",
+        "..........yyK.......",
+        ".........yyK........",
+        "........yK..........",
+        "......KKKKKKKK......",
+        ".....KooooooooK.....",
+        ".....KorrooorrK.....",
+        ".....KorrooorrK.....",
+        ".....KooooooooK.....",
+        ".....KoKKKKKKoK.....",
+        ".....KooooooooK.....",
+        "......KKKKKKKK......",
+        "........KzzK........",
+        "...KK.KKKKKKKK.KK...",
+        "..KyyKKooooooKKyyK..",
+        "..KyK.KoyyyyoK.KyK..",
+        "..KyK.KoyKKyoK.KyK..",
+        "..KyK.KoyyyyoK.KyK..",
+        "..KK..KooooooK..KK..",
+        "......KKKKKKKK......",
+        ".......Kz..zK.......",
+        "......Kz....zK......",
+        ".......Kz..zK.......",
+        "......Kz....zK......",
+        ".......Kz..zK.......",
+        "......Kz....zK......",
+        ".......Kz..zK.......",
+        "......Kz....zK......",
+        ".....KKKK..KKKK.....",
+        ".....KZZK..KZZK.....",
+                   ]),
+    "shark": dict(name="ROBO-SHARK", short="SHARK", tag="CHOMP CHOMP!", color=(70, 140, 230),
+                  scene="LAB", ai_speed=3.5, aim=12.5, predict=True, tricky=0.52, max=6.8,
+                  speed_up=1.086, r=12, art=[
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "........K...........",
+        ".......KLK..........",
+        "......KLLLK.........",
+        ".....KLLLLLK........",
+        "....KKLLLLLLKK......",
+        "...KLLLLLLLLLLKK....",
+        "..KLLLLLLLLLLLLLK...",
+        "..KLLLLKKLLLLLLLLK..",
+        "..KLLLKrrKLLLLLLLK..",
+        "..KLLLLKKLLLLLLLLLK.",
+        "..KLLLLLLLLLLLLLLLK.",
+        "..KwwwwwwwwwwwwwwwK.",
+        "..KwkwkwkwkwkwkwkwK.",
+        "..KKKKKKKKKKKKKKKKK.",
+        "..KwkwkwkwkwkwkwkwK.",
+        "..KwwwwwwwwwwwwwwwK.",
+        "KKKLLLLLLLLLLLLLLLKK",
+        "KLLKLLLwwwwwwLLLLKLK",
+        ".KLKLLwwzzzzwwLLLKLK",
+        "..KKLLwwzzzzwwLLLKK.",
+        "...KLLwwwwwwwwLLLK..",
+        "...KLLLwwwwwwLLLLK..",
+        "....KLLLLLLLLLLLK...",
+        ".....KLLLLLLLLLK....",
+        "......KLLLLLLLK.....",
+        ".......KLLLLLK......",
+        "........KLLLK.......",
+        "........KLLLK.......",
+        ".......KLLLLLK......",
+        "......KLLKKKLLK.....",
+        ".....KLLK...KLLK....",
+        "....KKKK.....KKKK...",
+                  ]),
+    "octobot": dict(name="OCTO-BOT 3000", short="OCTO-BOT", tag="OCTO IN A GIANT ROBOT!",
+                    color=(230, 50, 50), scene="LAB", ai_speed=3.9, aim=10, predict=True,
+                    tricky=0.6, max=7.1, speed_up=1.09, r=16, art=[
+        "..........KKKKrKKKKK..........",
+        "........KKccccccccccKK........",
+        ".......KccccccccccccccK.......",
+        "......KcccczzzzzzzzccccK......",
+        "......KccczZZZZZZZZzcccK......",
+        ".....KccczZZZZZZZZZZzcccK.....",
+        ".....KccczZZrrZZrrZZzcccK.....",
+        ".....KccczZZZZZZZZZZzcccK.....",
+        ".....KccczZZZZZZZZZZzcccK.....",
+        "......KccczZZZZZZZZzcccK......",
+        "......KcccczzzzzzzzccccK......",
+        "....KKKccccccccccccccccKKK....",
+        "...KccccccccccccccccccccccK...",
+        "..KccccccccccccccccccccccccK..",
+        ".KcczcccccccccccccccccccczccK.",
+        ".KcccKccccccccccccccccccKcccK.",
+        ".KcccKcccccccrrrrcccccccKcccK.",
+        ".KcccKccccccrrrrrrccccccKcccK.",
+        ".KcczKccccccrZrrZrccccccKzccK.",
+        ".KcccKccccccrrrrrrccccccKcccK.",
+        ".KcccKccccccrcrccrccccccKcccK.",
+        ".KcccKccccccrcrccrccccccKcccK.",
+        ".KcczKccccccccccccccccccKzccK.",
+        ".KzzzKccccccccccccccccccKzzzK.",
+        ".KcccKzzzzzzzzzzzzzzzzzzKcccK.",
+        ".KcccKZZZZZZZZZZZZZZZZZZKcccK.",
+        "..KKKKZZZZZZZZZZZZZZZZZZKKKK..",
+        "......KZZZZZZZZZZZZZZZZK......",
+        "......KZZZZZZZKKZZZZZZZK......",
+        "......KZZZZZZK..KZZZZZZK......",
+        "......KZZZZZZK..KZZZZZZK......",
+        "......KZZZZZZK..KZZZZZZK......",
+        "......KZZZZZZK..KZZZZZZK......",
+        "......KZZZZZZK..KZZZZZZK......",
+        "......KZZZZZZK..KZZZZZZK......",
+        "......KZZZZZZK..KZZZZZZK......",
+        "......KzzzzzzK..KzzzzzzK......",
+        ".....KKKKKKKKK..KKKKKKKKK.....",
+                    ]),
+})
 STORY_WIN = 3                 # story matches are first to 3
 # coins for finishing each chapter (once per story save)
-CHAPTER_PRIZES = {1: 10000, 2: 15000, 3: 20000, 4: 25000}
+CHAPTER_PRIZES = {1: 10000, 2: 15000, 3: 20000, 4: 25000, 5: 30000}
 CHAPTER_PRIZE = CHAPTER_PRIZES[1]
 # Chapter 1, step by step. A save slot remembers which step it is on.
 STORY_STEPS = [("scene", "intro"), ("match", "robert"), ("match", "trevor"),
@@ -1904,8 +2096,12 @@ CHAPTERS[4] = [("scene", "c4_intro"), ("match", "yeti"), ("scene", "c4_beach"),
                ("match", "sunny"), ("scene", "c4_volcano"), ("match", "larry"),
                ("scene", "c4_moon"), ("match", "ace"), ("scene", "c4_max"), ("match", "max"),
                ("scene", "c4_end")]
+CHAPTERS[5] = [("scene", "c5_intro"), ("match", "bolt"), ("scene", "c5_sparky"),
+               ("match", "sparky"), ("scene", "c5_lab"), ("match", "shark"),
+               ("scene", "c5_boss"), ("match", "octobot"), ("scene", "c5_end")]
 LAST_CHAPTER = max(CHAPTERS)
-CHAPTER_TITLES = {1: "THE TOURNAMENT", 2: "FAMOUS!", 3: "THE STADIUM", 4: "WORLD TOUR"}
+CHAPTER_TITLES = {1: "THE TOURNAMENT", 2: "FAMOUS!", 3: "THE STADIUM", 4: "WORLD TOUR",
+                  5: "OCTO'S REVENGE"}
 # the secret code that unlocks the PALS puck (spaces don't matter)
 SECRET_CODE = "PADDLEPALS"
 CODE_MAX = 12
@@ -1929,6 +2125,7 @@ ACHIEVEMENTS = [
     ("skin", "LOOKING GOOD", "BUY A PADDLE SKIN", 1000),
     ("octo", "OCTO SMASHER", "BEAT ????? IN STORY", 2000),
     ("world", "WORLD CHAMP", "FINISH CHAPTER 4", 5000),
+    ("finale", "LEGEND", "FINISH THE WHOLE STORY", 10000),
     ("online", "ONLINE WINNER", "WIN AN ONLINE GAME", 2000),
     ("daily7", "7 DAYS IN A ROW", "CLAIM 7 DAILY GIFTS", 5000),
 ]
@@ -1987,7 +2184,8 @@ PUCK_LIST = pygame.Rect(0, 28, LW, 194)
 ROAST_EVERY = 15.0
 FLASH_TIME = 1.2
 # exclusive pucks you win by beating someone in story mode
-STORY_PUCKS = {"octo": "octo", "todoroki": "fireice", "chicken": "roast", "max": "globe"}
+STORY_PUCKS = {"octo": "octo", "todoroki": "fireice", "chicken": "roast", "max": "globe",
+               "octobot": "robot"}
 STORY_MATCHES = [k for kind, k in STORY_STEPS if kind == "match"]
 CUTSCENES = {
     "intro": [
@@ -2126,13 +2324,79 @@ CUTSCENES.update({
         ("continued", "TO BE CONTINUED..."),
     ],
 })
-PLACE_NAMES = {"SNOW": "SNOWY MOUNTAINS", "BEACH": "SUNNY BEACH", "VOLCANO": "THE VOLCANO",
+PLACE_NAMES = {"FACTORY": "ROBOT FACTORY", "LAB": "SECRET LAB",
+               "SNOW": "SNOWY MOUNTAINS", "BEACH": "SUNNY BEACH", "VOLCANO": "THE VOLCANO",
                "MOON": "THE MOON"}
-BOSS_SCENES = ("stranger", "octo_reveal", "c2_hazel", "c2_reveal", "c3_chicken", "c4_max")
+CUTSCENES.update({
+    "c5_intro": [
+        ("party", "{HERO} WON EVERYTHING! TIME FOR THE BIGGEST PARTY EVER!"),
+        ("party", "EVERYONE CAME TO CELEBRATE! HOORAY FOR {HERO}!"),
+        ("grab", "WAIT... WHAT'S THAT NOISE?!"),
+        ("grab", "OCTO: HA HA HA! GOTCHA, {HERO}!"),
+        ("grab_away", "OCTO GRABBED {HERO} WITH A GIANT ROBOT CLAW AND FLEW AWAY!"),
+        ("place:FACTORY", "{HERO} WOKE UP IN OCTO'S ROBOT FACTORY. TIME TO ESCAPE!"),
+        ("visit:bolt", "BOLT: BEEP BOOP! PRISONER ESCAPING! YOU MUST BEAT ME FIRST!"),
+    ],
+    "c5_sparky": [
+        ("visit:sparky", "SPARKY: BZZZT! I'M FULL OF ELECTRICITY! YOU WON'T GET PAST ME!"),
+    ],
+    "c5_lab": [
+        ("sub", "{HERO} JUMPED IN A SUBMARINE AND CHASED OCTO UNDER THE SEA!"),
+        ("place:LAB", "OCTO'S SECRET UNDERWATER LAB! THERE ARE FISH OUTSIDE!"),
+        ("visit:shark", "ROBO-SHARK: CHOMP CHOMP! NOBODY GETS PAST ME!"),
+    ],
+    "c5_boss": [
+        ("at:LAB:octo", "OCTO: YOU ESCAPED?! FINE. MEET MY BEST INVENTION EVER..."),
+        ("octobot_reveal", "THE OCTO-BOT 3000!!!"),
+        ("octobot_reveal", "OCTO: I'M INSIDE A GIANT ROBOT NOW! YOU CAN'T BEAT ME!"),
+    ],
+    "c5_end": [
+        ("octobot_down", "CLANK! BOING! THE OCTO-BOT 3000 FELL TO PIECES!"),
+        ("at:LAB:octo", "OCTO: ...YOU WIN, {HERO}. YOU REALLY ARE THE BEST."),
+        ("at:LAB:octo", "OCTO: I'M SORRY I GRABBED YOU. CAN WE BE FRIENDS?"),
+        ("friends", "{HERO} AND OCTO SHOOK HANDS. NOW THEY'RE FRIENDS!"),
+        ("party_octo", "BACK HOME, THE PARTY STARTED AGAIN - AND OCTO CAME TOO!"),
+        ("legend", "{HERO} IS NOW A PADDLE PALS LEGEND!"),
+        ("puck:robot", "{HERO} GOT THE EXCLUSIVE ROBOT PUCK!"),
+    ],
+})
+# ---------- THE END: the credits and the story movie ----------
+CREDIT_STAR = 7.0            # seconds for "STARRING ROD AND EMILY"
+CAST_EACH = 2.4              # seconds for each pair of characters
+CAST = ["robert", "trevor", "samantha", "gary", "octo", "lucia", "maple", "todoroki", "tiger",
+        "declan", "hazel", "dj", "gears", "blitz", "rob", "joe", "kai", "chicken", "yeti", "sunny",
+        "larry", "ace", "max", "bolt", "sparky", "shark", "octobot"]
+SLIDE_TIME = 6.5             # seconds for each part of the story movie
+# (background, who is in it, caption). HERO = Rod or Emily.
+MOVIE = [
+    ("arena", ["HERO", "robert"], "IT ALL STARTED AT THE PADDLE PALS TOURNAMENT..."),
+    ("arena", ["trevor", "HERO", "samantha"], "{HERO} BEAT TREVOR AND SAMANTHA..."),
+    ("arena", ["HERO", "gary"], "...AND EVEN GARY THE GIGACHAD!"),
+    ("arena", ["HERO", "octo"], "THEN A HUGE MYSTERY PLAYER SHOWED UP. IT WAS OCTO!"),
+    ("trophy", ["HERO"], "{HERO} WON THE PADDLE PALS TROPHY AND 10,000 COINS!"),
+    ("PARK", ["lucia", "HERO", "maple"], "{HERO} GOT FAMOUS! FANS CAME TO PLAY."),
+    ("PARK", ["todoroki", "tiger", "declan"], "TODOROKI, TIGER AND DECLAN WANTED A GAME TOO."),
+    ("PARK", ["HERO", "hazel"], "HAZEL WAS REALLY OCTO IN DISGUISE!"),
+    ("STADIUM", ["gears", "HERO", "blitz"], "AT THE BIG STADIUM, {HERO} FACED GEARS AND BLITZ..."),
+    ("STADIUM", ["rob", "joe", "kai"], "...ROCKET ARM ROB, TOE SUCKING JOE AND CATCH-EM KAI..."),
+    ("STADIUM", ["HERO", "chicken"], "...AND FRICKIN CHICKEN, WHO ENDED UP IN THE POT!"),
+    ("SNOW", ["HERO", "yeti"], "THEN THE WORLD TOUR! THE YETI ON THE SNOWY MOUNTAIN..."),
+    ("BEACH", ["HERO", "sunny"], "SURFER SUNNY AT THE BEACH..."),
+    ("VOLCANO", ["HERO", "larry"], "LAVA LARRY AT THE VOLCANO..."),
+    ("MOON", ["ace", "HERO", "max"], "...AND MAX STARR, ON THE MOON!"),
+    ("FACTORY", ["bolt", "HERO", "sparky"], "OCTO CAME BACK AND GRABBED {HERO}! BUT {HERO} ESCAPED..."),
+    ("LAB", ["HERO", "octobot"], "...AND BEAT THE GIANT OCTO-BOT 3000!"),
+    ("STADIUM", ["HERO", "octo"], "AND IN THE END, OCTO BECAME {HERO}'S FRIEND."),
+]
+CREDITS_MOVIE_AT = CREDIT_STAR + ((len(CAST) + 1) // 2) * CAST_EACH
+CREDITS_END_AT = CREDITS_MOVIE_AT + len(MOVIE) * SLIDE_TIME
+OR_IS_IT_AFTER = 5.0         # "OR IS IT????" comes 5 seconds after THE END
+BOSS_SCENES = ("stranger", "octo_reveal", "c2_hazel", "c2_reveal", "c3_chicken", "c4_max",
+               "c5_boss")
 STORY_SLOTS = 3
 MENU_STATES = ("menu", "level", "chest", "opening", "pucks", "sound", "code", "tutorial",
                "online_code", "online_wait", "vote", "vote_result", "daily", "skins",
-               "achievements",
+               "achievements", "credits",
                "story_slots", "story_pick", "story_home", "cutscene", "versus")
 
 
@@ -2539,11 +2803,70 @@ def make_moon():
     return s
 
 
+def make_factory():
+    rng = random.Random(15)
+    s = pygame.Surface((LW, LH))
+    s.fill((60, 60, 72))
+    for y in range(0, 110, 12):                                    # metal wall panels
+        s.fill((70, 70, 84), (0, y, LW, 10))
+    for x in range(0, LW, 30):
+        s.fill((48, 48, 58), (x, 0, 2, 110))
+    for cx, cy, r in ((30, 40, 18), (150, 30, 14), (95, 70, 10)):  # big gears
+        for k in range(8):
+            a = k * math.pi / 4
+            s.fill((150, 140, 110), (cx + math.cos(a) * r - 3, cy + math.sin(a) * r - 3, 6, 6))
+        pygame.draw.circle(s, (150, 140, 110), (cx, cy), r)
+        pygame.draw.circle(s, (90, 85, 70), (cx, cy), r // 3)
+    s.fill((40, 40, 46), (0, 100, LW, 12))                         # a conveyor belt
+    for x in range(0, LW, 10):
+        s.fill((80, 80, 90), (x, 104, 5, 4))
+    for x in range(0, LW, 16):                                     # warning stripes
+        pygame.draw.polygon(s, (240, 200, 40), [(x, 112), (x + 8, 112), (x + 2, 118), (x - 6, 118)])
+    s.fill((95, 95, 108), (0, 118, LW, LH - 118))                  # metal floor
+    for y in range(118, LH, 24):
+        s.fill((85, 85, 98), (0, y, LW, 1))
+    for _ in range(30):                                            # bolts in the floor
+        s.fill((130, 130, 145), (rng.randrange(LW), rng.randrange(120, LH), 2, 2))
+    for x in (8, 168):                                             # red warning lights
+        pygame.draw.circle(s, (230, 50, 50), (x, 12), 4)
+    return s
+
+
+def make_lab():
+    rng = random.Random(16)
+    s = pygame.Surface((LW, LH))
+    for y in range(110):                                           # deep blue water
+        s.fill((10, 40 + y // 3, 80 + y // 2), (0, y, LW, 1))
+    for cx in (40, 140):                                           # round windows
+        pygame.draw.circle(s, (120, 130, 150), (cx, 50), 30)
+        pygame.draw.circle(s, (20, 90, 150), (cx, 50), 26)
+        for k in range(8):
+            a = k * math.pi / 4
+            s.fill((170, 175, 190), (cx + math.cos(a) * 28 - 1, 50 + math.sin(a) * 28 - 1, 3, 3))
+    for x, y in ((30, 45), (150, 58)):                             # fish outside
+        pygame.draw.ellipse(s, (255, 150, 60), (x, y, 12, 6))
+        pygame.draw.polygon(s, (255, 150, 60), [(x, y + 3), (x - 4, y), (x - 4, y + 6)])
+    for _ in range(25):                                            # bubbles
+        x, y = rng.randrange(LW), rng.randrange(105)
+        pygame.draw.circle(s, (150, 210, 240), (x, y), rng.randint(1, 2), 1)
+    s.fill((70, 80, 100), (0, 100, LW, 10))                        # pipes
+    s.fill((110, 120, 140), (0, 102, LW, 3))
+    s.fill((60, 70, 90), (0, 110, LW, LH - 110))                   # metal floor
+    for y in range(110, LH, 20):
+        s.fill((52, 60, 80), (0, y, LW, 1))
+    for x in range(0, LW, 30):
+        s.fill((52, 60, 80), (x, 110, 1, LH - 110))
+    for _ in range(12):                                            # little glowing lights
+        s.fill((90, 220, 200), (rng.randrange(LW), rng.randrange(115, LH), 2, 1))
+    return s
+
+
 def background(level):
     if level not in _backgrounds:
         maker = {"EASY": make_meadow, "MEDIUM": make_ocean, "HARD": make_space,
                  "PARK": make_park, "STADIUM": make_stadium, "SNOW": make_snow,
-                 "BEACH": make_beach, "VOLCANO": make_volcano, "MOON": make_moon}[level]
+                 "BEACH": make_beach, "VOLCANO": make_volcano, "MOON": make_moon,
+                 "FACTORY": make_factory, "LAB": make_lab}[level]
         _backgrounds[level] = maker()
     return _backgrounds[level]
 
@@ -3120,6 +3443,7 @@ class App:
                                    "done2": bool(slot.get("done2", False)),
                                    "done3": bool(slot.get("done3", False)),
                                    "done4": bool(slot.get("done4", False)),
+                                   "done5": bool(slot.get("done5", False)),
                                    "octo_losses": int(slot.get("octo_losses", 0)),
                                    "paid": [int(c) for c in slot.get("paid", [])]})
                 if self.story[-1]["done"] and 1 not in self.story[-1]["paid"]:
@@ -3137,7 +3461,8 @@ class App:
                         beaten = (slot["chapter"] > ch or
                                   (slot["chapter"] == ch and slot["stage"] > idx) or
                                   (ch == 1 and slot["done"]) or (ch == 2 and slot["done2"]) or
-                                  (ch == 3 and slot["done3"]) or (ch == 4 and slot["done4"]))
+                                  (ch == 3 and slot["done3"]) or (ch == 4 and slot["done4"]) or
+                                  (ch == 5 and slot["done5"]))
                         if beaten and puck not in self.owned:
                             self.owned.append(puck)
         # prizes for chapters finished before they paid coins
@@ -3425,6 +3750,10 @@ class App:
             self.key_down(e.key)
 
     def key_down(self, key):
+        if self.state == "credits":
+            if key in (pygame.K_ESCAPE, pygame.K_RETURN, pygame.K_SPACE):
+                self.credits_tap(*self.skip_rect.center)
+            return
         if self.state == "achievements":
             if key in (pygame.K_ESCAPE, pygame.K_RETURN, pygame.K_SPACE):
                 self.go_menu()
@@ -3703,6 +4032,9 @@ class App:
             self.zig_until = now + 1.2
         elif p == "globe":
             fx["shrink"] = now + 2.0        # the computer's paddle shrinks!
+        elif p == "robot":
+            self.boost_puck(1.15, paddle)
+            fx["slow"] = now + 0.8
         elif p == "rainbow":                     # a surprise power every hit
             p = random.choice(("bubble", "pizza", "donut", "snowflake", "ghosty"))
             if p == "ghosty":
@@ -3911,6 +4243,7 @@ class App:
             "skin": (len(self.skins) - 1, 1),
             "octo": (1 if "octo" in self.owned else 0, 1),
             "world": (done("done4"), 1),
+            "finale": (done("done5"), 1),
             "online": (st["online_wins"], 1),
             "daily7": (self.daily_streak, 7),
         }[aid]
@@ -4119,6 +4452,9 @@ class App:
             self.sounds.play(name)
 
     def pointer_down(self, pid, x, y, finger=False):
+        if self.state == "credits":
+            self.credits_tap(x, y)
+            return
         if self.state == "achievements":
             if self.ach_back.hit(x, y):
                 self.go_menu()
@@ -4440,7 +4776,9 @@ class App:
                 self.sounds.play("coin")
         self.save()
         self.story_opp = None
-        if slot["stage"] >= len(steps):
+        if slot["stage"] >= len(steps) and slot["chapter"] == LAST_CHAPTER:
+            self.start_credits()                     # THE END (or is it?)
+        elif slot["stage"] >= len(steps):
             self.enter_story_home()
         else:
             self.run_story_step()
@@ -4467,7 +4805,7 @@ class App:
         if slot is None:
             self.story[self.story_slot] = {"hero": hero, "chapter": 1, "stage": 0,
                                            "done": False, "done2": False, "done3": False,
-                                           "done4": False, "paid": []}
+                                           "done4": False, "done5": False, "paid": []}
         else:
             slot["hero"] = hero
         self.save()
@@ -4615,7 +4953,8 @@ class App:
         self.update_particles(dt)
         if self.state == "cutscene" and self.cut:
             scene = CUTSCENES[self.cut["id"]][self.cut["page"]][0]
-            if scene in ("cheer", "trophy", "signup", "world_trophy") and random.random() < 0.5 * dt:
+            if scene in ("cheer", "trophy", "signup", "world_trophy", "party", "party_octo",
+                         "legend") and random.random() < 0.5 * dt:
                 self.confetti()
         for a in getattr(self, "animals", ()):
             a[1] += a[3] * dt
@@ -5100,6 +5439,8 @@ class App:
             self.draw_skins(c)
         elif self.state == "achievements":
             self.draw_achievements(c)
+        elif self.state == "credits":
+            self.draw_credits(c)
         elif self.state == "vote":
             self.draw_vote(c)
         elif self.state == "vote_result":
@@ -5779,14 +6120,16 @@ class App:
         c.blit(text_surface(CHAPTER_TITLES[chapter], 1, WHITE), (72, 36))
         c.blit(text_surface(hero["name"], 2, hero["color"]), (72, 52))
         if slot.get("done"):
-            c.blit(text_surface("TROPHY WON!", 1, YELLOW), (72, 66))
-            draw_trophy(c, 160, 70, 1)
+            c.blit(text_surface("TROPHY WON!", 1, YELLOW), (72, 63))
+            draw_trophy(c, 160, 66, 1)
         if slot.get("done2"):
-            c.blit(text_surface("WORLD CHAMPIONSHIP!", 1, (200, 120, 255)), (72, 75))
+            c.blit(text_surface("WORLD CHAMPIONSHIP!", 1, (200, 120, 255)), (72, 70))
         if slot.get("done3"):
-            c.blit(text_surface("STADIUM CHAMP!", 1, (150, 210, 255)), (72, 84))
+            c.blit(text_surface("STADIUM CHAMP!", 1, (150, 210, 255)), (72, 77))
         if slot.get("done4"):
-            c.blit(text_surface("WORLD TOUR CHAMP!", 1, (90, 190, 90)), (72, 93))
+            c.blit(text_surface("WORLD TOUR CHAMP!", 1, (90, 190, 90)), (72, 84))
+        if slot.get("done5"):
+            c.blit(text_surface("PADDLE PALS LEGEND!", 1, party_color(self.t)), (72, 91))
         # the tournament ladder
         who = self.matches(slot)
         row_h = 18 if len(who) <= 5 else 16
@@ -5837,6 +6180,120 @@ class App:
         self.story_back.draw(c)
 
     # ---------- cutscenes ----------
+    # ---------- THE END ----------
+    def start_credits(self):
+        self.particles.clear()
+        self.set_state("credits")
+
+    def credits_tap(self, x, y):
+        if self.t < CREDITS_END_AT:
+            if self.skip_rect.inflate(8, 8).collidepoint(x, y):
+                self.t = CREDITS_END_AT             # skip to THE END
+                self.particles.clear()
+        elif self.t > CREDITS_END_AT + OR_IS_IT_AFTER + 1.0:
+            self.enter_story_home()
+
+    def draw_credits(self, c):
+        t = self.t
+        slot = self.story[self.story_slot] if self.story_slot is not None else None
+        hero = slot["hero"] if slot else "emily"
+        c.fill((8, 6, 20))
+        if t < CREDIT_STAR:
+            # STARRING ROD AND EMILY
+            draw_text(c, "PADDLE PALS", 3, YELLOW, LW // 2, 40)
+            draw_text(c, "STARRING", 1, GREY, LW // 2, 80)
+            for k, (who, x) in enumerate((("rod", 55), ("emily", 125))):
+                if t > 1.0 + k * 0.8:
+                    draw_hero(c, who, x, 160, scale=2)
+                    draw_text(c, HEROES[who]["name"], 2, HEROES[who]["color"], x, 214)
+        elif t < CREDITS_MOVIE_AT:
+            # every character, two at a time
+            i = int((t - CREDIT_STAR) / CAST_EACH) * 2
+            draw_text(c, "AND", 1, GREY, LW // 2, 30)
+            for k, who in enumerate(CAST[i:i + 2]):
+                x = 52 if k == 0 else 128
+                if len(CAST[i:i + 2]) == 1:
+                    x = LW // 2
+                draw_hero(c, who, x, 150, scale=2)
+                name = OPPONENTS[who]["name"]
+                draw_text(c, name if who != "octo" else "OCTO", fit_size(name, 76, (2, 1)),
+                          OPPONENTS[who].get("color", WHITE), x, 210)
+        elif t < CREDITS_END_AT:
+            # the story movie
+            n = int((t - CREDITS_MOVIE_AT) / SLIDE_TIME)
+            part = (t - CREDITS_MOVIE_AT) / SLIDE_TIME - n
+            where, cast, caption = MOVIE[n]
+            if where == "arena":
+                self.draw_arena(c)
+            elif where == "trophy":
+                self.draw_arena(c)
+                draw_trophy(c, LW // 2, 110, 3)
+            else:
+                c.blit(background(where), (0, 0))
+            people = [hero if who == "HERO" else who for who in cast]
+            gap = LW // (len(people) + 1)
+            for k, who in enumerate(people):
+                wide = len(person_art(who)[0]) > 20
+                scale = 1 if (wide and len(people) > 2) else 2
+                draw_hero(c, who, gap * (k + 1), 160 + int(math.sin(t * 4 + k) * 2), scale=scale)
+            # fade in and out
+            fade = min(1.0, part * 6, (1 - part) * 6)
+            if fade < 1:
+                dark = pygame.Surface((LW, 228), pygame.SRCALPHA)
+                dark.fill((0, 0, 0, int(255 * (1 - fade))))
+                c.blit(dark, (0, 0))
+            box = pygame.Rect(4, 232, LW - 8, 80)
+            pygame.draw.rect(c, (20, 16, 48), box)
+            pygame.draw.rect(c, WHITE, box, 1)
+            y = box.y + 10
+            for line in wrap_text(self.story_text(caption) if slot else caption, (box.w - 16) // 8):
+                draw_text(c, line, 2, WHITE, LW // 2, y)
+                y += 16
+            draw_text(c, "THE STORY OF PADDLE PALS", 1, GREY, LW // 2, 8)
+        else:
+            # THE END ... OR IS IT????
+            draw_text(c, "THE END", 4, YELLOW, LW // 2, LH // 2 - 30)
+            if t > CREDITS_END_AT + OR_IS_IT_AFTER:
+                shake = int(math.sin(t * 30) * 2) if t < CREDITS_END_AT + OR_IS_IT_AFTER + 1 else 0
+                draw_text(c, "OR IS IT????", 3, (230, 50, 50), LW // 2 + shake, LH // 2 + 20)
+                if t > CREDITS_END_AT + OR_IS_IT_AFTER + 1.0 and int(t * 2) % 2 == 0:
+                    draw_text(c, "TAP TO GO ON", 1, GREY, LW // 2, LH - 30)
+        if t < CREDITS_END_AT:
+            pygame.draw.rect(c, (60, 60, 100), self.skip_rect)
+            draw_text(c, "SKIP", 1, WHITE, self.skip_rect.centerx, self.skip_rect.centery)
+
+    def draw_party(self, c, hero, scene, t):
+        """The big party for winning everything (and the claw that grabs you)."""
+        c.blit(background("STADIUM"), (0, 0))
+        for k in range(7):                                   # party balloons
+            bx = 12 + k * 26
+            by = 40 + int(math.sin(t * 2 + k) * 4)
+            pygame.draw.circle(c, (YELLOW, PINK, GREEN, BLUE, ORANGE)[k % 5], (bx, by), 6)
+            c.fill(WHITE, (bx, by + 6, 1, 12))
+        guests = ["gary", "max", "yeti", "sunny", "chicken"]
+        if scene == "party_octo":
+            guests = ["gary", "max", "octo", "yeti", "chicken"]
+        for k, who in enumerate(guests):
+            draw_hero(c, who, 18 + k * 36, 202 - int(abs(math.sin(t * 5 + k)) * 3), scale=1)
+        hero_y = 150
+        if scene == "grab_away":
+            hero_y = 150 - int(t * 60)                       # up, up and away!
+        if scene != "grab_away" or hero_y > -40:
+            jump = int(abs(math.sin(t * 6)) * 5) if scene in ("party", "party_octo") else 0
+            draw_hero(c, hero, LW // 2, hero_y - jump, scale=2)
+        if scene in ("grab", "grab_away"):
+            # the giant robot claw comes down from the sky
+            reach = min(hero_y - 40, int(t * 70)) if scene == "grab" else hero_y - 40
+            cx = LW // 2
+            c.fill((140, 140, 155), (cx - 4, 0, 8, max(0, reach)))
+            c.fill((90, 90, 105), (cx - 12, reach - 4, 24, 8))
+            for side in (-1, 1):
+                pygame.draw.line(c, (90, 90, 105), (cx + side * 10, reach), (cx + side * 16, reach + 18), 4)
+                pygame.draw.line(c, (90, 90, 105), (cx + side * 16, reach + 18), (cx + side * 8, reach + 28), 4)
+            if scene == "grab" and int(t * 3) % 2 == 0:
+                draw_text(c, "!", 3, YELLOW, 40, 120)
+                draw_text(c, "!", 3, YELLOW, 140, 120)
+
     def draw_arena(self, c, dark=False):
         c.fill((30, 20, 55))
         c.fill((45, 30, 80), (0, 0, LW, 70))
@@ -6154,6 +6611,69 @@ class App:
             if random.random() < 0.3:
                 self.sparks(gx + random.uniform(-10, 10), gy, YELLOW, 1)
             draw_text(c, "WORLD CHAMP!", 3, YELLOW, LW // 2, 30)
+        elif scene in ("party", "party_octo", "grab", "grab_away"):
+            self.draw_party(c, hero, scene, t)
+        elif scene.startswith("at:"):
+            _, where, who = scene.split(":")
+            c.blit(background(where), (0, 0))
+            draw_hero(c, hero, 44, 160 + bob, scale=2)
+            draw_hero(c, who, 130, 156 - bob, scale=2)
+            name = text_surface("OCTO" if who == "octo" else OPPONENTS[who]["name"], 1, WHITE)
+            nr = name.get_rect(center=(130, 212))
+            c.fill(DARK, nr.inflate(6, 4))
+            c.blit(name, nr)
+        elif scene == "sub":
+            c.blit(background("LAB"), (0, 0))
+            x = (t * 40) % (LW + 80) - 40
+            y = 70 + int(math.sin(t * 2) * 5)
+            pygame.draw.ellipse(c, (255, 210, 50), (x - 22, y - 9, 44, 18))       # a yellow submarine
+            c.fill((255, 210, 50), (x - 4, y - 16, 10, 8))
+            c.fill((200, 160, 30), (x + 2, y - 22, 2, 7))
+            for k in range(3):
+                pygame.draw.circle(c, (120, 200, 240), (int(x - 10 + k * 10), y), 3)
+            for k in range(4):
+                pygame.draw.circle(c, (180, 230, 255), (int(x - 26 - k * 6), y - 2 + (k % 2) * 4), 2, 1)
+            draw_text(c, "TO THE...", 1, WHITE, LW // 2, 132)
+            draw_text(c, "SECRET LAB", 2, YELLOW, LW // 2, 146)
+        elif scene == "octobot_reveal":
+            c.blit(background("LAB"), (0, 0))
+            if int(t * 4) % 2 == 0:
+                glow = pygame.Surface((LW, 228), pygame.SRCALPHA)
+                glow.fill((255, 0, 0, 50))                   # red alarm lights
+                c.blit(glow, (0, 0))
+            shake = int(math.sin(t * 30) * 2)
+            draw_hero(c, "octobot", 112 + shake, 130, scale=3)
+            draw_hero(c, hero, 30, 186 + bob, scale=2)
+            if int(t * 3) % 2 == 0:
+                draw_text(c, "!", 3, YELLOW, 30, 136)
+        elif scene == "octobot_down":
+            c.blit(background("LAB"), (0, 0))
+            bot = pygame.transform.rotate(pixel_art(person_art("octobot"), 2), 90)
+            c.blit(bot, bot.get_rect(center=(110, 182)))     # lying on the floor
+            draw_hero(c, "octo", 150, 150, scale=1)
+            draw_hero(c, hero, 36, 160 + bob, scale=2)
+            if random.random() < 0.3:
+                self.sparks(110 + random.uniform(-30, 30), 175, YELLOW, 2)
+            draw_text(c, "CLANK!", 2, ORANGE, 110, 120 + int(math.sin(t * 6) * 3))
+        elif scene == "friends":
+            c.blit(background("LAB"), (0, 0))
+            draw_hero(c, hero, 66, 160 + bob, scale=2)
+            draw_hero(c, "octo", 118, 156 - bob, scale=2)
+            for k in range(3):                               # little hearts
+                hx = 70 + k * 20
+                hy = 90 - int((t * 20 + k * 15) % 40)
+                pygame.draw.circle(c, (255, 110, 170), (hx - 2, hy), 3)
+                pygame.draw.circle(c, (255, 110, 170), (hx + 2, hy), 3)
+                pygame.draw.polygon(c, (255, 110, 170), [(hx - 5, hy + 1), (hx + 5, hy + 1), (hx, hy + 6)])
+        elif scene == "legend":
+            c.blit(background("STADIUM"), (0, 0))
+            lift = int(abs(math.sin(t * 3)) * 4)
+            draw_hero(c, hero, LW // 2, 166 - lift, scale=2)
+            draw_trophy(c, LW // 2, 110 - lift, 4)
+            draw_hero(c, "octo", 150, 176, scale=1)
+            draw_text(c, "LEGEND!", 3, party_color(t), LW // 2, 30)
+            if random.random() < 0.4:
+                self.sparks(LW // 2 + random.uniform(-20, 20), 100 - lift, YELLOW, 1)
         elif scene == "trophy":
             self.draw_arena(c)
             lift = int(abs(math.sin(t * 3)) * 3)
