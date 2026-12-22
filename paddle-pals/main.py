@@ -551,6 +551,20 @@ PUCKS = [
               ".kwwkwwk.",
               "..kkkkk..",
          ]),
+    dict(id="slime", name="SLIME", rarity="RARE", chance=0.05, odds="RARE - 1 IN 20",
+         desc=("ON YOUR SIDE, WALL HITS", "SLOW IT DOWN FOR 0.5 SEC"),
+         trail=[(120, 220, 90), (60, 160, 60)],
+         art=[
+              "...g.....",
+              "..gGg.g..",
+              ".gGhhgGg.",
+              "gGhwkhhGg",
+              "gGhhhhwkg",
+              "gGhhhhhhg",
+              "gGGhhhhGg",
+              ".gGGGGGg.",
+              "g.gg.gg.g",
+         ]),
     dict(id="rainbow", name="RAINBOW", rarity="EPIC", chance=0.03, odds="EPIC - 1 IN 33",
          desc=("A SURPRISE POWER", "EVERY TIME YOU HIT IT!"),
          trail=[(230, 50, 50), (255, 150, 60), (255, 220, 90), (90, 190, 90), (70, 120, 200), (170, 110, 230)],
@@ -3318,6 +3332,7 @@ class App:
         self.boost = 1.0                 # extra speed from a puck power...
         self.boosted_by = None           # ...and whose power it was
         self.zig_side = "top"            # the side a wiggle power works on
+        self.slime_until = 0.0           # the slime puck: slowed down after a wall hit
 
     def start(self, mode, level=None, opp=None):
         self.mode = mode
@@ -4779,7 +4794,17 @@ class App:
             x = 2 * width - x
         return x + BALL / 2
 
+    def slime_wall(self):
+        """The slime puck hit a wall. On its owner's side, it goes slow for a moment."""
+        on_top = self.by + BALL / 2 < LH / 2
+        for owner in (self.bottom, self.top):
+            if self.power_of(owner) == "slime" and on_top == owner.top_side:
+                self.slime_until = self.clock_s + 0.5
+                self.sparks(self.bx + BALL / 2, self.by + BALL / 2, (120, 220, 90), 8)
+
     def move_ball(self, dt):
+        if self.clock_s < self.slime_until:
+            dt *= 0.5                                # slimy and slow, giving you time
         self.trail.append((self.bx, self.by))
         if len(self.trail) > 4:
             self.trail.pop(0)
@@ -4813,11 +4838,13 @@ class App:
                 self.bx = 0
                 self.vx = abs(self.vx)
                 self.wall_hits += 1
+                self.slime_wall()
                 self.sounds.play("wall")
             elif self.bx > LW - BALL:
                 self.bx = LW - BALL
                 self.vx = -abs(self.vx)
                 self.wall_hits += 1
+                self.slime_wall()
                 self.sounds.play("wall")
             self.collide(self.bottom)
             self.collide(self.top)

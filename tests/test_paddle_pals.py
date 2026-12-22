@@ -1714,6 +1714,28 @@ def test_powers_only_affect_the_other_player():
     app.render()
 
 
+def test_slime_puck():
+    app = new_app()
+    app.owned.append("slime")
+    app.equip("slime")
+    assert game.PUCK_BY_ID["slime"]["rarity"] == "RARE"
+    app.start(1, "EASY")
+    app.set_state("play")
+    # on YOUR side, a wall hit makes it slow for half a second
+    app.bx, app.by, app.vx, app.vy = 1.0, 240.0, -3.0, 1.0
+    app.move_ball(1)
+    assert app.slime_until == app.clock_s + 0.5
+    before = app.by
+    app.move_ball(1)
+    assert abs((app.by - before) - 0.5) < 0.01              # moving at half speed
+    # on the computer's side, nothing happens
+    app.slime_until = 0.0
+    app.bx, app.by, app.vx, app.vy = 1.0, 60.0, -3.0, -1.0
+    app.move_ball(1)
+    assert app.slime_until == 0.0
+    app.render()
+
+
 def test_old_saves_get_story_pucks():
     st = game.Storage(memory=True)
     st.save({"coins": 0, "story": [{"hero": "rod", "chapter": 2, "stage": 7, "done": True}]})
