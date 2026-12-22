@@ -1056,7 +1056,7 @@ def test_chapter_four_world_tour():
     assert app.story[0]["done4"]
     assert "globe" in app.owned and game.PUCK_BY_ID["globe"]["chance"] == 0
     app.render()
-    assert app.story_play.label == "PLAY AGAIN"
+    assert app.story_play.label == "PLAY CHAPTER 5"
     # every new place has a background
     for where in ("SNOW", "BEACH", "VOLCANO", "MOON"):
         game.background(where)
@@ -1734,6 +1734,74 @@ def test_slime_puck():
     app.move_ball(1)
     assert app.slime_until == 0.0
     app.render()
+
+
+def test_chapter_five_and_the_end():
+    app = new_app()
+    app.story = [{"hero": "rod", "chapter": 4, "stage": len(game.CHAPTERS[4]),
+                  "done": True, "done2": True, "done3": True, "done4": True, "done5": False,
+                  "octo_losses": 0, "paid": [1, 2, 3, 4]}, None, None]
+    app.story_slot = 0
+    app.enter_story_home()
+    app.render()
+    assert app.story_play.label == "PLAY CHAPTER 5"
+    tap(app, *app.story_play.rect.center)
+    assert app.story[0]["chapter"] == 5
+    coins = app.coins
+    played, scenes = [], set()
+    while app.state not in ("credits", "story_home"):
+        if app.state == "cutscene":
+            scenes.add(game.CUTSCENES[app.cut["id"]][app.cut["page"]][0])
+            for _ in range(8):
+                app.step(1)
+            app.render()
+            tap(app, 90, 120)
+        elif app.state == "versus":
+            app.render()
+            played.append(app.versus_opp)
+            tap(app, *app.versus_play.rect.center)
+            for _ in range(30):
+                app.step(1)
+            app.render()
+            app.set_state("play")
+            app.bottom.score = game.STORY_WIN - 1
+            app.point(app.bottom, loser=app.top)
+            for _ in range(40):
+                app.step(1)
+            app.render()
+            tap(app, *app.story_next.rect.center)
+        else:
+            raise AssertionError(app.state)
+    assert played == ["bolt", "sparky", "shark", "octobot"], played
+    assert {"party", "grab", "grab_away", "sub", "octobot_reveal", "octobot_down", "friends",
+            "party_octo", "legend"} <= scenes
+    assert app.story[0]["done5"] and "robot" in app.owned
+    assert app.coins >= coins + 30000
+    # THE END: starring Rod and Emily, the characters, the story movie...
+    assert app.state == "credits"
+    for secs in (1, 3, 8, 20, game.CREDITS_MOVIE_AT + 1, game.CREDITS_MOVIE_AT + 40,
+                 game.CREDITS_END_AT - 1):
+        app.t = secs
+        app.render()
+    assert 100 <= game.CREDITS_END_AT - game.CREDITS_MOVIE_AT <= 140     # about 2 minutes
+    for who in game.CAST:
+        game.person_art(who)
+    # skip goes to THE END, and OR IS IT???? comes 5 seconds later
+    app.t = 10
+    tap(app, *app.skip_rect.center)
+    assert app.t >= game.CREDITS_END_AT
+    app.render()
+    tap(app, 90, 160)
+    assert app.state == "credits"                     # not yet...
+    for _ in range(int((game.OR_IS_IT_AFTER + 1.5) * 60)):
+        app.step(1)
+    app.render()
+    tap(app, 90, 160)
+    assert app.state == "story_home"
+    app.render()
+    assert app.story_play.label == "PLAY AGAIN"
+    for where in ("FACTORY", "LAB"):
+        game.background(where)
 
 
 def test_old_saves_get_story_pucks():
