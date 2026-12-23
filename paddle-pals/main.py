@@ -1900,8 +1900,8 @@ OPPONENTS["max"].update(tag="CHAMPION OF THE WHOLE WORLD", scene="MOON", ai_spee
                         predict=True, tricky=0.58, max=7.0, speed_up=1.088, r=12)
 OPPONENTS.update({
     "bolt": dict(name="BOLT", short="BOLT", tag="OCTO'S ROBOT GUARD", color=(150, 210, 255),
-                 scene="FACTORY", ai_speed=3.1, aim=14.5, predict=True, tricky=0.42, max=6.4,
-                 speed_up=1.08, art=[
+                 scene="FACTORY", ai_speed=3.4, aim=13, predict=True, tricky=0.48, max=6.7,
+                 speed_up=1.085, art=[
         "....................",
         "....................",
         "....................",
@@ -1944,8 +1944,8 @@ OPPONENTS.update({
         ".......KKKKKK.......",
                  ]),
     "sparky": dict(name="SPARKY", short="SPARKY", tag="FULL OF ELECTRICITY! BZZZT!",
-                   color=(255, 220, 90), scene="POWER", ai_speed=3.3, aim=13.5, predict=True,
-                   tricky=0.47, max=6.6, speed_up=1.083, art=[
+                   color=(255, 220, 90), scene="POWER", ai_speed=3.6, aim=12, predict=True,
+                   tricky=0.53, max=6.9, speed_up=1.087, art=[
         "....................",
         "....................",
         "....................",
@@ -1988,8 +1988,8 @@ OPPONENTS.update({
         ".....KZZK..KZZK.....",
                    ]),
     "shark": dict(name="ROBO-SHARK", short="SHARK", tag="CHOMP CHOMP!", color=(70, 140, 230),
-                  scene="LAB", ai_speed=3.5, aim=12.5, predict=True, tricky=0.52, max=6.8,
-                  speed_up=1.086, r=12, art=[
+                  scene="LAB", ai_speed=3.8, aim=11, predict=True, tricky=0.57, max=7.0,
+                  speed_up=1.089, r=12, art=[
         "....................",
         "....................",
         "....................",
