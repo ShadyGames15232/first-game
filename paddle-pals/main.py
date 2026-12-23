@@ -362,6 +362,7 @@ LEVEL_ANIMALS = {
     "FACTORY": [],
     "POWER": [],
     "THRONE": [],
+    "BACKYARD": [], "ARCADE": [], "POOL": [], "ROOFTOP": [],
     "EASY": [("bunny", 52, 0.22), ("butterfly", 118, -0.35), ("ladybug", 200, 0.15),
              ("snail", 236, -0.08), ("bunny", 274, -0.18)],
     "MEDIUM": [("fish", 50, 0.3), ("turtle", 110, -0.15), ("octopus", 205, 0.12),
@@ -682,6 +683,20 @@ PUCKS = [
               "yrkyyykry",
               ".yykkkyy.",
               "..yyyyy.."]),
+    # Only for beating Octo Jr in Chapter 6 - never in chests.
+    dict(id="friends", name="BEST FRIENDS", rarity="EXCLUSIVE", chance=0.0,
+         odds="BEAT OCTO JR IN STORY",
+         desc=("FRIEND POWER: FASTER HITS", "THAT WIGGLE ON THEIR SIDE"),
+         trail=[(255, 110, 170), (255, 150, 190), WHITE],
+         art=["..wwwww..",
+              ".wPPwPPw.",
+              "wPPPPPPPw",
+              "wPPPPPPPw",
+              "wPPPPPPPw",
+              "w.PPPPP.w",
+              "w..PPP..w",
+              ".w..P..w.",
+              "..wwwww.."]),
     # Only for beating the Octo-Bot 3000 in Chapter 5 - never in chests.
     dict(id="robot", name="ROBOT", rarity="EXCLUSIVE", chance=0.0,
          odds="BEAT THE OCTO-BOT 3000",
@@ -2074,9 +2089,276 @@ OPPONENTS.update({
         ".....KKKKKKKKK..KKKKKKKKK.....",
                     ]),
 })
+# Chapter 6: 30 years later, you play as Emily's or Rod's kid
+HEROES.update({
+    "olive": dict(name="OLIVE", color=(90, 190, 90), art=[
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "......KKKKKKK.......",
+        "..KK.KEEEEEEEK.KK...",
+        ".KgGKEEXXEEEEEKGgK..",
+        ".KGgKEXEEEEEEEKgGK..",
+        "..KEEESSSSSSSEEEK...",
+        "..KEESSSSSSSSSSEK...",
+        "..KEESkSSSSSkSSEK...",
+        "..KEESkSSSSSkSSEK...",
+        "..KEESpSSSSSSpSEK...",
+        "..KEEESSSRRSSSEEK...",
+        "..KEE.KSSSSSSK.EEK..",
+        "..KE...KKSSKK...EK..",
+        ".......KggggK.......",
+        ".....KKggggggKK.....",
+        "....KSKggwwggKSK....",
+        "....KSKggwwggKSK....",
+        "....KSKggggggKSK....",
+        "....KKggggggggKK....",
+        "....KggggggggggK....",
+        "...KggggggggggggK...",
+        "...KKKKKKKKKKKKKK...",
+        "......KSSK.KSSK.....",
+        "......KSSK.KSSK.....",
+        "......KSSK.KSSK.....",
+        ".....KrrrK.KrrrK....",
+        ".....KKKKK.KKKKK....",
+    ]),
+    "jeffey": dict(name="JEFFEY", color=(255, 150, 60), art=[
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "......KKKKKKK.......",
+        "....KKMMMMMMMKK.....",
+        "...KMMMMMMMMMMMK....",
+        "..KYKMMMMMMMMMKYK...",
+        "..KYYSSSSSSSSSYYK...",
+        "..KYSSSSSSSSSSSYK...",
+        "..KYSkSSSSSSkSSYK...",
+        "..KYSkSSSSSSkSSYK...",
+        "...KSSSSSSSSSSSK....",
+        "...KSSSSkkkSSSSK....",
+        "....KSSSSSSSSSK.....",
+        ".....KKSSSSKK.......",
+        ".......KqqqqK.......",
+        ".....KKqqqqqqKK.....",
+        "....KSKqqyyqqKSK....",
+        "....KSKqyyyyqKSK....",
+        "....KSKqqyyqqKSK....",
+        "....KSKqqqqqqKSK....",
+        "....KKKqqqqqqKKK....",
+        ".....KLLLLLLLLK.....",
+        ".....KLLLKKLLLK.....",
+        ".....KLLLK.KLLLK....",
+        "......KSSK.KSSK.....",
+        "......KSSK.KSSK.....",
+        ".....KwwwK.KwwwK....",
+        ".....KKKKK.KKKKK....",
+    ]),
+})
+KIDS = ("olive", "jeffey")
+OPPONENTS.update({
+    "inky": dict(name="INKY", short="INKY", tag="SHY, BUT REALLY GOOD", color=(170, 110, 230),
+                 scene="BACKYARD", ai_speed=3.2, aim=14, predict=True, tricky=0.45, max=6.5,
+                 speed_up=1.082, art=[
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "......KKKKKKKK......",
+        "....KKuuuuuuuuKK....",
+        "...KuuuuuuuuuuuuK...",
+        "..KuuuuuuuuuuuuuuK..",
+        "..KuKKKKuuuKKKKuK...",
+        "..KKwwkKKuKKwwkKK...",
+        "..KuuuuuuuuuuuuuuK..",
+        "..KuuuuuUUUUuuuuuK..",
+        "...KuuuuuuuuuuuuK...",
+        "....KuuuuuuuuuuK....",
+        "...KuKuuKuuKuuKuK...",
+        "..KuKuKuK.KuKuKuK...",
+        "..KuKuKuK.KuKuKuK...",
+        ".KuK.KuKuKuKuK.KuK..",
+        ".KuK.KuK..KuK.KuK.Ku",
+        "KuK..KuK..KuK..KuK.K",
+        "KK...KK....KK...KK.K",
+                 ]),
+    "squirt": dict(name="SQUIRT", short="SQUIRT", tag="THE FASTEST OCTOPUS EVER", color=(70, 140, 230),
+                   scene="ARCADE", ai_speed=3.6, aim=12.5, predict=True, tricky=0.5, max=6.9,
+                   speed_up=1.087, art=[
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "......KKKKKKK.......",
+        ".....KrrrrrrrK......",
+        "....KrrrrrrrrrKKK...",
+        "......KKKKKKKK......",
+        "....KKLLLLLLLLKK....",
+        "...KLLLLLLLLLLLLK...",
+        "..KLLLLLLLLLLLLLLK..",
+        "..KLLLwwLLLLwwLLLK..",
+        "..KLLLwkLLLLwkLLLK..",
+        "..KLLLLLLLLLLLLLLK..",
+        "..KLLLLLMMMMLLLLLK..",
+        "...KLLLLLLLLLLLLK...",
+        "....KLLLLLLLLLLK....",
+        "...KLKLLKLLKLLKLK...",
+        "..KLKLKLK.KLKLKLK...",
+        "..KLKLKLK.KLKLKLK...",
+        ".KLK.KLKLKLKLK.KLK..",
+        ".KLK.KLK..KLK.KLK.KL",
+        "KLK..KLK..KLK..KLK.K",
+        "KK...KK....KK...KK.K",
+                   ]),
+    "bubbles": dict(name="BUBBLES", short="BUBBLES", tag="GIGGLY AND TRICKY", color=(255, 150, 190),
+                    scene="POOL", ai_speed=3.5, aim=12, predict=True, tricky=0.56, max=6.8,
+                    speed_up=1.086, art=[
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "...KK..........KK...",
+        "..KyyK..KK....KyyK..",
+        "..KyyyKKyyKKKKyyyK..",
+        "......KKKKKKKK......",
+        "....KKppppppppKK....",
+        "...KppppppppppppK...",
+        "..KppppppppppppppK..",
+        "..KpppwwppppwwpppK..",
+        "..KpppwkppppwkpppK..",
+        "..KppppppppppppppK..",
+        "..KpppppPPPPpppppK..",
+        "...KppppppppppppK...",
+        "....KppppppppppK....",
+        "...KpKppKppKppKpK...",
+        "..KpKpKpK.KpKpKpK...",
+        "..KpKpKpK.KpKpKpK...",
+        ".KpK.KpKpKpKpK.KpK..",
+        ".KpK.KpK..KpK.KpK.Kp",
+        "KpK..KpK..KpK..KpK.K",
+        "KK...KK....KK...KK.K",
+                    ]),
+    "octojr": dict(name="OCTO JR", short="OCTO JR", tag="THE OLDEST. LEARNED FROM DAD!",
+                   color=(100, 60, 150), scene="ROOFTOP", ai_speed=4.0, aim=9.5, predict=True,
+                   tricky=0.62, max=7.2, speed_up=1.09, r=13, art=[
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "......K.K..K.K......",
+        "......KyKKKyKK......",
+        "......KyyyyyyK......",
+        "......KKKKKKKK......",
+        "....KKUUUUUUUUKK....",
+        "...KUUUUUUUUUUUUK...",
+        "..KUUUUUUUUUUUUUUK..",
+        "..KUUKKKKKUKKKKKUK..",
+        "..KUUKkkkKKKkkkKUK..",
+        "..KUUUUUUUUUUUUUUK..",
+        "..KUUUUUIIIIUUUUUK..",
+        "...KUUUUUUUUUUUUK...",
+        "....KUUUUUUUUUUK....",
+        "...KUKUUKUUKUUKUK...",
+        "..KUKUKUK.KUKUKUK...",
+        "..KUKUKUK.KUKUKUK...",
+        ".KUK.KUKUKUKUK.KUK..",
+        ".KUK.KUK..KUK.KUK.KU",
+        "KUK..KUK..KUK..KUK.K",
+        "KK...KK....KK...KK.K",
+                   ]),
+})
 STORY_WIN = 3                 # story matches are first to 3
 # coins for finishing each chapter (once per story save)
-CHAPTER_PRIZES = {1: 10000, 2: 15000, 3: 20000, 4: 25000, 5: 30000}
+CHAPTER_PRIZES = {1: 10000, 2: 15000, 3: 20000, 4: 25000, 5: 30000, 6: 35000}
+CREDITS_CHAPTER = 5           # the big ending movie plays after this chapter
 CHAPTER_PRIZE = CHAPTER_PRIZES[1]
 # Chapter 1, step by step. A save slot remembers which step it is on.
 STORY_STEPS = [("scene", "intro"), ("match", "robert"), ("match", "trevor"),
@@ -2101,9 +2383,12 @@ CHAPTERS[4] = [("scene", "c4_intro"), ("match", "yeti"), ("scene", "c4_beach"),
 CHAPTERS[5] = [("scene", "c5_intro"), ("match", "bolt"), ("scene", "c5_sparky"),
                ("match", "sparky"), ("scene", "c5_lab"), ("match", "shark"),
                ("scene", "c5_boss"), ("match", "octobot"), ("scene", "c5_end")]
+CHAPTERS[6] = [("scene", "c6_intro"), ("pick", "kid"), ("scene", "c6_inky"), ("match", "inky"),
+               ("scene", "c6_arcade"), ("match", "squirt"), ("scene", "c6_pool"),
+               ("match", "bubbles"), ("scene", "c6_boss"), ("match", "octojr"), ("scene", "c6_end")]
 LAST_CHAPTER = max(CHAPTERS)
 CHAPTER_TITLES = {1: "THE TOURNAMENT", 2: "FAMOUS!", 3: "THE STADIUM", 4: "WORLD TOUR",
-                  5: "OCTO'S REVENGE"}
+                  5: "OCTO'S REVENGE", 6: "THE NEXT GENERATION"}
 # the secret code that unlocks the PALS puck (spaces don't matter)
 SECRET_CODE = "PADDLEPALS"
 CODE_MAX = 12
@@ -2127,7 +2412,8 @@ ACHIEVEMENTS = [
     ("skin", "LOOKING GOOD", "BUY A PADDLE SKIN", 1000),
     ("octo", "OCTO SMASHER", "BEAT ????? IN STORY", 2000),
     ("world", "WORLD CHAMP", "FINISH CHAPTER 4", 5000),
-    ("finale", "LEGEND", "FINISH THE WHOLE STORY", 10000),
+    ("finale", "LEGEND", "FINISH CHAPTER 5", 10000),
+    ("nextgen", "NEXT GENERATION", "FINISH CHAPTER 6", 10000),
     ("online", "ONLINE WINNER", "WIN AN ONLINE GAME", 2000),
     ("daily7", "7 DAYS IN A ROW", "CLAIM 7 DAILY GIFTS", 5000),
 ]
@@ -2187,7 +2473,7 @@ ROAST_EVERY = 15.0
 FLASH_TIME = 1.2
 # exclusive pucks you win by beating someone in story mode
 STORY_PUCKS = {"octo": "octo", "todoroki": "fireice", "chicken": "roast", "max": "globe",
-               "octobot": "robot"}
+               "octobot": "robot", "octojr": "friends"}
 STORY_MATCHES = [k for kind, k in STORY_STEPS if kind == "match"]
 CUTSCENES = {
     "intro": [
@@ -2326,7 +2612,9 @@ CUTSCENES.update({
         ("continued", "TO BE CONTINUED..."),
     ],
 })
-PLACE_NAMES = {"FACTORY": "ROBOT FACTORY", "LAB": "SECRET LAB", "POWER": "POWER ROOM",
+PLACE_NAMES = {"BACKYARD": "OCTO'S BACKYARD", "ARCADE": "THE ARCADE", "POOL": "POOL PARTY",
+               "ROOFTOP": "THE ROOFTOP",
+               "FACTORY": "ROBOT FACTORY", "LAB": "SECRET LAB", "POWER": "POWER ROOM",
                "THRONE": "OCTO'S THRONE ROOM",
                "SNOW": "SNOWY MOUNTAINS", "BEACH": "SUNNY BEACH", "VOLCANO": "THE VOLCANO",
                "MOON": "THE MOON"}
@@ -2378,6 +2666,8 @@ VOICES = {
     "todoroki": (0.9, 0.95, "m"), "tiger": (0.6, 1.0, "m"), "declan": (1.1, 1.1, "m"),
     "hazel": (1.3, 1.0, "f"), "dj": (1.0, 1.3, "m"), "gears": (0.5, 1.0, "m"),
     "blitz": (1.2, 1.4, "m"), "rob": (0.8, 1.0, "m"), "kai": (1.2, 1.2, "m"),
+    "olive": (1.6, 1.15, "f"), "jeffey": (1.5, 1.2, "m"), "inky": (1.3, 0.85, "f"),
+    "squirt": (1.6, 1.55, "m"), "bubbles": (1.9, 1.2, "f"), "octojr": (0.5, 0.95, "m"),
 }
 
 
@@ -2448,12 +2738,47 @@ MOVIE = [
 CREDITS_MOVIE_AT = CREDIT_STAR + ((len(CAST) + 1) // 2) * CAST_EACH
 CREDITS_END_AT = CREDITS_MOVIE_AT + len(MOVIE) * SLIDE_TIME
 OR_IS_IT_AFTER = 5.0         # "OR IS IT????" comes 5 seconds after THE END
+CUTSCENES.update({
+    "c6_intro": [
+        ("thirty", "30 YEARS LATER..."),
+        ("bbq", "{PARENT} AND OCTO ARE NOW BEST FRIENDS!"),
+        ("bbq", "OCTO: THE BARBECUE IS READY, {PARENT}! BEST FRIENDS FOREVER!"),
+        ("bbq_kids", "{PARENT} HAS TWO KIDS, OLIVE AND JEFFEY. OCTO HAS FOUR!"),
+        ("bbq", "OCTO: MY KIDS SAY THEY'RE THE BEST PADDLE PALS PLAYERS IN TOWN!"),
+        ("bbq", "{PARENT}: OH YEAH? MY KIDS WILL SHOW THEM HOW IT'S DONE!"),
+        ("bbq_kids", "IT'S ON! THE NEXT GENERATION OF PADDLE PALS BEGINS!"),
+    ],
+    "c6_inky": [
+        ("visit:inky", "INKY: UM... HI. I'M INKY. I'M SHY, BUT I'M REALLY GOOD."),
+    ],
+    "c6_arcade": [
+        ("place:ARCADE", "NEXT, EVERYONE MET UP AT THE ARCADE!"),
+        ("visit:squirt", "SQUIRT: I'M THE FASTEST OCTOPUS IN THE WORLD! ZOOM ZOOM!"),
+    ],
+    "c6_pool": [
+        ("place:POOL", "THEN A POOL PARTY! SPLASH!"),
+        ("visit:bubbles", "BUBBLES: TEE HEE! LET'S PLAY, AND THEN WE CAN GO SWIMMING!"),
+    ],
+    "c6_boss": [
+        ("place:ROOFTOP", "THE BIG FINAL MATCH, ON A ROOFTOP AT NIGHT!"),
+        ("visit:octojr", "OCTO JR: I'M THE OLDEST. I LEARNED EVERY TRICK FROM MY DAD!"),
+        ("visit:octojr", "OCTO JR: LET'S SEE IF YOU'RE AS GOOD AS YOUR PARENT, {HERO}!"),
+    ],
+    "c6_end": [
+        ("visit:octojr", "OCTO JR: WOW... YOU'RE AMAZING! CAN WE BE FRIENDS, LIKE OUR PARENTS?"),
+        ("family", "{HERO} AND OCTO JR SHOOK HANDS!"),
+        ("family", "OCTO: OUR KIDS ARE BEST FRIENDS NOW, {PARENT}!"),
+        ("family", "{PARENT}: JUST LIKE US! BEST FRIENDS FOREVER!"),
+        ("puck:friends", "{HERO} GOT THE EXCLUSIVE BEST FRIENDS PUCK!"),
+        ("continued", "TO BE CONTINUED..."),
+    ],
+})
 BOSS_SCENES = ("stranger", "octo_reveal", "c2_hazel", "c2_reveal", "c3_chicken", "c4_max",
                "c5_boss")
 STORY_SLOTS = 3
 MENU_STATES = ("menu", "level", "chest", "opening", "pucks", "sound", "code", "tutorial",
                "online_code", "online_wait", "vote", "vote_result", "daily", "skins",
-               "achievements", "credits",
+               "achievements", "credits", "pick_kid",
                "story_slots", "story_pick", "story_home", "cutscene", "versus")
 
 
@@ -2951,6 +3276,112 @@ def make_throne():
     return s
 
 
+def make_backyard():
+    rng = random.Random(19)
+    s = pygame.Surface((LW, LH))
+    for y in range(80):
+        s.fill((130 + y // 2, 200 + y // 6, 250), (0, y, LW, 1))
+    pygame.draw.circle(s, (255, 230, 120), (150, 22), 11)
+    for cx, cy in ((40, 22), (95, 34)):
+        for dx, r in ((-8, 6), (0, 8), (8, 6)):
+            pygame.draw.circle(s, WHITE, (cx + dx, cy), r)
+    s.fill((150, 100, 55), (0, 62, LW, 44))                         # a wooden fence
+    for x in range(0, LW, 12):
+        s.fill((175, 120, 70), (x + 1, 60, 10, 46))
+        pygame.draw.polygon(s, (175, 120, 70), [(x + 1, 60), (x + 6, 54), (x + 11, 60)])
+    s.fill((120, 80, 45), (0, 74, LW, 3))
+    s.fill((120, 80, 45), (0, 94, LW, 3))
+    s.fill((80, 170, 80), (0, 106, LW, LH - 106))                   # grass
+    for y in range(110, LH, 20):
+        s.fill((72, 160, 72), (0, y, LW, 8))
+    for _ in range(26):                                             # flowers
+        x, y = rng.randrange(LW), rng.randrange(112, LH)
+        s.fill(rng.choice(((255, 220, 90), (255, 150, 190), WHITE)), (x, y, 2, 2))
+    s.fill((60, 60, 70), (150, 82, 22, 12))                         # the barbecue grill
+    s.fill((40, 40, 50), (153, 94, 2, 12))
+    s.fill((40, 40, 50), (167, 94, 2, 12))
+    for k in range(3):
+        pygame.draw.circle(s, (180, 180, 190), (156 + k * 6, 76 - k * 4), 2)
+    return s
+
+
+def make_arcade():
+    rng = random.Random(20)
+    s = pygame.Surface((LW, LH))
+    s.fill((24, 14, 44))
+    for i, col in enumerate(((255, 80, 160), (80, 220, 255), (255, 220, 90), (120, 255, 120))):
+        x = 8 + i * 44                                              # arcade machines
+        s.fill((50, 40, 80), (x, 30, 32, 76))
+        s.fill(col, (x + 4, 36, 24, 18))
+        s.fill(DARK, (x + 6, 38, 20, 14))
+        s.fill(col, (x + 9, 43, 5, 4))
+        s.fill(col, (x + 18, 46, 4, 2))
+        pygame.draw.circle(s, (230, 50, 50), (x + 10, 66), 3)
+        pygame.draw.circle(s, (90, 190, 90), (x + 22, 66), 3)
+        s.fill(col, (x, 28, 32, 2))
+    pygame.draw.line(s, (255, 80, 160), (10, 12), (170, 12), 2)    # neon lights
+    pygame.draw.line(s, (80, 220, 255), (10, 18), (170, 18), 1)
+    s.fill((30, 20, 60), (0, 108, LW, LH - 108))                    # space carpet
+    for _ in range(60):
+        x, y = rng.randrange(LW), rng.randrange(110, LH)
+        col = rng.choice(((255, 80, 160), (80, 220, 255), (255, 220, 90), (120, 255, 120)))
+        if rng.random() < 0.5:
+            s.fill(col, (x, y, 3, 1))
+        else:
+            pygame.draw.circle(s, col, (x, y), 2, 1)
+    return s
+
+
+def make_pool():
+    s = pygame.Surface((LW, LH))
+    s.fill((235, 235, 225))                                         # pool deck
+    for x in range(0, LW, 14):
+        s.fill((220, 220, 210), (x, 0, 1, 104))
+    for x, col in ((24, (230, 50, 50)), (150, (255, 220, 90))):      # umbrellas + chairs
+        pygame.draw.circle(s, col, (x, 40), 14, draw_top_left=True, draw_top_right=True)
+        s.fill((120, 90, 60), (x - 1, 40, 2, 24))
+        s.fill((80, 160, 230), (x - 12, 72, 24, 8))
+    s.fill((150, 150, 160), (86, 66, 2, 40))                        # a ladder
+    s.fill((150, 150, 160), (96, 66, 2, 40))
+    for y in (74, 84, 94):
+        s.fill((150, 150, 160), (86, y, 12, 2))
+    s.fill((60, 170, 230), (0, 104, LW, LH - 104))                  # the water
+    s.fill((200, 230, 245), (0, 104, LW, 3))
+    for y in range(112, LH, 14):
+        for x in range(-10 + (y % 28), LW, 30):
+            s.fill((120, 210, 245), (x, y, 14, 1))
+    pygame.draw.circle(s, (255, 110, 170), (30, 200), 8, 3)         # a floatie ring
+    pygame.draw.circle(s, (255, 220, 90), (150, 280), 8, 3)
+    return s
+
+
+def make_rooftop():
+    rng = random.Random(21)
+    s = pygame.Surface((LW, LH))
+    for y in range(110):
+        s.fill((10, 14 + y // 8, 40 + y // 3), (0, y, LW, 1))
+    for _ in range(50):
+        s.fill(WHITE, (rng.randrange(LW), rng.randrange(60), 1, 1))
+    pygame.draw.circle(s, (250, 245, 210), (148, 22), 10)
+    pygame.draw.circle(s, (10, 16, 46), (152, 19), 9)               # a crescent moon
+    x = 0
+    while x < LW:                                                   # the city skyline
+        w, h = rng.randint(14, 26), rng.randint(30, 70)
+        s.fill((25, 25, 45), (x, 106 - h, w, h))
+        for wy in range(106 - h + 4, 104, 7):
+            for wx in range(x + 3, x + w - 3, 6):
+                if rng.random() < 0.5:
+                    s.fill((255, 220, 120), (wx, wy, 2, 3))
+        x += w + 2
+    s.fill((70, 70, 80), (0, 106, LW, LH - 106))                    # the roof
+    s.fill((150, 150, 160), (0, 106, LW, 3))
+    pygame.draw.circle(s, (230, 200, 60), (LW // 2, 215), 30, 2)   # a helicopter pad
+    draw_text(s, "H", 4, (230, 200, 60), LW // 2, 215)
+    for x in (10, 170):
+        pygame.draw.circle(s, (230, 50, 50), (x, 112), 3)
+    return s
+
+
 def make_lab():
     rng = random.Random(16)
     s = pygame.Surface((LW, LH))
@@ -2986,7 +3417,8 @@ def background(level):
                  "PARK": make_park, "STADIUM": make_stadium, "SNOW": make_snow,
                  "BEACH": make_beach, "VOLCANO": make_volcano, "MOON": make_moon,
                  "FACTORY": make_factory, "LAB": make_lab, "POWER": make_power,
-                 "THRONE": make_throne}[level]
+                 "THRONE": make_throne, "BACKYARD": make_backyard, "ARCADE": make_arcade,
+                 "POOL": make_pool, "ROOFTOP": make_rooftop}[level]
         _backgrounds[level] = maker()
     return _backgrounds[level]
 
@@ -3564,6 +3996,8 @@ class App:
                                    "done3": bool(slot.get("done3", False)),
                                    "done4": bool(slot.get("done4", False)),
                                    "done5": bool(slot.get("done5", False)),
+                                   "done6": bool(slot.get("done6", False)),
+                                   "kid": slot.get("kid") if slot.get("kid") in KIDS else None,
                                    "octo_losses": int(slot.get("octo_losses", 0)),
                                    "paid": [int(c) for c in slot.get("paid", [])]})
                 if self.story[-1]["done"] and 1 not in self.story[-1]["paid"]:
@@ -3582,7 +4016,7 @@ class App:
                                   (slot["chapter"] == ch and slot["stage"] > idx) or
                                   (ch == 1 and slot["done"]) or (ch == 2 and slot["done2"]) or
                                   (ch == 3 and slot["done3"]) or (ch == 4 and slot["done4"]) or
-                                  (ch == 5 and slot["done5"]))
+                                  (ch == 5 and slot["done5"]) or (ch == 6 and slot["done6"]))
                         if beaten and puck not in self.owned:
                             self.owned.append(puck)
         # prizes for chapters finished before they paid coins
@@ -3714,6 +4148,8 @@ class App:
         self.pick_buttons = {"emily": Button("EMILY", 222, PINK, width=72, height=30, cx=46),
                              "rod": Button("ROD", 222, BLUE, width=72, height=30, cx=134)}
         self.change_hero = Button("CHANGE HERO", 258, ORANGE, width=136, height=24)
+        self.kid_buttons = {"olive": Button("OLIVE", 222, (90, 190, 90), width=72, height=30, cx=46),
+                            "jeffey": Button("JEFFEY", 222, ORANGE, width=72, height=30, cx=134)}
         self.story_play = Button("PLAY", 224, GREEN, width=136, height=30)
         self.versus_play = Button("PLAY!", 254, GREEN, width=120, height=32)
         self.versus_back = Button("BACK", 294, GREY, width=80, height=22)
@@ -4154,6 +4590,10 @@ class App:
             self.zig_until = now + 1.2
         elif p == "globe":
             fx["shrink"] = now + 2.0        # the computer's paddle shrinks!
+        elif p == "friends":
+            self.boost_puck(1.1, paddle)
+            self.zig_side = "top" if paddle is self.bottom else "bottom"
+            self.zig_until = now + 0.6
         elif p == "robot":
             self.boost_puck(1.15, paddle)
             fx["slow"] = now + 0.8
@@ -4366,6 +4806,7 @@ class App:
             "octo": (1 if "octo" in self.owned else 0, 1),
             "world": (done("done4"), 1),
             "finale": (done("done5"), 1),
+            "nextgen": (done("done6"), 1),
             "online": (st["online_wins"], 1),
             "daily7": (self.daily_streak, 7),
         }[aid]
@@ -4416,7 +4857,7 @@ class App:
         draw_text(c, "ACHIEVEMENTS", 2, YELLOW, LW // 2, 10)
         draw_text(c, "%d OF %d" % (got, len(ACHIEVEMENTS)), 1, GREY, LW // 2, 22)
         for i, (aid, name, what, coins) in enumerate(ACHIEVEMENTS):
-            r = pygame.Rect(4, 28 + i * 15, LW - 8, 14)
+            r = pygame.Rect(4, 28 + i * 14, LW - 8, 13)
             done = aid in self.achieved
             c.fill((40, 70, 50) if done else (24, 20, 58), r)
             if done:
@@ -4574,6 +5015,14 @@ class App:
             self.sounds.play(name)
 
     def pointer_down(self, pid, x, y, finger=False):
+        if self.state == "pick_kid":
+            for kid, b in self.kid_buttons.items():
+                big = pygame.Rect(0, 0, 76, 150)
+                big.midbottom = b.rect.midbottom
+                if b.hit(x, y) or big.collidepoint(x, y):
+                    self.pick_kid(kid)
+                    return
+            return
         if self.state == "credits":
             self.credits_tap(x, y)
             return
@@ -4870,6 +5319,9 @@ class App:
             return
         kind, key = self.steps()[slot["stage"]]
         self.particles.clear()
+        if kind == "pick":
+            self.set_state("pick_kid")
+            return
         if kind == "scene":
             self.cut = {"id": key, "page": 0}
             self.set_state("cutscene")
@@ -4898,7 +5350,7 @@ class App:
                 self.sounds.play("coin")
         self.save()
         self.story_opp = None
-        if slot["stage"] >= len(steps) and slot["chapter"] == LAST_CHAPTER:
+        if slot["stage"] >= len(steps) and slot["chapter"] == CREDITS_CHAPTER:
             self.start_credits()                     # THE END (or is it?)
         elif slot["stage"] >= len(steps):
             self.enter_story_home()
@@ -4918,16 +5370,31 @@ class App:
         self.cut = None
         self.story_advance()
 
+    def player_key(self, slot=None):
+        """Who you play as: Emily or Rod - or their kid, in Chapter 6."""
+        slot = slot or self.story[self.story_slot]
+        if slot.get("chapter", 1) >= 6 and slot.get("kid") in HEROES:
+            return slot["kid"]
+        return slot["hero"]
+
     def story_text(self, text):
-        hero = self.story[self.story_slot]["hero"]
-        return text.replace("{HERO}", HEROES[hero]["name"])
+        slot = self.story[self.story_slot]
+        return (text.replace("{HERO}", HEROES[self.player_key(slot)]["name"])
+                    .replace("{PARENT}", HEROES[slot["hero"]]["name"]))
+
+    def pick_kid(self, kid):
+        slot = self.story[self.story_slot]
+        slot["kid"] = kid
+        self.sounds.play("chest")
+        self.story_advance()
 
     def pick_hero(self, hero):
         slot = self.story[self.story_slot]
         if slot is None:
             self.story[self.story_slot] = {"hero": hero, "chapter": 1, "stage": 0,
                                            "done": False, "done2": False, "done3": False,
-                                           "done4": False, "done5": False, "paid": []}
+                                           "done4": False, "done5": False, "done6": False,
+                                           "kid": None, "paid": []}
         else:
             slot["hero"] = hero
         self.save()
@@ -5077,7 +5544,7 @@ class App:
         if self.state == "cutscene" and self.cut:
             scene = CUTSCENES[self.cut["id"]][self.cut["page"]][0]
             if scene in ("cheer", "trophy", "signup", "world_trophy", "party", "party_octo",
-                         "legend") and random.random() < 0.5 * dt:
+                         "legend", "family") and random.random() < 0.5 * dt:
                 self.confetti()
         for a in getattr(self, "animals", ()):
             a[1] += a[3] * dt
@@ -5564,6 +6031,16 @@ class App:
             self.draw_achievements(c)
         elif self.state == "credits":
             self.draw_credits(c)
+        elif self.state == "pick_kid":
+            draw_text(c, "WHO DO YOU", 3, YELLOW, LW // 2, 24)
+            draw_text(c, "WANT TO BE?", 3, YELLOW, LW // 2, 46)
+            for i, (kid, b) in enumerate(self.kid_buttons.items()):
+                bob = int(math.sin(self.t * 4 + i * 1.6) * 3)
+                pygame.draw.circle(c, (30, 30, 70), (b.rect.centerx, 140), 40)
+                draw_hero(c, kid, b.rect.centerx, 136 + bob, scale=2)
+                b.draw(c)
+            parent = HEROES[self.story[self.story_slot]["hero"]]["name"]
+            draw_text(c, parent + "'S KIDS", 1, GREY, LW // 2, 262)
         elif self.state == "vote":
             self.draw_vote(c)
         elif self.state == "vote_result":
@@ -5606,7 +6083,7 @@ class App:
             opp = OPPONENTS[self.story_opp]
             draw_portrait(c, self.story_opp, pygame.Rect(LW - 48, 3, 45, 46),
                           short_name(self.story_opp), opp["color"])
-            hero = self.story[self.story_slot]["hero"]
+            hero = self.player_key()
             draw_portrait(c, hero, pygame.Rect(3, LH - 49, 45, 46),
                           HEROES[hero]["name"], HEROES[hero]["color"])
         flip = self.mode == 2
@@ -6231,28 +6708,30 @@ class App:
         if slot is None:
             self.set_state("story_slots")
             return
-        hero = HEROES[slot["hero"]]
+        hero = HEROES[self.player_key(slot)]
         stage = slot.get("stage", 0)
         chapter = slot.get("chapter", 1)
         steps = self.steps(slot)
         complete = stage >= len(steps)
         draw_text(c, "STORY - SAVE %d" % (self.story_slot + 1), 1, GREY, LW // 2, 8)
         bob = int(math.sin(self.t * 3) * 2)
-        draw_hero(c, slot["hero"], 40, 58 + bob, scale=2)
+        draw_hero(c, self.player_key(slot), 40, 58 + bob, scale=2)
         c.blit(text_surface("CHAPTER %d" % chapter, 2, YELLOW), (72, 22))
         c.blit(text_surface(CHAPTER_TITLES[chapter], 1, WHITE), (72, 36))
         c.blit(text_surface(hero["name"], 2, hero["color"]), (72, 52))
         if slot.get("done"):
-            c.blit(text_surface("TROPHY WON!", 1, YELLOW), (72, 63))
-            draw_trophy(c, 160, 66, 1)
+            c.blit(text_surface("TROPHY WON!", 1, YELLOW), (72, 61))
+            draw_trophy(c, 160, 64, 1)
         if slot.get("done2"):
-            c.blit(text_surface("WORLD CHAMPIONSHIP!", 1, (200, 120, 255)), (72, 70))
+            c.blit(text_surface("WORLD CHAMPIONSHIP!", 1, (200, 120, 255)), (72, 68))
         if slot.get("done3"):
-            c.blit(text_surface("STADIUM CHAMP!", 1, (150, 210, 255)), (72, 77))
+            c.blit(text_surface("STADIUM CHAMP!", 1, (150, 210, 255)), (72, 75))
         if slot.get("done4"):
-            c.blit(text_surface("WORLD TOUR CHAMP!", 1, (90, 190, 90)), (72, 84))
+            c.blit(text_surface("WORLD TOUR CHAMP!", 1, (90, 190, 90)), (72, 82))
         if slot.get("done5"):
-            c.blit(text_surface("PADDLE PALS LEGEND!", 1, party_color(self.t)), (72, 91))
+            c.blit(text_surface("PADDLE PALS LEGEND!", 1, party_color(self.t)), (72, 89))
+        if slot.get("done6"):
+            c.blit(text_surface("NEXT GENERATION!", 1, (255, 150, 190)), (72, 96))
         # the tournament ladder
         who = self.matches(slot)
         row_h = 18 if len(who) <= 5 else 16
@@ -6501,7 +6980,8 @@ class App:
         if self.cut is None:
             return
         scene, text = CUTSCENES[self.cut["id"]][self.cut["page"]]
-        hero = self.story[self.story_slot]["hero"]
+        hero = self.player_key()
+        parent = self.story[self.story_slot]["hero"]
         t = self.t
         bob = int(math.sin(t * 4) * 2)
         if scene == "walk":
@@ -6797,6 +7277,34 @@ class App:
             if random.random() < 0.3:
                 self.sparks(gx + random.uniform(-10, 10), gy, YELLOW, 1)
             draw_text(c, "WORLD CHAMP!", 3, YELLOW, LW // 2, 30)
+        elif scene == "thirty":
+            c.fill((8, 6, 20))
+            draw_text(c, "30 YEARS", 4, YELLOW, LW // 2, 90)
+            draw_text(c, "LATER...", 4, YELLOW, LW // 2, 130)
+        elif scene in ("bbq", "bbq_kids"):
+            c.blit(background("BACKYARD"), (0, 0))
+            if scene == "bbq":
+                draw_hero(c, parent, 52, 160 + bob, scale=2)
+                draw_hero(c, "octo", 128, 156 - bob, scale=2)
+            else:
+                for k, who in enumerate(("olive", "jeffey")):
+                    draw_hero(c, who, 22 + k * 30, 190 - int(abs(math.sin(t * 5 + k)) * 3), scale=1)
+                for k, who in enumerate(("inky", "squirt", "bubbles", "octojr")):
+                    draw_hero(c, who, 90 + k * 24, 190 - int(abs(math.sin(t * 5 + k + 2)) * 3), scale=1)
+                draw_hero(c, parent, 30, 140, scale=1)
+                draw_hero(c, "octo", 150, 136, scale=1)
+        elif scene == "family":
+            c.blit(background("ROOFTOP"), (0, 0))
+            draw_hero(c, parent, 30, 150, scale=1)
+            draw_hero(c, "octo", 150, 146, scale=1)
+            draw_hero(c, hero, 66, 168 + bob, scale=2)
+            draw_hero(c, "octojr", 116, 168 - bob, scale=2)
+            for k in range(3):                               # little hearts
+                hx = 70 + k * 20
+                hy = 100 - int((t * 20 + k * 15) % 40)
+                pygame.draw.circle(c, (255, 110, 170), (hx - 2, hy), 3)
+                pygame.draw.circle(c, (255, 110, 170), (hx + 2, hy), 3)
+                pygame.draw.polygon(c, (255, 110, 170), [(hx - 5, hy + 1), (hx + 5, hy + 1), (hx, hy + 6)])
         elif scene in ("party", "party_octo", "grab", "grab_away"):
             self.draw_party(c, hero, scene, t)
         elif scene.startswith("at:"):
@@ -6935,10 +7443,11 @@ class App:
         n = who.index(key) + 1
         draw_text(c, "MATCH %d OF %d" % (n, len(who)), 2, WHITE, LW // 2, 12)
         bob = int(math.sin(self.t * 4) * 2)
-        draw_hero(c, slot["hero"], 42, 150 + bob, scale=2)
+        me = self.player_key(slot)
+        draw_hero(c, me, 42, 150 + bob, scale=2)
         draw_hero(c, key, 132, 150 - bob, scale=2 if key != "octo" else 2)
         draw_text(c, "VS", 4, YELLOW, LW // 2, 120)
-        draw_text(c, HEROES[slot["hero"]]["name"], 1, HEROES[slot["hero"]]["color"], 42, 198)
+        draw_text(c, HEROES[me]["name"], 1, HEROES[me]["color"], 42, 198)
         size = fit_size(opp["name"], 92, (2, 1))
         if size == 2:
             draw_text(c, opp["name"], 2, opp["color"], 132, 198)

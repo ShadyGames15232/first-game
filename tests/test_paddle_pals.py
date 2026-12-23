@@ -1799,7 +1799,7 @@ def test_chapter_five_and_the_end():
     tap(app, 90, 160)
     assert app.state == "story_home"
     app.render()
-    assert app.story_play.label == "PLAY AGAIN"
+    assert app.story_play.label == "PLAY CHAPTER 6"
     for where in ("FACTORY", "LAB", "POWER", "THRONE"):
         game.background(where)
 
@@ -1835,6 +1835,58 @@ def test_voices():
     said = [s[1] for s in app.spoken]
     assert "Starring... Rod and Emily!" in said and "The end." in said
     assert app.spoken[-1] == ("octo", "Or is it?")
+
+
+def test_chapter_six_next_generation():
+    app = new_app()
+    app.story = [{"hero": "emily", "chapter": 5, "stage": len(game.CHAPTERS[5]),
+                  "done": True, "done2": True, "done3": True, "done4": True, "done5": True,
+                  "done6": False, "kid": None, "octo_losses": 0, "paid": [1, 2, 3, 4, 5]}, None, None]
+    app.story_slot = 0
+    app.enter_story_home()
+    app.render()
+    assert app.story_play.label == "PLAY CHAPTER 6"
+    tap(app, *app.story_play.rect.center)
+    assert app.story[0]["chapter"] == 6
+    played, scenes, picked = [], set(), False
+    while app.state != "story_home":
+        if app.state == "cutscene":
+            scenes.add(game.CUTSCENES[app.cut["id"]][app.cut["page"]][0])
+            for _ in range(8):
+                app.step(1)
+            app.render()
+            tap(app, 90, 120)
+        elif app.state == "pick_kid":
+            app.render()
+            tap(app, *app.kid_buttons["jeffey"].rect.center)    # play as Jeffey
+            picked = True
+        elif app.state == "versus":
+            app.render()
+            played.append(app.versus_opp)
+            tap(app, *app.versus_play.rect.center)
+            for _ in range(30):
+                app.step(1)
+            app.render()
+            app.set_state("play")
+            app.bottom.score = game.STORY_WIN - 1
+            app.point(app.bottom, loser=app.top)
+            for _ in range(40):
+                app.step(1)
+            app.render()
+            tap(app, *app.story_next.rect.center)
+        else:
+            raise AssertionError(app.state)
+    assert picked and app.story[0]["kid"] == "jeffey"
+    assert played == ["inky", "squirt", "bubbles", "octojr"], played
+    assert {"thirty", "bbq", "bbq_kids", "family"} <= scenes
+    assert app.story[0]["done6"] and "friends" in app.owned
+    assert app.player_key() == "jeffey"
+    assert app.story_text("{HERO} AND {PARENT}") == "JEFFEY AND EMILY"
+    app.render()
+    assert app.story_play.label == "PLAY AGAIN"
+    for where in ("BACKYARD", "ARCADE", "POOL", "ROOFTOP"):
+        game.background(where)
+    assert game.speaker_key("OCTO JR") == "octojr"
 
 
 def test_old_saves_get_story_pucks():
