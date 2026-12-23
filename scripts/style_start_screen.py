@@ -190,9 +190,49 @@ window.PPNET = (function () {
 </script>
 """
 
+# Voices: the game asks the device's built-in voice to say the story out loud,
+# with a different pitch, speed and voice for each character.
+VOICE = """
+<script>
+window.PPVOICE = (function () {
+  var ok = ("speechSynthesis" in window);
+  var FEMALE = /(female|samantha|victoria|karen|zira|susan|moira|tessa|fiona|allison|ava|serena|kate|libby|aria|jenny|sonia|natasha|google us english$)/i;
+  var MALE = /(\bmale|daniel|alex|david|fred|mark|george|guy|ryan|tom|aaron|arthur|james|rishi|thomas)/i;
+  function pick(kind) {
+    var all = speechSynthesis.getVoices().filter(function (v) { return /^en/i.test(v.lang); });
+    if (!all.length) return null;
+    for (var i = 0; i < all.length; i++) {
+      var n = all[i].name;
+      if (kind === "f" && FEMALE.test(n)) return all[i];
+      if (kind === "m" && MALE.test(n) && !FEMALE.test(n)) return all[i];
+    }
+    return all[0];
+  }
+  return {
+    say: function (text, pitch, rate, kind, vol) {
+      if (!ok) return;
+      try {
+        speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(text);
+        u.pitch = pitch; u.rate = rate; u.volume = vol;
+        var v = pick(kind); if (v) u.voice = v;
+        speechSynthesis.speak(u);
+      } catch (e) {}
+    },
+    hush: function () { try { if (ok) speechSynthesis.cancel(); } catch (e) {} }
+  };
+})();
+// phones only allow talking after a tap, so wake the voice up on the first tap
+document.addEventListener("pointerdown", function wake() {
+  try { var u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } catch (e) {}
+  document.removeEventListener("pointerdown", wake, true);
+}, true);
+</script>
+"""
+
 if "</head>" not in html or "<body>" not in html:
     sys.exit("style_start_screen: page has no <head>/<body>, cannot style it")
-html = html.replace("</head>", STYLE + ONLINE + "</head>", 1)
+html = html.replace("</head>", STYLE + ONLINE + VOICE + "</head>", 1)
 html = html.replace("<body>", "<body>" + SPLASH, 1)
 open(path, "w", encoding="utf-8").write(html)
 print("style_start_screen: styled", path)

@@ -1804,6 +1804,39 @@ def test_chapter_five_and_the_end():
         game.background(where)
 
 
+def test_voices():
+    assert game.speaker_key("OCTO") == "octo"
+    assert game.speaker_key("FRICKIN CHICKEN") == "chicken"
+    assert game.speaker_key("ROBO-SHARK") == "shark"
+    assert game.speaker_key("EMILY") == "emily"
+    assert game.split_speaker("ROBO-SHARK: CHOMP!") == ("ROBO-SHARK", "CHOMP!")
+    assert game.speakable("HA HA HA! GOTCHA, EMILY!") == "Ha ha ha! Gotcha, emily!"
+    app = new_app()
+    app.story = [{"hero": "emily", "chapter": 5, "stage": 0, "done": True, "done2": True,
+                  "done3": True, "done4": True, "done5": False, "octo_losses": 0,
+                  "paid": []}, None, None]
+    app.story_slot = 0
+    # each cutscene page is said once, by the right character
+    app.cut = {"id": "c5_intro", "page": 3}
+    app.set_state("cutscene")
+    app.step(1)
+    app.step(1)
+    assert app.spoken[-1] == ("octo", "HA HA HA! GOTCHA, EMILY!")
+    assert len([s for s in app.spoken if s[1].startswith("HA HA")]) == 1
+    app.cut = {"id": "c5_intro", "page": 0}
+    app.step(1)
+    assert app.spoken[-1][0] == "narrator"
+    # the ending movie is narrated, and OR IS IT? is said in a spooky voice
+    app.start_credits()
+    for t in (2, 10, game.CREDITS_MOVIE_AT + 1, game.CREDITS_END_AT + 1,
+              game.CREDITS_END_AT + game.OR_IS_IT_AFTER + 0.5):
+        app.t = t
+        app.step(1)
+    said = [s[1] for s in app.spoken]
+    assert "Starring... Rod and Emily!" in said and "The end." in said
+    assert app.spoken[-1] == ("octo", "Or is it?")
+
+
 def test_old_saves_get_story_pucks():
     st = game.Storage(memory=True)
     st.save({"coins": 0, "story": [{"hero": "rod", "chapter": 2, "stage": 7, "done": True}]})
