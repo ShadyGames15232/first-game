@@ -2365,6 +2365,58 @@ CUTSCENES.update({
         ("puck:robot", "{HERO} GOT THE EXCLUSIVE ROBOT PUCK!"),
     ],
 })
+# ---------- voices: each character talks with the device's voice ----------
+# who -> (pitch 0..2, speed, "m" or "f" voice)
+VOICES = {
+    "narrator": (0.9, 0.95, "m"), "emily": (1.4, 1.05, "f"), "rod": (1.15, 1.05, "m"),
+    "octo": (0.2, 0.75, "m"), "octobot": (0.1, 0.8, "m"), "bolt": (0.4, 1.15, "m"),
+    "sparky": (1.8, 1.35, "m"), "shark": (0.3, 1.0, "m"), "chicken": (2.0, 1.5, "f"),
+    "joe": (0.7, 0.85, "m"), "gary": (0.5, 0.9, "m"), "max": (1.0, 1.1, "m"),
+    "yeti": (0.1, 0.7, "m"), "sunny": (1.6, 1.15, "f"), "larry": (0.8, 1.25, "m"),
+    "ace": (1.0, 1.0, "m"), "lucia": (1.4, 1.1, "f"), "maple": (1.7, 1.15, "f"),
+    "samantha": (1.3, 1.0, "f"), "robert": (1.0, 1.0, "m"), "trevor": (1.2, 1.1, "m"),
+    "todoroki": (0.9, 0.95, "m"), "tiger": (0.6, 1.0, "m"), "declan": (1.1, 1.1, "m"),
+    "hazel": (1.3, 1.0, "f"), "dj": (1.0, 1.3, "m"), "gears": (0.5, 1.0, "m"),
+    "blitz": (1.2, 1.4, "m"), "rob": (0.8, 1.0, "m"), "kai": (1.2, 1.2, "m"),
+}
+
+
+def speaker_key(name):
+    """Which character a cutscene name like 'OCTO' or 'MAX STARR' belongs to."""
+    name = name.strip().upper()
+    if name in ("OCTO", "?????"):
+        return "octo"
+    for key, hero in HEROES.items():
+        if hero["name"] == name:
+            return key
+    for key, opp in OPPONENTS.items():
+        if name in (opp["name"], opp.get("short", "")):
+            return key
+    return "narrator"
+
+
+def split_speaker(text):
+    """'OCTO: HELLO' -> ('OCTO', 'HELLO'). No name -> (None, text)."""
+    colon = text.find(":")
+    if 0 < colon <= 16 and all(ch.isalpha() or ch in " ?-" for ch in text[:colon]):
+        return text[:colon], text[colon + 1:].strip()
+    return None, text
+
+
+def speakable(text):
+    """Turn SHOUTY GAME TEXT into a sentence a voice reads nicely."""
+    text = text.replace("?????", "the mystery player").replace("...", ", ")
+    text = text.lower()
+    out, cap = [], True
+    for ch in text:
+        out.append(ch.upper() if cap and ch.isalpha() else ch)
+        if ch.isalpha():
+            cap = False
+        if ch in ".!?":
+            cap = True
+    return "".join(out)
+
+
 # ---------- THE END: the credits and the story movie ----------
 CREDIT_STAR = 7.0            # seconds for "STARRING ROD AND EMILY"
 CAST_EACH = 2.4              # seconds for each pair of characters
@@ -3595,6 +3647,8 @@ class App:
         self.daily_streak = int(saved.get("daily_streak", 0))
         self.daily_checked = self.storage.memory      # tests: don't pop up by itself
         self.daily_claim = Button("CLAIM!", 262, GREEN, width=130, height=32)
+        self.said = None                 # the last thing a voice said (so it isn't repeated)
+        self.spoken = []
         self.tut_page = 0
         self.tut_next = Button("NEXT", 280, GREEN, width=96, height=30, cx=118)
         self.tut_skip = Button("SKIP", 280, GREY, width=56, height=30, cx=38)
@@ -4975,6 +5029,7 @@ class App:
         self.update_net(dt)
         self.update_votes()
         self.update_toasts(secs)
+        self.update_voices()
         if self.state in MENU_STATES or self.state in ("over", "story_home", "cutscene"):
             if int(self.clock_s * 2) != int((self.clock_s - secs) * 2):
                 self.check_achievements()            # twice a second, not during a game
@@ -6249,6 +6304,69 @@ class App:
 
     # ---------- cutscenes ----------
     # ---------- THE END ----------
+    # ---------- voices ----------
+    def say(self, text, who="narrator"):
+        """A character says something out loud (in the web browser)."""
+        self.spoken.append((who, text))
+        del self.spoken[:-20]
+        if self.sfx_vol <= 0 or sys.platform != "emscripten":
+            return
+        pitch, rate, kind = VOICES.get(who, VOICES["narrator"])
+        try:
+            import platform as web
+            web.window.PPVOICE.say(speakable(text), pitch, rate, kind, round(min(1.0, self.sfx_vol), 2))
+        except Exception:
+            pass
+
+    def hush(self):
+        if sys.platform == "emscripten":
+            try:
+                import platform as web
+                web.window.PPVOICE.hush()
+            except Exception:
+                pass
+
+    def update_voices(self):
+        """Say each cutscene page and each part of the ending movie once."""
+        said = None
+        if self.state == "cutscene" and self.cut:
+            said = ("cut", self.cut["id"], self.cut["page"])
+            if said != self.said:
+                scene, text = CUTSCENES[self.cut["id"]][self.cut["page"]]
+                name, words = split_speaker(self.story_text(text))
+                self.say(words, speaker_key(name) if name else "narrator")
+        elif self.state == "credits":
+            t = self.t
+            if t < 0.8:
+                said = None
+            elif t < CREDIT_STAR:
+                said = ("star",)
+                if said != self.said:
+                    self.say("Starring... Rod and Emily!")
+            elif t < CREDITS_MOVIE_AT:
+                i = int((t - CREDIT_STAR) / CAST_EACH) * 2
+                said = ("cast", i)
+                if said != self.said:
+                    names = ["Octo" if w == "octo" else OPPONENTS[w]["name"] for w in CAST[i:i + 2]]
+                    self.say(" and ".join(names))
+            elif t < CREDITS_END_AT:
+                n = int((t - CREDITS_MOVIE_AT) / SLIDE_TIME)
+                said = ("movie", n)
+                if said != self.said:
+                    self.say(self.story_text(MOVIE[n][2]))
+            elif t < CREDITS_END_AT + OR_IS_IT_AFTER:
+                said = ("end",)
+                if said != self.said:
+                    self.say("The end.")
+            else:
+                said = ("or is it",)
+                if said != self.said:
+                    self.say("Or is it?", "octo")         # spooky!
+        if said is None and self.said is not None and self.said[0] != "star":
+            self.hush()
+        if said is not None or self.state not in ("credits",):
+            self.said = said
+
     def start_credits(self):
         self.particles.clear()
         self.set_state("credits")
@@ -6756,10 +6874,7 @@ class App:
         pygame.draw.rect(c, (20, 16, 48), box)
         pygame.draw.rect(c, WHITE, box, 1)
         text = self.story_text(text)
-        speaker = None
-        colon = text.find(":")
-        if 0 < colon <= 16 and all(ch.isalpha() or ch in " ?" for ch in text[:colon]):
-            speaker, text = text[:colon], text[colon + 1:].strip()
+        speaker, text = split_speaker(text)
         y = box.y + 8
         if speaker:
             c.blit(text_surface(speaker, 2, YELLOW), (box.x + 8, y))
