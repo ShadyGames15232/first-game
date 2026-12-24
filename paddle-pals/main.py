@@ -5060,7 +5060,7 @@ class Button:
         pygame.draw.rect(surf, light, (r.x, r.y, r.w, 2))
         pygame.draw.rect(surf, dark, (r.x, r.bottom - 3, r.w, 3))
         pygame.draw.rect(surf, WHITE, r, 1)
-        draw_text(surf, self.label, fit_size(self.label, r.w - 4, (2, 1)), WHITE, r.centerx, r.centery)
+        draw_text(surf, self.label, fit_size(self.label, r.w - 2, (2, 1)), WHITE, r.centerx, r.centery)
 
 
 def draw_mallet(surf, x, y, color, r=MALLET_R):
@@ -5442,12 +5442,12 @@ class App:
             Button("1 PLAYER", 160, BLUE, width=140, height=32),
             Button("2 PLAYERS", 200, PINK, width=140, height=32),
         ]
-        self.story_button = Button("STORY", 248, GREEN, width=54, height=26, cx=31)
-        self.online_button = Button("ONLINE", 248, (60, 200, 200), width=54, height=26, cx=90)
-        self.friends_button = Button("FRIENDS", 248, (255, 150, 60), width=54, height=26, cx=149)
-        self.chest_menu_button = Button("CHEST", 282, ORANGE, width=54, height=26, cx=31)
-        self.pucks_menu_button = Button("PUCKS", 282, EPIC, width=54, height=26, cx=90)
-        self.skins_menu_button = Button("SKINS", 282, (230, 80, 120), width=54, height=26, cx=149)
+        self.story_button = Button("STORY", 248, GREEN, width=56, height=26, cx=30)
+        self.online_button = Button("ONLINE", 248, (60, 200, 200), width=56, height=26, cx=90)
+        self.friends_button = Button("FRIENDS", 248, (255, 150, 60), width=56, height=26, cx=150)
+        self.chest_menu_button = Button("CHEST", 282, ORANGE, width=56, height=26, cx=30)
+        self.pucks_menu_button = Button("PUCKS", 282, EPIC, width=56, height=26, cx=90)
+        self.skins_menu_button = Button("SKINS", 282, (230, 80, 120), width=56, height=26, cx=150)
         # online play
         self.net_factory = make_net
         self.net = None
@@ -8329,16 +8329,15 @@ class App:
         return True
 
     def draw_username(self, c):
-        draw_text(c, "MAKE YOUR", 2, WHITE, LW // 2, 12)
-        draw_text(c, "USERNAME!", 3, YELLOW, LW // 2, 28)
+        draw_text(c, "MAKE YOUR USERNAME!", 2, YELLOW, LW // 2, 16)
         for row, words, label in ((0, NAME_WORDS_A, "PICK WORD 1"), (1, NAME_WORDS_B, "PICK WORD 2")):
-            draw_text(c, label, 1, GREY, LW // 2, 40 if row == 0 else 116)
+            draw_text(c, label, 1, GREY, LW // 2, 38 if row == 0 else 114)
             for i, w in enumerate(words):
                 r = self.name_chip(row, i)
                 on = self.name_pick[row] == i
-                c.fill(YELLOW if on else (40, 40, 90), r)
-                pygame.draw.rect(c, WHITE if on else (90, 90, 140), r, 1)
-                draw_text(c, w, 1, DARK if on else WHITE, r.centerx, r.centery)
+                c.fill((40, 170, 80) if on else (40, 40, 90), r)
+                pygame.draw.rect(c, YELLOW if on else (90, 90, 140), r, 1)
+                draw_text(c, w, 1, WHITE, r.centerx, r.centery)
         a = NAME_WORDS_A[self.name_pick[0]] if self.name_pick[0] is not None else "???"
         b = NAME_WORDS_B[self.name_pick[1]] if self.name_pick[1] is not None else "???"
         name = "%s%s%d" % (a, b, self.name_number)
