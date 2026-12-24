@@ -1883,7 +1883,7 @@ def test_chapter_six_next_generation():
     assert app.player_key() == "jeffey"
     assert app.story_text("{HERO} AND {PARENT}") == "JEFFEY AND EMILY"
     app.render()
-    assert app.story_play.label == "PLAY AGAIN"
+    assert app.story_play.label == "PLAY CHAPTER 7"
     for where in ("BACKYARD", "ARCADE", "POOL", "ROOFTOP"):
         game.background(where)
     assert game.speaker_key("OCTO JR") == "octojr"
@@ -2021,6 +2021,76 @@ def test_keyboard_shortcuts():
     assert app.state == "paused"
     app.key_down(pygame.K_SPACE)
     assert app.state == "serve"
+
+
+def play_through_chapter(app, ch):
+    """Play one story chapter from the start, winning every match."""
+    app.play_chapter(ch)
+    played, scenes = [], set()
+    while app.state != "story_home":
+        if app.state == "cutscene":
+            scenes.add(game.CUTSCENES[app.cut["id"]][app.cut["page"]][0])
+            for _ in range(8):
+                app.step(1)
+            app.render()
+            tap(app, 90, 120)
+        elif app.state == "versus":
+            app.render()
+            played.append(app.versus_opp)
+            tap(app, *app.versus_play.rect.center)
+            for _ in range(30):
+                app.step(1)
+            app.render()
+            app.set_state("play")
+            app.bottom.score = game.STORY_WIN - 1
+            app.point(app.bottom, loser=app.top)
+            for _ in range(40):
+                app.step(1)
+            app.render()
+            tap(app, *app.story_next.rect.center)
+        else:
+            raise AssertionError(app.state)
+    return played, scenes
+
+
+def test_chapters_seven_to_ten():
+    app = new_app()
+    base = {"hero": "rod", "chapter": 6, "stage": len(game.CHAPTERS[6]), "done": True,
+            "kid": "olive", "octo_losses": 0, "paid": [1, 2, 3, 4, 5, 6]}
+    for ch in range(2, 7):
+        base["done%d" % ch] = True
+    app.story = [base, None, None]
+    app.story_slot = 0
+    app.enter_story_home()
+    app.render()
+    assert app.story_play.label == "PLAY CHAPTER 7"
+    coins = app.coins
+    expect = {7: ["marsh", "gummy", "cookie", "king"], 8: ["rexjr", "pterry", "trike", "megarex"],
+              9: ["scout", "froggy", "lolli", "carl"], 10: ["champ", "glitch"]}
+    for ch in range(7, 11):
+        played, scenes = play_through_chapter(app, ch)
+        assert played == expect[ch], (ch, played)
+        assert app.story[0]["done%d" % ch], ch
+    assert {"candy", "dino", "smores", "glitch"} <= set(app.owned)
+    assert app.coins >= coins + 40000 + 45000 + 50000 + 100000
+    assert "the_end" in scenes and "glitch" in scenes
+    assert app.player_key() == "olive"
+    app.render()
+    assert app.story_play.label == "PLAY AGAIN"
+    for where in ("CANDY", "CASTLE", "JUNGLE", "CAVE", "CAMP", "CAMPFIRE", "CUP", "GLITCH"):
+        game.background(where)
+    assert game.speaker_key("THE GLITCH") == "glitch"
+    assert game.speaker_key("KING SUGARPLUM") == "king"
+    # the save code keeps chapters 9 and 10
+    got = game.read_save_code(game.make_save_code(app))
+    assert got and got["story"][0]["done10"] and got["story"][0]["done9"]
+    assert 10 in got["story"][0]["paid"]
+    # the chapters screen and achievements still draw
+    app.set_state("chapters")
+    app.render()
+    app.set_state("achievements")
+    app.render()
+    assert "cupwin" in app.achieved or app.achievement_progress("cupwin")[0] >= 1
 
 
 if __name__ == "__main__":
