@@ -2076,10 +2076,10 @@ def test_chapters_seven_to_ten():
         assert app.story[0]["done%d" % ch], ch
     assert {"candy", "dino", "smores", "glitch"} <= set(app.owned)
     assert app.coins >= coins + 40000 + 45000 + 50000 + 100000
-    assert "the_end" in scenes and "glitch" in scenes
+    assert "glitch" in scenes
     assert app.player_key() == "olive"
     app.render()
-    assert app.story_play.label == "PLAY AGAIN"
+    assert app.story_play.label == "PLAY CHAPTER 11"
     for where in ("CANDY", "CASTLE", "JUNGLE", "CAVE", "CAMP", "CAMPFIRE", "CUP", "GLITCH"):
         game.background(where)
     assert game.speaker_key("THE GLITCH") == "glitch"
@@ -2330,6 +2330,45 @@ def test_new_year():
         game.today = old
     app.puck = "firework"
     app.start(1, "EASY")
+    app.render()
+
+
+
+def test_chapters_eleven_and_twelve():
+    for parent in ("emily", "rod"):
+        app = new_app()
+        base = {"hero": parent, "chapter": 10, "stage": len(game.CHAPTERS[10]), "done": True,
+                "kid": "jeffey", "octo_losses": 0, "paid": list(range(1, 11))}
+        for ch in range(2, 11):
+            base["done%d" % ch] = True
+        app.story = [base, None, None]
+        app.story_slot = 0
+        app.enter_story_home()
+        app.render()
+        assert app.story_play.label == "PLAY CHAPTER 11"
+        played, scenes = play_through_chapter(app, 11)
+        assert played == ["todoroki_l", "chicken_l", "king_l", "max_l"]
+        assert "crown" in app.owned and app.story[0]["done11"]
+        played, scenes = play_through_chapter(app, 12)
+        assert played == ["octojr_l", "octo_l", "boss_" + parent]
+        assert "legacy" in app.owned and app.story[0]["done12"]
+        assert "the_end_real" in scenes
+        app.render()
+        assert app.story_play.label == "PLAY AGAIN"
+        got = game.read_save_code(game.make_save_code(app))
+        assert got["story"][0]["done12"] and 12 in got["story"][0]["paid"]
+    for where in ("LEAGUE", "HALL"):
+        game.background(where)
+    # the real ending waits 5 seconds for its surprise
+    app.cut = {"id": "c12_end", "page": len(game.CUTSCENES["c12_end"]) - 1, "since": app.t}
+    app.set_state("cutscene")
+    app.cut = {"id": "c12_end", "page": len(game.CUTSCENES["c12_end"]) - 1, "since": app.t}
+    app.render()
+    app.next_page()
+    assert app.cut and app.state == "cutscene"
+    app.t += 6
+    app.render()
+    app.set_state("chapters")
     app.render()
 
 
