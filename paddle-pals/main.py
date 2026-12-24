@@ -6438,12 +6438,15 @@ class App:
             if k < 0.3:                               # the rocket going up
                 c.fill(WHITE, (cx, int(bottom - (bottom - cy) * k / 0.3), 1, 3))
             else:                                     # BOOM!
-                r = int((k - 0.3) / 0.7 * 18)
+                r = int((k - 0.3) / 0.7 * 26)
                 fade = 1 - (k - 0.3) / 0.7
-                shade = tuple(int(v * (0.4 + 0.6 * fade)) for v in col)
-                for a in range(12):
-                    ang = a * math.pi / 6
-                    c.fill(shade, (cx + int(math.cos(ang) * r), cy + int(math.sin(ang) * r), 2, 2))
+                shade = tuple(int(v * (0.5 + 0.5 * fade)) for v in col)
+                for a in range(16):
+                    ang = a * math.pi / 8
+                    for rr, size in ((r, 3), (r * 0.6, 2)):
+                        c.fill(shade, (cx + int(math.cos(ang) * rr), cy + int(math.sin(ang) * rr), size, size))
+                if k < 0.4:
+                    pygame.draw.circle(c, WHITE, (cx, cy), 4)
 
     def draw_newyear(self, c):
         self.draw_fireworks(c, 0, 120)
