@@ -13,6 +13,7 @@ import math
 import os
 import random
 import sys
+import time
 from array import array
 
 import pygame
@@ -4972,6 +4973,120 @@ SONGS = {
               "C2", "C3", "C2", "C3", "D2", "D3", "D2", "D3"],
         drums=["K", "H", "H", "H", "K", "H", "K", "H"] * 4),
 }
+
+
+# ---------------------------------------------------------------
+# 30 menu songs! The menu plays a different one every 5 minutes.
+# Song 1 is the tune above; the other 29 are written by this little
+# song maker, each from its own seed so they always sound the same.
+# ---------------------------------------------------------------
+MENU_SONG_NAMES = [
+    "PADDLE PALS THEME", "SUNNY DAY", "PIXEL PARTY", "MOON BOUNCE", "TACO TUESDAY",
+    "ROBOT DANCE", "OCEAN BREEZE", "TURBO TIME", "CANDY CLOUDS", "DINO STOMP",
+    "STARLIGHT", "SNOWBALL FIGHT", "ROCKET RIDE", "LAZY RIVER", "BOSS BATTLE",
+    "HAPPY FEET", "MIDNIGHT ARCADE", "BUBBLE POP", "JUNGLE DRUMS", "GOLDEN PADDLE",
+    "SPACE TACOS", "RAINY WINDOW", "CAMPFIRE SONG", "LEVEL UP", "SPEEDY PANDA",
+    "CRYSTAL CAVE", "SUPER HERO", "SILLY SOCKS", "VICTORY LAP", "SEE YOU SOON",
+]
+MENU_SONGS = ["menu"] + ["menu%d" % i for i in range(2, len(MENU_SONG_NAMES) + 1)]
+MENU_SONG_SECONDS = 300            # a new song every 5 minutes
+
+_SCALES = {
+    "major": [0, 2, 4, 5, 7, 9, 11],
+    "minor": [0, 2, 3, 5, 7, 8, 10],
+    "dorian": [0, 2, 3, 5, 7, 9, 10],
+    "mixo": [0, 2, 4, 5, 7, 9, 10],
+}
+_PROGRESSIONS = {                  # chords, as steps of the scale (0 = home)
+    "major": [[0, 4, 5, 3], [0, 3, 4, 0], [0, 5, 3, 4], [5, 3, 0, 4], [0, 3, 5, 4], [3, 4, 0, 0]],
+    "minor": [[0, 5, 6, 4], [0, 3, 4, 0], [0, 6, 5, 6], [0, 3, 6, 4], [5, 6, 0, 0]],
+    "dorian": [[0, 3, 0, 3], [0, 6, 3, 0], [0, 1, 0, 6]],
+    "mixo": [[0, 6, 3, 0], [0, 3, 6, 0], [0, 4, 6, 3]],
+}
+_DRUMS = [
+    ["K", None, "H", None, "K", "K", "H", None],
+    ["K", None, "H", None, None, None, "H", None],
+    ["K", "H", "H", "H", "K", "H", "K", "H"],
+    ["K", None, None, "H", "K", None, "H", None],
+    ["K", "H", None, "H", "K", "H", None, "H"],
+    ["K", None, "K", "H", None, "K", "H", None],
+    [None, None, "H", None, None, None, "H", None],
+]
+_NAMES12 = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
+
+
+def _midi_name(m):
+    return "%s%d" % (_NAMES12[m % 12], m // 12 - 1)
+
+
+def make_menu_song(number):
+    """Write a 32-step song from a seed: a key, chords, a tune, bass and drums."""
+    rng = random.Random(1000 + number * 37)
+    mode = rng.choice(["major", "major", "minor", "dorian", "mixo", "major", "minor"])
+    scale = _SCALES[mode]
+    root = 60 + rng.choice([0, 2, 4, 5, 7, 9, -3, -1])          # the key
+    prog = rng.choice(_PROGRESSIONS[mode])
+    style = rng.choice(["arp", "steps", "motif", "bouncy", "motif"])
+
+    def deg(d, octave=0):
+        """A note of the scale: d can go past 7 to climb higher."""
+        return root + scale[d % 7] + 12 * (d // 7 + octave)
+
+    motif = [rng.choice([0, 1, 2, 2, 4, -1, 3]) for _ in range(8)]
+    rests = {i for i in range(8) if rng.random() < 0.18 and i not in (0, 4)}
+    lead = []
+    for bar, chord in enumerate(prog):
+        tones = [chord, chord + 2, chord + 4, chord + 7]
+        for i in range(8):
+            if style == "arp":
+                d = tones[[0, 1, 2, 3, 2, 1, 2, 1][i]]
+            elif style == "bouncy":
+                d = tones[0] + 7 if i % 2 else tones[rng.randrange(3)]
+            elif style == "steps":
+                d = (tones[0] if i == 0 else lead_deg + rng.choice([-1, 1, 1, 2, -2]))
+            else:                                               # a little motif that follows the chords
+                d = chord + motif[i]
+            lead_deg = d
+            last_bar = bar == len(prog) - 1
+            if (i in rests and style != "arp") or (last_bar and i == 7):
+                lead.append(None)
+            else:
+                m = deg(d, 0)
+                while m < 72:                                   # keep the tune up high
+                    m += 12
+                while m > 91:
+                    m -= 12
+                lead.append(_midi_name(m))
+    bass_style = rng.choice(["root5", "octave", "walk"])
+    bass = []
+    for chord in prog:
+        r = deg(chord, -2)
+        while r > 55:
+            r -= 12
+        if bass_style == "root5":
+            pat = [r, r + 7, r, r + 7]
+        elif bass_style == "octave":
+            pat = [r, r + 12, r, r + 12]
+        else:
+            pat = [r, deg(chord + 2, -2), deg(chord + 4, -2), r + 12]
+            pat = [p - 12 if p > 60 else p for p in pat]
+        bass += [_midi_name(p) for p in pat]
+    drums = rng.choice(_DRUMS) * 4
+    step = rng.choice([0.14, 0.16, 0.17, 0.18, 0.19, 0.2, 0.22])
+    duty = rng.choice([0.5, 0.5, 0.25, 0.125])
+    return dict(step=step, duty=duty, lead=lead, bass=bass, drums=drums)
+
+
+for _i, _name in enumerate(MENU_SONGS[1:], start=2):
+    SONGS[_name] = make_menu_song(_i)
+
+
+def menu_song_now(now=None):
+    """Which menu song is on right now: it changes every 5 minutes."""
+    now = time.time() if now is None else now
+    return MENU_SONGS[int(now // MENU_SONG_SECONDS) % len(MENU_SONGS)]
+
+
 TRACKS = ("lead", "bass", "drums")
 NOTE_NAMES = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 
@@ -5043,7 +5158,8 @@ class Sounds:
             # Music: 3 tracks (tune, bass, drums) on their own channels
             self.music = {}
             # build the menu song first, then the level songs
-            self.music_todo = [(song, t) for song in SONGS for t in TRACKS]
+            self.music_todo = [(song, t) for song in SONGS if song not in MENU_SONGS[1:]
+                               for t in TRACKS]
             self.music_playing = False
             pygame.mixer.set_reserved(3)
             self.music_channels = [pygame.mixer.Channel(i) for i in range(3)]
@@ -5082,6 +5198,19 @@ class Sounds:
 
     def music_ready(self, song="menu"):
         return self.ok and all(self.music.get((song, t)) is not None for t in TRACKS)
+
+    def want(self, song):
+        """Get a menu song ready, and forget the other extra menu songs."""
+        if not self.ok or song not in MENU_SONGS[1:]:
+            return
+        for name in MENU_SONGS[1:]:
+            if name != song and name != self.current_song:
+                for t in TRACKS:
+                    self.music.pop((name, t), None)
+                self.music_todo = [job for job in self.music_todo if job[0] != name]
+        for t in TRACKS:
+            if (song, t) not in self.music and (song, t) not in self.music_todo:
+                self.music_todo.insert(0, (song, t))
 
     def set_volumes(self, music, sfx):
         """music and sfx go from 0.0 (silent) to 1.0 (loudest)."""
@@ -5243,6 +5372,9 @@ class SilentSounds:
         pass
 
     def start_music(self, song="menu"):
+        pass
+
+    def want(self, song):
         pass
 
     def music_ready(self, song="menu"):
@@ -7131,7 +7263,7 @@ class App:
         if self.state == "cutscene" and self.cut and self.cut["id"] in BOSS_SCENES:
             return "HARD"              # spooky boss music
         if self.state in MENU_STATES:
-            return "menu"
+            return menu_song_now()
         if self.mode == 1:
             lvl = self.scene_level()   # each level has its own song
             return lvl if lvl in SONGS else "HARD"
@@ -7365,6 +7497,8 @@ class App:
         self.clock_s += secs
         self.sounds.tick()
         song = self.song()
+        if song in MENU_SONGS[1:]:
+            self.sounds.want(song)
         if song and song != "menu" and not self.sounds.music_ready(song):
             song = "menu"            # level song not built yet: keep the menu tune going
         if song:
@@ -8343,6 +8477,10 @@ class App:
             draw_mallet(c, r.x + 12, r.centery + 1, YELLOW if icon == "one" else WHITE, 6)
             if icon == "two":
                 draw_mallet(c, r.right - 12, r.centery + 1, YELLOW, 6)
+        if self.music_vol > 0:                        # which song is playing
+            name = MENU_SONG_NAMES[MENU_SONGS.index(menu_song_now())]
+            tag = text_surface("MUSIC: " + name, 1, (110, 110, 160))
+            c.blit(tag, (LW - tag.get_width() - 4, LH - 9))
         if self.invite_from is None and self.friends_online:
             r = self.friends_button.rect                  # a friend is online!
             pygame.draw.circle(c, GREEN, (r.right - 2, r.top + 1), 4)

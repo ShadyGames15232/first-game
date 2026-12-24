@@ -582,12 +582,12 @@ def test_menu_music():
         return
     for _ in range(60):
         app.step(1)
-    for song in game.SONGS:
+    for song in [k for k in game.SONGS if k not in game.MENU_SONGS[1:]] + [app.song()]:
         assert app.sounds.music_ready(song), song
         lengths = [app.sounds.music[(song, t)].get_length() for t in game.TRACKS]
         print("song %s lengths:" % song, [round(x, 3) for x in lengths])
         assert max(lengths) - min(lengths) < 0.01    # the 3 parts stay in step
-    assert app.sounds.music_playing and app.sounds.current_song == "menu"
+    assert app.sounds.music_playing and app.sounds.current_song == app.song()
     # each level plays its own song during the game
     for level in ("EASY", "MEDIUM", "HARD"):
         app.start(1, level)
@@ -602,7 +602,7 @@ def test_menu_music():
     assert app.sounds.current_song == "menu"         # 2 players: the menu tune
     app.go_menu()
     app.step(1)
-    assert app.sounds.music_playing and app.sounds.current_song == "menu"
+    assert app.sounds.music_playing and app.sounds.current_song == app.song()
     tap(app, *app.music_rect.center)                # the music button opens SOUND
     assert app.state == "sound"
     app.step(1)
@@ -724,7 +724,7 @@ def test_story_mode():
     tap(app, *app.story_back.rect.center)
     assert app.state == "menu"
     app.set_state("story_slots")
-    assert app.song() in ("menu", None)
+    assert app.song() in game.MENU_SONGS + [None]
     app.key_down(pygame.K_ESCAPE)
     assert app.state == "menu"
 
@@ -2370,6 +2370,45 @@ def test_chapters_eleven_and_twelve():
     app.render()
     app.set_state("chapters")
     app.render()
+
+
+
+def test_thirty_menu_songs():
+    assert len(game.MENU_SONGS) == 30 == len(game.MENU_SONG_NAMES)
+    leads = set()
+    for k in game.MENU_SONGS:
+        song = game.SONGS[k]
+        assert len(song["lead"]) == 32 and len(song["bass"]) == 16 and len(song["drums"]) == 32
+        for n in song["lead"] + song["bass"]:
+            if n:
+                assert 40 < game.note_freq(n) < 2500
+        leads.add(tuple(song["lead"]))
+    assert len(leads) == 30                                   # all different tunes
+    # a new song every 5 minutes, and it goes round all 30
+    assert game.menu_song_now(0) == "menu"
+    assert game.menu_song_now(299) == "menu"
+    assert game.menu_song_now(300) == "menu2"
+    assert game.menu_song_now(300 * 29) == "menu30"
+    assert game.menu_song_now(300 * 30) == "menu"
+    app = new_app()
+    app.go_menu()
+    assert app.song() in game.MENU_SONGS
+    app.step(1)
+    app.render()
+    # the real sound maker only builds the song it needs
+    snd = game.Sounds()
+    if snd.ok:
+        assert not any(job[0] in game.MENU_SONGS[1:] for job in snd.music_todo)
+        snd.want("menu5")
+        for _ in range(3):
+            snd.tick() if not snd.todo else None
+        while snd.todo:
+            snd.tick()
+        for _ in range(3):
+            snd.tick()
+        assert snd.music_ready("menu5")
+        snd.want("menu6")
+        assert ("menu5", "lead") not in snd.music or snd.current_song == "menu5"
 
 
 if __name__ == "__main__":
