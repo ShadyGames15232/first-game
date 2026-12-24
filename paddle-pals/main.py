@@ -6952,7 +6952,11 @@ class App:
 
     def player_key(self, slot=None):
         """Who you play as: Emily or Rod - or their kid, in Chapter 6."""
-        slot = slot or self.story[self.story_slot]
+        if slot is None and self.story_slot is not None:
+            slot = self.story[self.story_slot]
+        slot = slot or next((s for s in self.story if s), None)
+        if not slot:
+            return "emily"                       # Boss Rush with no story save yet
         if slot.get("chapter", 1) >= 6 and slot.get("kid") in HEROES:
             return slot["kid"]
         return slot["hero"]
