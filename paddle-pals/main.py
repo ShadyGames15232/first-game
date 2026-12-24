@@ -685,6 +685,20 @@ PUCKS = [
               "yrkyyykry",
               ".yykkkyy.",
               "..yyyyy.."]),
+    # The holiday gift - only from the holiday present, never in chests.
+    dict(id="present", name="PRESENT", rarity="EXCLUSIVE", chance=0.0,
+         odds="A HOLIDAY GIFT",
+         desc=("SURPRISE POWER: FASTER HITS", "AND IT BLINKS AWAY"),
+         trail=[(220, 40, 60), (255, 220, 70), (60, 180, 90)],
+         art=["...y.y...",
+              "..y.y.y..",
+              "rrrryrrrr",
+              "rrrryrrrr",
+              "yyyyyyyyy",
+              "rrrryrrrr",
+              "rrrryrrrr",
+              "rrrryrrrr",
+              "........."]),
     # Story pucks from Chapters 7 to 10 - never in chests.
     dict(id="candy", name="CANDY", rarity="EXCLUSIVE", chance=0.0,
          odds="BEAT KING SUGARPLUM IN STORY",
@@ -3123,6 +3137,19 @@ def today():
     return datetime.date.today()
 
 
+def holiday_season(day=None):
+    """The winter holidays: Dec 15 to Jan 6. Returns the year it started, or None."""
+    day = day or today()
+    if day.month == 12 and day.day >= 15:
+        return day.year
+    if day.month == 1 and day.day <= 6:
+        return day.year - 1
+    return None
+
+
+HOLIDAY_COINS = 5000
+
+
 # maps you can vote for in 2 player and online games: (background, name)
 MAPS = [("EASY", "MEADOW"), ("MEDIUM", "OCEAN"), ("HARD", "SPACE"), ("PARK", "PARK"),
         ("STADIUM", "STADIUM"), ("SNOW", "SNOW"), ("BEACH", "BEACH"), ("VOLCANO", "VOLCANO"),
@@ -3349,9 +3376,9 @@ CUTSCENES.update({
 SAVE_PUCK_IDS = ["classic", "ice", "zoom", "ghost", "zigzag", "magnet", "cat", "bubble", "pizza",
                  "donut", "snowflake", "soccer", "slime", "rainbow", "lightning", "alien", "dragon",
                  "diamond", "fireice", "octo", "pals", "friends", "robot", "globe", "roast",
-                 "candy", "dino", "smores", "glitch"]
+                 "candy", "dino", "smores", "glitch", "present"]
 SAVE_SKIN_IDS = ["classic", "fire", "ice", "melon", "smiley", "rainbow", "galaxy", "chicken", "cat",
-                 "gold"]
+                 "gold", "candycane"]
 SAVE_ACH_IDS = ["first_win", "win10", "win50", "hard", "goals100", "pow", "trick", "chest1",
                 "chest20", "pucks10", "legend", "diamond", "skin", "octo", "world", "finale",
                 "nextgen", "online", "daily7", "cupwin"]
@@ -3690,7 +3717,7 @@ BOSS_SCENES = ("stranger", "octo_reveal", "c2_hazel", "c2_reveal", "c3_chicken",
                "c5_boss", "c7_boss", "c8_boss", "c9_boss", "c10_glitch")
 STORY_SLOTS = 3
 MENU_STATES = ("menu", "level", "chest", "opening", "pucks", "sound", "code", "tutorial",
-               "username", "friends", "invite",
+               "username", "friends", "invite", "holiday",
                "online_code", "online_wait", "vote", "vote_result", "daily", "skins",
                "achievements", "credits", "pick_kid", "savecode", "chapters",
                "story_slots", "story_pick", "story_home", "cutscene", "versus")
@@ -5081,10 +5108,10 @@ SKINS = {
     "classic": ("CLASSIC", 0), "fire": ("FIRE", 3000), "ice": ("ICE", 3000),
     "melon": ("MELON", 5000), "smiley": ("SMILEY", 6000), "galaxy": ("GALAXY", 10000),
     "rainbow": ("RAINBOW", 8000), "cat": ("CAT", 12000), "gold": ("GOLD", 15000),
-    "chicken": ("CHICKEN", 10000),
+    "chicken": ("CHICKEN", 10000), "candycane": ("CANDY CANE", 7500),
 }
 SKIN_ORDER = ["classic", "fire", "ice", "melon", "smiley", "rainbow", "galaxy", "chicken", "cat",
-              "gold"]
+              "gold", "candycane"]
 
 
 def draw_skin(surf, x, y, skin, color, r=MALLET_R):
@@ -5156,6 +5183,17 @@ def draw_skin(surf, x, y, skin, color, r=MALLET_R):
         surf.fill(DARK, (x + r // 3, y - r // 3, 2, 2))
         pygame.draw.polygon(surf, (255, 160, 40), [(x - 3, y), (x + 3, y), (x, y + 4)])   # beak
         pygame.draw.circle(surf, (220, 40, 40), (x + 1, y + 5), 2)                       # wattle
+    elif skin == "candycane":
+        pygame.draw.circle(surf, (170, 30, 40), (x, y), r)
+        pygame.draw.circle(surf, WHITE, (x, y - 1), r - 1)
+        spin = pygame.time.get_ticks() / 500
+        for k in range(4):                                  # red candy stripes
+            a = spin + k * math.pi / 2
+            for d in range(2, r - 1):
+                px = x + int(math.cos(a + d * 0.18) * d)
+                py = y - 1 + int(math.sin(a + d * 0.18) * d)
+                surf.fill((220, 30, 50), (px, py, 2, 2))
+        pygame.draw.circle(surf, (40, 160, 70), (x, y - 1), 2)
     elif skin == "gold":
         pygame.draw.circle(surf, (170, 120, 20), (x, y), r)
         pygame.draw.circle(surf, (250, 200, 50), (x, y - 1), r - 1)
@@ -5380,6 +5418,11 @@ class App:
         self.username = name if split_username(name) else ""
         self.friends = [f for f in saved.get("friends", []) if split_username(f)][:MAX_FRIENDS]
         self.name_checked = self.storage.memory       # tests: don't pop up by itself
+        self.holiday_got = int(saved.get("holiday_got", 0) or 0)
+        self.holiday_checked = self.storage.memory
+        self.holiday_claim = Button("OPEN IT!", 270, (220, 40, 60), width=130, height=30)
+        self.snow = [[random.uniform(0, LW), random.uniform(0, LH), random.uniform(8, 20)]
+                     for _ in range(40)]
         self.name_pick = [None, None]
         self.name_number = random.randint(100, 999)
         self.name_sure = False
@@ -5646,6 +5689,13 @@ class App:
             if key in (pygame.K_ESCAPE, pygame.K_RETURN, pygame.K_SPACE):
                 self.go_menu()
             return
+        if self.state == "holiday":
+            if key in (pygame.K_RETURN, pygame.K_SPACE):
+                if self.holiday_ready():
+                    self.claim_holiday()
+                else:
+                    self.go_menu()
+            return
         if self.state == "daily":
             if key in (pygame.K_RETURN, pygame.K_SPACE):
                 if self.daily_ready():
@@ -5800,7 +5850,8 @@ class App:
                            "daily_last": self.daily_last, "daily_streak": self.daily_streak,
                            "stats": self.stats, "achieved": self.achieved,
                            "voices": self.voices, "view3d": VIEW["3d"],
-                           "username": self.username, "friends": self.friends})
+                           "username": self.username, "friends": self.friends,
+                           "holiday_got": self.holiday_got})
 
     def open_chest(self, rng=random):
         if self.coins < CHEST_COST:
@@ -5938,6 +5989,10 @@ class App:
             fx["slow"] = now + 0.7
         elif p == "smores":
             fx["ghost"] = now + 0.5
+        elif p == "present":
+            self.boost_puck(1.1, paddle)
+            if random.random() < 0.35:
+                fx["ghost"] = now + 0.25
         elif p == "glitch":
             self.zig_side = "top" if paddle is self.bottom else "bottom"
             self.zig_until = now + 1.0
@@ -6231,6 +6286,55 @@ class App:
         yesterday = str(day - datetime.timedelta(days=1))
         return self.daily_streak + 1 if self.daily_last == yesterday else 1
 
+    def holiday_ready(self, day=None):
+        year = holiday_season(day)
+        return bool(year) and self.holiday_got != year
+
+    def claim_holiday(self, day=None):
+        year = holiday_season(day)
+        if not year or self.holiday_got == year:
+            return False
+        self.holiday_got = year
+        self.coins += HOLIDAY_COINS
+        if "present" not in self.owned:
+            self.owned.append("present")
+        if "candycane" not in self.skins:
+            self.skins.append("candycane")
+        self.save()
+        self.sounds.play("chest")
+        for _ in range(4):
+            self.confetti()
+        return True
+
+    def draw_holiday(self, c):
+        draw_text(c, "HAPPY", 3, (230, 60, 70), LW // 2, 26)
+        draw_text(c, "HOLIDAYS!", 3, (80, 200, 100), LW // 2, 50)
+        if self.holiday_ready():
+            shake = int(math.sin(self.t * 12) * 2)
+            box = pygame.Rect(LW // 2 - 26 + shake, 90, 52, 44)    # a big present
+            c.fill(DARK, box.move(3, 3))
+            c.fill((210, 40, 60), box)
+            c.fill((255, 220, 70), (box.centerx - 4, box.y, 8, box.h))
+            c.fill((255, 220, 70), (box.x, box.centery - 4, box.w, 8))
+            c.fill((170, 30, 50), (box.x - 3, box.y, box.w + 6, 10))
+            c.fill((255, 220, 70), (box.centerx - 4, box.y, 8, 10))
+            pygame.draw.circle(c, (255, 220, 70), (box.centerx - 7, box.y - 3), 6, 2)
+            pygame.draw.circle(c, (255, 220, 70), (box.centerx + 7, box.y - 3), 6, 2)
+            draw_text(c, "A PRESENT FOR YOU!", 2, WHITE, LW // 2, 160)
+            draw_text(c, "WHAT'S INSIDE?", 1, GREY, LW // 2, 180)
+            self.holiday_claim.label = "OPEN IT!"
+        else:
+            draw_text(c, "YOU GOT:", 2, WHITE, LW // 2, 84)
+            draw_coin(c, 46, 112, 2)
+            draw_text(c, "+%d COINS" % HOLIDAY_COINS, 2, YELLOW, 104, 112)
+            draw_puck(c, 46, 146, "present")
+            draw_text(c, "PRESENT PUCK", 1, WHITE, 104, 146)
+            draw_skin(c, 46, 182, "candycane", WHITE)
+            draw_text(c, "CANDY CANE SKIN", 1, WHITE, 104, 182)
+            draw_text(c, "PICK THEM IN PUCKS!", 1, GREY, LW // 2, 220)
+            self.holiday_claim.label = "YAY!"
+        self.holiday_claim.draw(c)
+
     def claim_daily(self, day=None):
         day = day or today()
         if not self.daily_ready(day):
@@ -6409,6 +6513,13 @@ class App:
             elif self.skins_back.hit(x, y):
                 self.set_state("pucks")
                 self.sounds.play("click")
+            return
+        if self.state == "holiday":
+            if self.holiday_claim.hit(x, y):
+                if self.holiday_ready():
+                    self.claim_holiday()
+                else:
+                    self.go_menu()
             return
         if self.state == "daily":
             if self.daily_claim.hit(x, y):
@@ -6901,7 +7012,17 @@ class App:
             self.daily_checked = True
             if self.daily_ready():
                 self.set_state("daily")              # today's gift is waiting!
+        elif not self.holiday_checked and self.state == "menu":
+            self.holiday_checked = True
+            if self.holiday_ready():
+                self.set_state("holiday")            # a holiday present!
         self.update_net(dt)
+        if holiday_season():
+            for f in self.snow:                      # falling snow on the menus
+                f[1] += f[2] * dt
+                f[0] += math.sin(self.clock_s + f[2]) * 4 * dt
+                if f[1] > LH:
+                    f[0], f[1] = random.uniform(0, LW), -2
         self.update_friends()
         self.update_votes()
         self.update_toasts(secs)
@@ -7406,6 +7527,9 @@ class App:
         half = LH // 2
         if self.state in MENU_STATES:
             c.fill(BG_BOTTOM)
+            if holiday_season():                 # snowflakes behind the menus
+                for x, y, sp in self.snow:
+                    c.fill((200, 210, 240) if sp > 14 else (110, 120, 170), (int(x), int(y), 1 + (sp > 16), 1 + (sp > 16)))
         elif self.mode == 1 or (self.mode in (2, 3) and self.vs_scene):
             c.blit(background(self.scene_level()), (0, 0))       # the level's map, or the one you voted for
             for name, x, y, speed, phase in getattr(self, "animals", ()):
@@ -7444,6 +7568,8 @@ class App:
             self.draw_savecode(c)
         elif self.state == "username":
             self.draw_username(c)
+        elif self.state == "holiday":
+            self.draw_holiday(c)
         elif self.state == "friends":
             self.draw_friends(c)
         elif self.state == "invite":
@@ -7763,10 +7889,16 @@ class App:
             if int(self.t * 2 + i) % 4:
                 c.fill((90, 90, 150) if i % 3 else (255, 220, 90), (sx, sy, 1 + i % 2, 1 + i % 2))
         bob = int(math.sin(self.t * 3) * 3)
+        festive = holiday_season()
         draw_text(c, "PADDLE", 5, (120, 60, 20), LW // 2 + 2, 68 + bob)     # a chunky shadow
         draw_text(c, "PALS", 5, (110, 30, 70), LW // 2 + 2, 100 + bob)
         draw_text(c, "PADDLE", 5, YELLOW, LW // 2, 66 + bob)
         draw_text(c, "PALS", 5, PINK, LW // 2, 98 + bob)
+        if festive:                                       # a holiday hat on the P
+            hx, hy = 40, 50 + bob
+            pygame.draw.polygon(c, (210, 40, 60), [(hx - 9, hy + 6), (hx + 9, hy + 6), (hx + 12, hy - 8)])
+            c.fill(WHITE, (hx - 10, hy + 4, 20, 4))
+            pygame.draw.circle(c, WHITE, (hx + 12, hy - 8), 3)
         shine = int(self.t * 60) % 260 - 40               # a shine sweeps across the title
         for k in range(4):
             c.fill(WHITE, (shine + k, 52 + bob, 1, 2))

@@ -40,6 +40,7 @@ def new_app(storage=None):
     app.tutorial_seen = True               # skip the first-time tutorial in tests
     app.daily_checked = True               # and the daily gift pop-up
     app.name_checked = True                # and making a username
+    app.holiday_checked = True             # and the holiday present
     return app
 
 
@@ -2192,6 +2193,30 @@ def test_username_and_friends():
     app.render()
     game.draw_3d_puck(app.canvas, 90, 160, "glitch", spin=1.0)
     game.VIEW["3d"] = False
+
+
+
+def test_holiday_present():
+    import datetime as dt
+    assert game.holiday_season(dt.date(2026, 12, 24)) == 2026
+    assert game.holiday_season(dt.date(2027, 1, 3)) == 2026
+    assert game.holiday_season(dt.date(2026, 7, 4)) is None
+    app = new_app()
+    app.coins = 0
+    xmas = dt.date(2026, 12, 25)
+    assert app.holiday_ready(xmas)
+    app.set_state("holiday")
+    app.render()
+    assert app.claim_holiday(xmas)
+    assert app.coins == game.HOLIDAY_COINS and "present" in app.owned and "candycane" in app.skins
+    assert not app.claim_holiday(dt.date(2027, 1, 2))          # only once a season
+    assert app.claim_holiday(dt.date(2027, 12, 20))            # next year, a new one
+    app.render()
+    app.skin = "candycane"
+    app.go_menu()
+    app.render()
+    got = game.read_save_code(game.make_save_code(app))
+    assert "candycane" in got["skins"] and "present" in got["owned"]
 
 
 if __name__ == "__main__":
