@@ -2290,6 +2290,13 @@ def test_airplane_puck():
     app.render()
     got = game.read_save_code(game.make_save_code(app))
     assert "airplane" in got["owned"]
+    # the secret gift code
+    app2 = new_app()
+    app2.open_code()
+    for ch in "SKYPILOT":
+        app2.code_type(ch)
+    app2.check_code()
+    assert "airplane" in app2.owned and app2.puck == "airplane"
 
 
 if __name__ == "__main__":

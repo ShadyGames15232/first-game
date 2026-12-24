@@ -3111,6 +3111,7 @@ CHAPTER_TITLES = {1: "THE TOURNAMENT", 2: "FAMOUS!", 3: "THE STADIUM", 4: "WORLD
                   8: "DINO ISLAND", 9: "CAMP PADDLE", 10: "THE PADDLE PALS CUP"}
 # the secret code that unlocks the PALS puck (spaces don't matter)
 SECRET_CODE = "PADDLEPALS"
+GIFT_CODES = {"SKYPILOT": "airplane"}     # secret gift codes for one special player
 CODE_MAX = 12
 # homemade meme-style sounds for the PALS puck
 MEME_SOUNDS = ["meme_boom", "meme_bruh", "meme_horn", "meme_slide",
@@ -6095,6 +6096,18 @@ class App:
                 self.code_msg = ("YOU GOT THE PALS PUCK!", GREEN)
                 self.confetti()
             self.sounds.play(random.choice(MEME_SOUNDS))
+        elif self.code_text.replace(" ", "") in GIFT_CODES:
+            pid = GIFT_CODES[self.code_text.replace(" ", "")]
+            name = PUCK_BY_ID[pid]["name"]
+            if pid in self.owned:
+                self.code_msg = ("YOU ALREADY HAVE IT!", YELLOW)
+            else:
+                self.owned.append(pid)
+                self.puck = pid
+                self.save()
+                self.code_msg = ("YOU GOT THE %s PUCK!" % name, GREEN)
+                self.confetti()
+                self.sounds.play("chest")
         else:
             self.code_msg = ("NOPE! TRY AGAIN", (230, 50, 50))
             self.code_text = ""
