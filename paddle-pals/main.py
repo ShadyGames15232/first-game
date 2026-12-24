@@ -363,6 +363,8 @@ LEVEL_ANIMALS = {
     "POWER": [],
     "THRONE": [],
     "BACKYARD": [], "ARCADE": [], "POOL": [], "ROOFTOP": [],
+    "CANDY": [], "CASTLE": [], "JUNGLE": [("butterfly", 120, 0.3)], "CAVE": [],
+    "CAMP": [("bunny", 150, 0.15)], "CAMPFIRE": [], "CUP": [], "GLITCH": [],
     "EASY": [("bunny", 52, 0.22), ("butterfly", 118, -0.35), ("ladybug", 200, 0.15),
              ("snail", 236, -0.08), ("bunny", 274, -0.18)],
     "MEDIUM": [("fish", 50, 0.3), ("turtle", 110, -0.15), ("octopus", 205, 0.12),
@@ -683,6 +685,59 @@ PUCKS = [
               "yrkyyykry",
               ".yykkkyy.",
               "..yyyyy.."]),
+    # Story pucks from Chapters 7 to 10 - never in chests.
+    dict(id="candy", name="CANDY", rarity="EXCLUSIVE", chance=0.0,
+         odds="BEAT KING SUGARPLUM IN STORY",
+         desc=("SWEET POWER: FASTER HITS", "THAT WIGGLE ON THEIR SIDE"),
+         trail=[(255, 110, 170), WHITE, (255, 200, 230)],
+         art=["..wwwww..",
+              ".wpprppw.",
+              "wprwwwrpw",
+              "wprwpwrpw",
+              "wprwwprpw",
+              "wpprrrppw",
+              ".wpppppw.",
+              "..wwwww..",
+              "........."]),
+    dict(id="dino", name="DINO EGG", rarity="EXCLUSIVE", chance=0.0,
+         odds="BEAT MEGA REX IN STORY",
+         desc=("ROAR POWER: FASTER HITS", "AND THEIR PADDLE SLOWS"),
+         trail=[(90, 190, 90), (240, 230, 200), (60, 140, 60)],
+         art=["...www...",
+              "..wwgww..",
+              ".wwwwwgw.",
+              ".wgwwwww.",
+              "wwwwwgwww",
+              "wwgwwwwww",
+              "wwwwwwgww",
+              ".wwgwwww.",
+              "..wwwww.."]),
+    dict(id="smores", name="S'MORES", rarity="EXCLUSIVE", chance=0.0,
+         odds="BEAT CAMPFIRE CARL IN STORY",
+         desc=("GOOEY POWER: IT TURNS", "INVISIBLE FOR A MOMENT"),
+         trail=[(255, 150, 40), (255, 230, 180), (170, 110, 60)],
+         art=["..nnnnn..",
+              ".nnnnnnn.",
+              "wwwwwwwww",
+              "NNNNNNNNN",
+              "wwwwwwwww",
+              "nnnnnnnnn",
+              ".nnnnnnn.",
+              "..nnnnn..",
+              "........."]),
+    dict(id="glitch", name="GLITCH", rarity="EXCLUSIVE", chance=0.0,
+         odds="BEAT THE GLITCH IN STORY",
+         desc=("BZZT POWER: IT ZIGZAGS", "AND FLICKERS ON THEIR SIDE"),
+         trail=[(60, 220, 220), (220, 60, 220), (40, 255, 120)],
+         art=["..AAkAA..",
+              ".APAAkAA.",
+              "AAkAAPAkA",
+              "kAAPAAAAk",
+              "AAAAkAPAA",
+              "APkAAAkAA",
+              "AAAAPAAkA",
+              ".AkAAAAA.",
+              "..AAkAP.."]),
     # Only for beating Octo Jr in Chapter 6 - never in chests.
     dict(id="friends", name="BEST FRIENDS", rarity="EXCLUSIVE", chance=0.0,
          odds="BEAT OCTO JR IN STORY",
@@ -2355,9 +2410,628 @@ OPPONENTS.update({
         "KK...KK....KK...KK.K",
                    ]),
 })
+OPPONENTS.update({
+    "marsh": dict(name="MARSHMALLOW MO", short="MO", tag="SOFT, FLUFFY AND SNEAKY", color=(245, 240, 250),
+               scene="CANDY", ai_speed=3.6, aim=12, predict=True, tricky=0.5, max=6.8,
+               speed_up=1.085, art=[
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "......KKKKKKKK......",
+        "....KKwwwwwwwwKK....",
+        "...KwwwwwwwwwwwwK...",
+        "..KwwwwwwwwwwwwwwK..",
+        "..KwwKKKwwwwKKKwwK..",
+        ".KwwKbkKwwwwKbkKwwK.",
+        ".KwwKkkKwwwwKkkKwwK.",
+        ".KwwwwwwwwwwwwwwwwK.",
+        ".KwwwwppppppppwwwwK.",
+        ".KwwwwwpwwwwpwwwwwK.",
+        ".KwwwwwwppppwwwwwwK.",
+        ".KwwwwwwwwwwwwwwwwK.",
+        "..KwwwwwwwwwwwwwwK..",
+        "..KcwwwwwwwwwwwwcK..",
+        "...KccccccccccccK...",
+        "....KKccccccccKK....",
+        "....KcccK..KcccK....",
+        "....KKKKK..KKKKK....",
+    ]),
+    "gummy": dict(name="GUMMY", tag="SQUISHY AND SPEEDY", color=(230, 60, 70),
+               scene="CANDY", ai_speed=3.7, aim=11.5, predict=True, tricky=0.52, max=6.9,
+               speed_up=1.086, art=[
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "........KK..........",
+        ".......KgGK.........",
+        "......KKKKKKKK......",
+        "....KKrrrrrrrrKK....",
+        "...KrrrrrrrrrrrrK...",
+        "..KrrrrrrrrrrrrrrK..",
+        "..KrrKKKrrrrKKKrrK..",
+        ".KrrKwkKrrrrKwkKrrK.",
+        ".KrrKkkKrrrrKkkKrrK.",
+        ".KrrrrrrrrrrrrrrrrK.",
+        ".KrrrrkkkkkkkkrrrrK.",
+        ".KrrrrrkwwwwkrrrrrK.",
+        ".KrrrrrrkkkkrrrrrrK.",
+        ".KrrrrrrrrrrrrrrrrK.",
+        "..KrrrrrrrrrrrrrrK..",
+        "..KfrrrrrrrrrrrrfK..",
+        "...KffffffffffffK...",
+        "....KKffffffffKK....",
+        "....KfffK..KfffK....",
+        "....KKKKK..KKKKK....",
+    ]),
+    "cookie": dict(name="COOKIE CRUMB", short="COOKIE", tag="NEVER CRUMBLES", color=(170, 110, 60),
+               scene="CANDY", ai_speed=3.8, aim=11, predict=True, tricky=0.55, max=7.0,
+               speed_up=1.087, art=[
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "......KKKKKKKK......",
+        "....KKnnnnnnnnKK....",
+        "...KnnnnnnnnnnnnK...",
+        "..KnnnnnnnnnnnnnnK..",
+        "..KnnKKKnnnnKKKnnK..",
+        ".KnnKwkKnnnnKwkKnnK.",
+        ".KnnKkkKnnnnKkkKnnK.",
+        ".KnNnnNnnnnnnnnnnnK.",
+        ".KnnnnkkkkkkkknnnnK.",
+        ".KnnnnnkwwwwknnnnnK.",
+        ".KnNnnNnkkkknnnnnnK.",
+        ".KnNnnNnnnnnnnnnnnK.",
+        "..KnnnnnnnnnnnnnnK..",
+        "..KNnnnnnnnnnnnnNK..",
+        "...KNNNNNNNNNNNNK...",
+        "....KKNNNNNNNNKK....",
+        "....KNNNK..KNNNK....",
+        "....KKKKK..KKKKK....",
+    ]),
+    "king": dict(name="KING SUGARPLUM", short="KING", tag="RULER OF THE CANDY KINGDOM", color=(240, 130, 200),
+               scene="CASTLE", ai_speed=4.0, aim=10, predict=True, tricky=0.6, max=7.2,
+               speed_up=1.09, r=14, art=[
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....K.K..K..K.K.....",
+        "....KyKKKyKKKyK.....",
+        "....KyyyyyyyyyK.....",
+        "......KKKKKKKK......",
+        "....KKppppppppKK....",
+        "...KppppppppppppK...",
+        "..KppppppppppppppK..",
+        "..KppKKKppppKKKppK..",
+        ".KppKwkKppppKwkKppK.",
+        ".KppKkkKppppKkkKppK.",
+        ".KppppppppppppppppK.",
+        ".KppppkkkkkkkkppppK.",
+        ".KpppppkwwwwkpppppK.",
+        ".KppppppkkkkppppppK.",
+        ".KppppppppppppppppK.",
+        "..KppppppppppppppK..",
+        "..KPppppppppppppPK..",
+        "...KPPPPPPPPPPPPK...",
+        "....KKPPPPPPPPKK....",
+        "....KPPPK..KPPPK....",
+        "....KKKKK..KKKKK....",
+    ]),
+    "rexjr": dict(name="REX JR", tag="SMALL DINO, BIG HITS", color=(90, 190, 90),
+               scene="JUNGLE", ai_speed=3.8, aim=11, predict=True, tricky=0.55, max=7.0,
+               speed_up=1.087, art=[
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "...........KKKKK....",
+        "..........KggggKK...",
+        "..........KgwkgggK..",
+        "..........KgggggggK.",
+        "..........KgggKKKKK.",
+        "..........KggwkwkK..",
+        ".....K.K..KgggKKKK..",
+        "....KyKyKKgggK......",
+        "...KyKggggghhK......",
+        "..KgggggggghhKK.....",
+        ".KggggggggghhgK.....",
+        "KgggggggggghhKK.....",
+        "KgggKgggggghhK......",
+        ".KK..KgggggghhK.....",
+        ".....KggggggghK.....",
+        ".....KggKKggKK......",
+        ".....KGGK.KGGK......",
+        ".....KKKK..KKKK.....",
+    ]),
+    "pterry": dict(name="PTERRY", tag="FLIES HIGH, SHOOTS FAST", color=(170, 120, 230),
+               scene="JUNGLE", ai_speed=3.9, aim=10.5, predict=True, tricky=0.57, max=7.1,
+               speed_up=1.088, art=[
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....KK.........KK...",
+        "...KuuK.......KuuK..",
+        "..KuuuuK.....KuuuuK.",
+        ".KuuuuuuK...KuuuuuuK",
+        "...........KKKKK....",
+        "..........KuuuuKK...",
+        "..........KuwkuuuK..",
+        "..........KuuuuuuuK.",
+        "..........KuuuKKKKK.",
+        "..........KuuwkwkK..",
+        ".....K.K..KuuuKKKK..",
+        "....KuKuKKuuuK......",
+        "...KuKuuuuuppK......",
+        "..KuuuuuuuuppKK.....",
+        ".KuuuuuuuuuppuK.....",
+        "KuuuuuuuuuuppKK.....",
+        "KuuuKuuuuuuppK......",
+        ".KK..KuuuuuuppK.....",
+        ".....KuuuuuuupK.....",
+        ".....KuuKKuuKK......",
+        ".....KUUK.KUUK......",
+        ".....KKKK..KKKK.....",
+    ]),
+    "trike": dict(name="TRIKE", tag="THREE HORNS OF POWER", color=(240, 150, 50),
+               scene="JUNGLE", ai_speed=4.0, aim=10, predict=True, tricky=0.6, max=7.2,
+               speed_up=1.089, art=[
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "...........KKKKK....",
+        "..........KooooKK...",
+        "..........KowkoooK..",
+        "..........KoooooooK.",
+        "..........KoooKKKKK.",
+        "..........KoowkwkK..",
+        ".....K.K..KoooKKKK..",
+        "....KwKwKKoooK......",
+        "...KwKoooooyyK......",
+        "..KooooooooyyKK.....",
+        ".KoooooooooyyoK.....",
+        "KooooooooooyyKK.....",
+        "KoooKooooooyyK......",
+        ".KK..KooooooyyK.....",
+        ".....KoooooooyK.....",
+        ".....KooKKooKK......",
+        ".....KXXK.KXXK......",
+        ".....KKKK..KKKK.....",
+    ]),
+    "megarex": dict(name="MEGA REX", tag="KING OF DINO ISLAND", color=(220, 60, 50),
+               scene="CAVE", ai_speed=4.1, aim=9.5, predict=True, tricky=0.63, max=7.3,
+               speed_up=1.091, r=15, art=[
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "...........KKKKK....",
+        "..........KFFFFKK...",
+        "..........KFwkFFFK..",
+        "..........KFFFFFFFK.",
+        "..........KFFFKKKKK.",
+        "..........KFFwkwkK..",
+        ".....K.K..KFFFKKKK..",
+        "....KkKkKKFFFK......",
+        "...KkKFFFFFyyK......",
+        "..KFFFFFFFFyyKK.....",
+        ".KFFFFFFFFFyyFK.....",
+        "KFFFFFFFFFFyyKK.....",
+        "KFFFKFFFFFFyyK......",
+        ".KK..KFFFFFFyyK.....",
+        ".....KFFFFFFFyK.....",
+        ".....KFFKKFFKK......",
+        ".....KffK.KffK......",
+        ".....KKKK..KKKK.....",
+    ]),
+    "scout": dict(name="SCOUT", tag="THE CAMP LEADER", color=(80, 170, 80),
+               scene="CAMP", ai_speed=3.9, aim=10.5, predict=True, tricky=0.57, max=7.1,
+               speed_up=1.088, art=[
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "......KKKKKKK.......",
+        "....KKGGGGGGGKK.....",
+        "...KGGGGGGGGGGGK....",
+        "..KNKGGGGGGGGGKNK...",
+        "..KNNSSSSSSSSSNNK...",
+        "..KNSSSSSSSSSSSNK...",
+        "..KNSkSSSSSSkSSNK...",
+        "..KNSkSSSSSSkSSNK...",
+        "...KSSSSSSSSSSSK....",
+        "...KSSSSkkkSSSSK....",
+        "....KSSSSSSSSSK.....",
+        ".....KKSSSSKK.......",
+        ".......KggggK.......",
+        ".....KKggggggKK.....",
+        "....KSKggYYggKSK....",
+        "....KSKgYYYYgKSK....",
+        "....KSKggYYggKSK....",
+        "....KSKggggggKSK....",
+        "....KKKggggggKKK....",
+        ".....KnnnnnnnnK.....",
+        ".....KnnnKKnnnK.....",
+        ".....KnnnK.KnnnK....",
+        "......KSSK.KSSK.....",
+        "......KSSK.KSSK.....",
+        ".....KwwwK.KwwwK....",
+        ".....KKKKK.KKKKK....",
+    ]),
+    "froggy": dict(name="FROGGY", tag="THE LAKE CHAMP", color=(80, 200, 90),
+               scene="CAMP", ai_speed=4.0, aim=10, predict=True, tricky=0.6, max=7.2,
+               speed_up=1.089, art=[
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "...KKKK......KKKK...",
+        "..KwwkK......KwwkK..",
+        "..KwwwK......KwwwK..",
+        "......KKKKKKKK......",
+        "....KKggggggggKK....",
+        "...KggggggggggggK...",
+        "..KggggggggggggggK..",
+        "..KggKKKggggKKKggK..",
+        ".KggKwkKggggKwkKggK.",
+        ".KggKkkKggggKkkKggK.",
+        ".KggggggggggggggggK.",
+        ".KggggrrrrrrrrggggK.",
+        ".KgggggrwwwwrgggggK.",
+        ".KggggggrrrrggggggK.",
+        ".KggggggggggggggggK.",
+        "..KggggggggggggggK..",
+        "..KGggggggggggggGK..",
+        "...KGGGGGGGGGGGGK...",
+        "....KKGGGGGGGGKK....",
+        "....KGGGK..KGGGK....",
+        "....KKKKK..KKKKK....",
+    ]),
+    "lolli": dict(name="LOLLI", tag="PRACTICED ALL SUMMER", color=(255, 130, 190),
+               scene="CAMP", ai_speed=4.1, aim=9.5, predict=True, tricky=0.62, max=7.3,
+               speed_up=1.09, art=[
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "......KKKKKKK.......",
+        "..KK.KPPPPPPPK.KK...",
+        ".KuUKPPQQPPPPPKUuK..",
+        ".KUuKPQPPPPPPPKuUK..",
+        "..KPPPSSSSSSSPPPK...",
+        "..KPPSSSSSSSSSSPK...",
+        "..KPPSkSSSSSkSSPK...",
+        "..KPPSkSSSSSkSSPK...",
+        "..KPPSpSSSSSSpSPK...",
+        "..KPPPSSSRRSSSPPK...",
+        "..KPP.KSSSSSSK.PPK..",
+        "..KP...KKSSKK...PK..",
+        ".......KuuuuK.......",
+        ".....KKuuuuuuKK.....",
+        "....KSKuuwwuuKSK....",
+        "....KSKuuwwuuKSK....",
+        "....KSKuuuuuuKSK....",
+        "....KKuuuuuuuuKK....",
+        "....KuuuuuuuuuuK....",
+        "...KuuuuuuuuuuuuK...",
+        "...KKKKKKKKKKKKKK...",
+        "......KSSK.KSSK.....",
+        "......KSSK.KSSK.....",
+        "......KSSK.KSSK.....",
+        ".....KpppK.KpppK....",
+        ".....KKKKK.KKKKK....",
+    ]),
+    "carl": dict(name="CAMPFIRE CARL", short="CARL", tag="HOT HOT HOT!", color=(255, 140, 40),
+               scene="CAMPFIRE", ai_speed=4.2, aim=9, predict=True, tricky=0.65, max=7.4,
+               speed_up=1.092, r=14, art=[
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "........y...........",
+        "......KyyK..y.......",
+        ".....KyooyKyyK......",
+        "....KyorroyooyK.....",
+        "......KKKKKKKK......",
+        "....KKooooooooKK....",
+        "...KooooooooooooK...",
+        "..KooooooooooooooK..",
+        "..KooKKKooooKKKooK..",
+        ".KooKwkKooooKwkKooK.",
+        ".KooKkkKooooKkkKooK.",
+        ".KooooooooooooooooK.",
+        ".KooookkkkkkkkooooK.",
+        ".KoooookwwwwkoooooK.",
+        ".KooooookkkkooooooK.",
+        ".KooooooooooooooooK.",
+        "..KooooooooooooooK..",
+        "..KroooooooooooorK..",
+        "...KrrrrrrrrrrrrK...",
+        "....KKrrrrrrrrKK....",
+        "....KrrrK..KrrrK....",
+        "....KKKKK..KKKKK....",
+    ]),
+    "champ": dict(name="CHAMP", tag="WON THE CUP 10 TIMES", color=(230, 60, 60),
+               scene="CUP", ai_speed=4.2, aim=9, predict=True, tricky=0.66, max=7.4,
+               speed_up=1.092, art=[
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "......KKKKKKK.......",
+        "....KKrrrrrrrKK.....",
+        "...KrrrrrrrrrrrK....",
+        "..KkKrrrrrrrrrKkK...",
+        "..KkkSSSSSSSSSkkK...",
+        "..KkSSSSSSSSSSSkK...",
+        "..KkSkSSSSSSkSSkK...",
+        "..KkSkSSSSSSkSSkK...",
+        "...KSSSSSSSSSSSK....",
+        "...KSSSSkkkSSSSK....",
+        "....KSSSSSSSSSK.....",
+        ".....KKSSSSKK.......",
+        ".......KwwwwK.......",
+        ".....KKwwwwwwKK.....",
+        "....KSKwwrrwwKSK....",
+        "....KSKwrrrrwKSK....",
+        "....KSKwwrrwwKSK....",
+        "....KSKwwwwwwKSK....",
+        "....KKKwwwwwwKKK....",
+        ".....KkkkkkkkkK.....",
+        ".....KkkkKKkkkK.....",
+        ".....KkkkK.KkkkK....",
+        "......KSSK.KSSK.....",
+        "......KSSK.KSSK.....",
+        ".....KwwwK.KwwwK....",
+        ".....KKKKK.KKKKK....",
+    ]),
+    "glitch": dict(name="THE GLITCH", short="GLITCH", tag="BZZT! WANTS TO DELETE THE GAME", color=(60, 200, 200),
+               scene="GLITCH", ai_speed=4.4, aim=8.5, predict=True, tricky=0.7, max=7.6,
+               speed_up=1.094, r=15, art=[
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "......KKKKKKKK......",
+        "....KKAAAAAAAAKK....",
+        "...KAbAAAAAAAAAAK...",
+        "..KAAAAAAAAAAAAAAK..",
+        "..KAAKKKAAAAKKKAAK..",
+        ".KAbKPkKAAAAKPkKAAK.",
+        ".KAAKkkKAAAAKkkKAAK.",
+        ".KAAAAAAAAAAAAAAAAK.",
+        ".KAbAAkkkkkkkkAAAAK.",
+        ".KAAAAAkwwwwkAAAAAK.",
+        ".KAAAAAAkkkkAAAAAAK.",
+        ".KAbAAAAAAAAAAAAAAK.",
+        "..KAAAAAAAAAAAAAAK..",
+        "..KaAAAAAAAAAAAAaK..",
+        "...KaaaaaaaaaaaaK...",
+        "....KKaaaaaaaaKK....",
+        "....KaaaK..KaaaK....",
+        "....KKKKK..KKKKK....",
+    ]),
+})
 STORY_WIN = 3                 # story matches are first to 3
 # coins for finishing each chapter (once per story save)
-CHAPTER_PRIZES = {1: 10000, 2: 15000, 3: 20000, 4: 25000, 5: 30000, 6: 35000}
+CHAPTER_PRIZES = {1: 10000, 2: 15000, 3: 20000, 4: 25000, 5: 30000, 6: 35000,
+                  7: 40000, 8: 45000, 9: 50000, 10: 100000}
 CREDITS_CHAPTER = 5           # the big ending movie plays after this chapter
 CHAPTER_PRIZE = CHAPTER_PRIZES[1]
 # Chapter 1, step by step. A save slot remembers which step it is on.
@@ -2386,9 +3060,21 @@ CHAPTERS[5] = [("scene", "c5_intro"), ("match", "bolt"), ("scene", "c5_sparky"),
 CHAPTERS[6] = [("scene", "c6_intro"), ("pick", "kid"), ("scene", "c6_inky"), ("match", "inky"),
                ("scene", "c6_arcade"), ("match", "squirt"), ("scene", "c6_pool"),
                ("match", "bubbles"), ("scene", "c6_boss"), ("match", "octojr"), ("scene", "c6_end")]
+CHAPTERS[7] = [("scene", "c7_intro"), ("match", "marsh"), ("scene", "c7_gummy"), ("match", "gummy"),
+               ("scene", "c7_cookie"), ("match", "cookie"), ("scene", "c7_boss"), ("match", "king"),
+               ("scene", "c7_end")]
+CHAPTERS[8] = [("scene", "c8_intro"), ("match", "rexjr"), ("scene", "c8_pterry"), ("match", "pterry"),
+               ("scene", "c8_trike"), ("match", "trike"), ("scene", "c8_boss"), ("match", "megarex"),
+               ("scene", "c8_end")]
+CHAPTERS[9] = [("scene", "c9_intro"), ("match", "scout"), ("scene", "c9_froggy"), ("match", "froggy"),
+               ("scene", "c9_lolli"), ("match", "lolli"), ("scene", "c9_boss"), ("match", "carl"),
+               ("scene", "c9_end")]
+CHAPTERS[10] = [("scene", "c10_intro"), ("match", "champ"), ("scene", "c10_glitch"), ("match", "glitch"),
+                ("scene", "c10_end")]
 LAST_CHAPTER = max(CHAPTERS)
 CHAPTER_TITLES = {1: "THE TOURNAMENT", 2: "FAMOUS!", 3: "THE STADIUM", 4: "WORLD TOUR",
-                  5: "OCTO'S REVENGE", 6: "THE NEXT GENERATION"}
+                  5: "OCTO'S REVENGE", 6: "THE NEXT GENERATION", 7: "CANDY KINGDOM",
+                  8: "DINO ISLAND", 9: "CAMP PADDLE", 10: "THE PADDLE PALS CUP"}
 # the secret code that unlocks the PALS puck (spaces don't matter)
 SECRET_CODE = "PADDLEPALS"
 CODE_MAX = 12
@@ -2414,6 +3100,7 @@ ACHIEVEMENTS = [
     ("world", "WORLD CHAMP", "FINISH CHAPTER 4", 5000),
     ("finale", "LEGEND", "FINISH CHAPTER 5", 10000),
     ("nextgen", "NEXT GENERATION", "FINISH CHAPTER 6", 10000),
+    ("cupwin", "CUP WINNER", "FINISH CHAPTER 10", 20000),
     ("online", "ONLINE WINNER", "WIN AN ONLINE GAME", 2000),
     ("daily7", "7 DAYS IN A ROW", "CLAIM 7 DAILY GIFTS", 5000),
 ]
@@ -2473,7 +3160,8 @@ ROAST_EVERY = 15.0
 FLASH_TIME = 1.2
 # exclusive pucks you win by beating someone in story mode
 STORY_PUCKS = {"octo": "octo", "todoroki": "fireice", "chicken": "roast", "max": "globe",
-               "octobot": "robot", "octojr": "friends"}
+               "octobot": "robot", "octojr": "friends", "king": "candy", "megarex": "dino",
+               "carl": "smores", "glitch": "glitch"}
 STORY_MATCHES = [k for kind, k in STORY_STEPS if kind == "match"]
 CUTSCENES = {
     "intro": [
@@ -2612,7 +3300,10 @@ CUTSCENES.update({
         ("continued", "TO BE CONTINUED..."),
     ],
 })
-PLACE_NAMES = {"BACKYARD": "OCTO'S BACKYARD", "ARCADE": "THE ARCADE", "POOL": "POOL PARTY",
+PLACE_NAMES = {"CANDY": "CANDY KINGDOM", "CASTLE": "CANDY CASTLE", "JUNGLE": "DINO ISLAND",
+               "CAVE": "MEGA REX'S CAVE", "CAMP": "CAMP PADDLE", "CAMPFIRE": "THE CAMPFIRE",
+               "CUP": "THE PADDLE PALS CUP", "GLITCH": "GLITCH WORLD",
+               "BACKYARD": "OCTO'S BACKYARD", "ARCADE": "THE ARCADE", "POOL": "POOL PARTY",
                "ROOFTOP": "THE ROOFTOP",
                "FACTORY": "ROBOT FACTORY", "LAB": "SECRET LAB", "POWER": "POWER ROOM",
                "THRONE": "OCTO'S THRONE ROOM",
@@ -2657,12 +3348,13 @@ CUTSCENES.update({
 # These lists must only ever grow at the END, so old codes keep working.
 SAVE_PUCK_IDS = ["classic", "ice", "zoom", "ghost", "zigzag", "magnet", "cat", "bubble", "pizza",
                  "donut", "snowflake", "soccer", "slime", "rainbow", "lightning", "alien", "dragon",
-                 "diamond", "fireice", "octo", "pals", "friends", "robot", "globe", "roast"]
+                 "diamond", "fireice", "octo", "pals", "friends", "robot", "globe", "roast",
+                 "candy", "dino", "smores", "glitch"]
 SAVE_SKIN_IDS = ["classic", "fire", "ice", "melon", "smiley", "rainbow", "galaxy", "chicken", "cat",
                  "gold"]
 SAVE_ACH_IDS = ["first_win", "win10", "win50", "hard", "goals100", "pow", "trick", "chest1",
                 "chest20", "pucks10", "legend", "diamond", "skin", "octo", "world", "finale",
-                "nextgen", "online", "daily7"]
+                "nextgen", "online", "daily7", "cupwin"]
 CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"     # no I, O, 0 or 1 (easy to mix up)
 
 
@@ -2699,6 +3391,13 @@ def make_save_code(app):
                 done |= 1 << (ch - 1)
         out.append(done)
         out.append(_mask(slot.get("paid", []), range(1, 9)) & 255)
+    for slot in (list(app.story) + [None, None, None])[:3]:      # chapters 9 and 10
+        b = 0
+        if slot:
+            b = (int(bool(slot.get("done9"))) | int(bool(slot.get("done10"))) << 1 |
+                 int(9 in slot.get("paid", [])) << 2 | int(10 in slot.get("paid", [])) << 3)
+        out.append(b)
+    out[0] = 2
     out += (zlib.crc32(bytes(out)) & 0xFFFF).to_bytes(2, "big")
     bits = "".join("{:08b}".format(b) for b in out)
     bits += "0" * (-len(bits) % 5)
@@ -2714,10 +3413,11 @@ def read_save_code(code):
         return None
     bits = "".join("{:05b}".format(CODE_LETTERS.index(ch)) for ch in letters)
     data = bytes(int(bits[i:i + 8], 2) for i in range(0, len(bits) - 7, 8))
-    if len(data) < 37 or data[0] != 1:
+    size = {1: 37, 2: 40}.get(data[0] if data else 0)
+    if not size or len(data) < size:
         return None
-    data = data[:37]
-    if (zlib.crc32(data[:35]) & 0xFFFF) != int.from_bytes(data[35:37], "big"):
+    data = data[:size]
+    if (zlib.crc32(data[:size - 2]) & 0xFFFF) != int.from_bytes(data[size - 2:size], "big"):
         return None
     got = {"coins": int.from_bytes(data[1:5], "big"),
            "owned": _unmask(int.from_bytes(data[5:11], "big"), SAVE_PUCK_IDS) or ["classic"],
@@ -2738,6 +3438,9 @@ def read_save_code(code):
                 "paid": [ch for ch in range(1, 9) if b[4] >> (ch - 1) & 1]}
         for ch in range(2, 9):
             slot["done%d" % ch] = bool(b[3] >> (ch - 1) & 1)
+        extra = data[35 + n] if size == 40 else 0
+        slot["done9"], slot["done10"] = bool(extra & 1), bool(extra & 2)
+        slot["paid"] += [ch for ch, bit in ((9, 4), (10, 8)) if extra & bit]
         got["story"].append(slot)
     return got
 
@@ -2757,6 +3460,11 @@ VOICES = {
     "blitz": (1.2, 1.4, "m"), "rob": (0.8, 1.0, "m"), "kai": (1.2, 1.2, "m"),
     "olive": (1.6, 1.15, "f"), "jeffey": (1.5, 1.2, "m"), "inky": (1.3, 0.85, "f"),
     "squirt": (1.6, 1.55, "m"), "bubbles": (1.9, 1.2, "f"), "octojr": (0.5, 0.95, "m"),
+    "marsh": (1.3, 0.85, "m"), "gummy": (2.0, 1.45, "f"), "cookie": (0.9, 1.1, "m"),
+    "king": (0.6, 0.85, "m"), "rexjr": (1.5, 1.2, "m"), "pterry": (1.9, 1.3, "f"),
+    "trike": (0.7, 0.95, "m"), "megarex": (0.1, 0.7, "m"), "scout": (1.3, 1.1, "m"),
+    "froggy": (1.8, 1.3, "m"), "lolli": (1.6, 1.15, "f"), "carl": (0.8, 1.3, "m"),
+    "champ": (1.1, 1.1, "m"), "glitch": (0.2, 1.5, "m"),
 }
 
 
@@ -2862,8 +3570,79 @@ CUTSCENES.update({
         ("continued", "TO BE CONTINUED..."),
     ],
 })
+CUTSCENES.update({
+    "c7_intro": [
+        ("at:ARCADE:octojr", "OCTO JR: {HERO}! COME QUICK! THE OLD ARCADE GAME IS GLOWING!"),
+        ("glitch", "WHOOSH! THE GAME SUCKED {HERO} AND OCTO JR RIGHT INSIDE!"),
+        ("place:CANDY", "THEY LANDED IN A WHOLE WORLD MADE OF CANDY!"),
+        ("visit:marsh", "MARSHMALLOW MO: WELCOME! TO GET HOME, YOU MUST BEAT THE CANDY KINGDOM!"),
+    ],
+    "c7_gummy": [("visit:gummy", "GUMMY: I'M SQUISHY AND I'M SPEEDY! BOING BOING!")],
+    "c7_cookie": [("visit:cookie", "COOKIE CRUMB: DON'T CRUMBLE UNDER PRESSURE, KID!")],
+    "c7_boss": [
+        ("place:CASTLE", "AT LAST... THE GIANT CANDY CASTLE!"),
+        ("visit:king", "KING SUGARPLUM: NOBODY HAS EVER BEATEN ME! I'M JUST TOO SWEET!"),
+    ],
+    "c7_end": [
+        ("visit:king", "KING SUGARPLUM: YOU WIN! TAKE THIS MAGIC CANDY. IT OPENS THE DOOR HOME!"),
+        ("puck:candy", "{HERO} GOT THE EXCLUSIVE CANDY PUCK!"),
+        ("at:CANDY:octojr", "OCTO JR: THE DOOR IS OPEN! BUT WAIT... IT DOESN'T LOOK LIKE HOME..."),
+        ("continued", "TO BE CONTINUED..."),
+    ],
+    "c8_intro": [
+        ("place:JUNGLE", "THE DOOR DROPPED THEM ON AN ISLAND FULL OF... DINOSAURS!"),
+        ("at:JUNGLE:octojr", "OCTO JR: UH OH. I THINK WE WENT BACK IN TIME!"),
+        ("visit:rexjr", "REX JR: RAWR! I'M A LITTLE DINO, BUT I HIT REALLY HARD!"),
+    ],
+    "c8_pterry": [("visit:pterry", "PTERRY: I CAN FLY! YOU'LL NEVER CATCH MY SHOTS!")],
+    "c8_trike": [("visit:trike", "TRIKE: THREE HORNS. THREE GOALS. THAT'S ALL I NEED!")],
+    "c8_boss": [
+        ("place:CAVE", "STOMP... STOMP... THE WHOLE GROUND IS SHAKING!"),
+        ("visit:megarex", "MEGA REX: ROOOAR! I AM THE KING OF DINO ISLAND!"),
+    ],
+    "c8_end": [
+        ("visit:megarex", "MEGA REX: RAWR... YOU'RE GOOD! TAKE MY LUCKY EGG."),
+        ("puck:dino", "{HERO} GOT THE EXCLUSIVE DINO EGG PUCK!"),
+        ("at:JUNGLE:octojr", "OCTO JR: THE EGG CRACKED OPEN... THERE'S A MAP INSIDE! IT SAYS CAMP PADDLE!"),
+        ("continued", "TO BE CONTINUED..."),
+    ],
+    "c9_intro": [
+        ("place:CAMP", "THE MAP TOOK THEM HOME, JUST IN TIME FOR SUMMER CAMP!"),
+        ("visit:scout", "SCOUT: WELCOME TO CAMP PADDLE! THE BEST CAMPER WINS THE GOLDEN PADDLE!"),
+    ],
+    "c9_froggy": [("visit:froggy", "FROGGY: RIBBIT! I'M THE CHAMP OF THE LAKE! HOP TO IT!")],
+    "c9_lolli": [("visit:lolli", "LOLLI: I PRACTICED ALL SUMMER. GET READY!")],
+    "c9_boss": [
+        ("place:CAMPFIRE", "THE LAST MATCH IS AT THE BIG CAMPFIRE!"),
+        ("visit:carl", "CAMPFIRE CARL: I'M HOT HOT HOT! NOBODY BEATS CARL!"),
+    ],
+    "c9_end": [
+        ("visit:carl", "CAMPFIRE CARL: WOW, YOU'RE ON FIRE! S'MORES FOR EVERYONE!"),
+        ("puck:smores", "{HERO} GOT THE EXCLUSIVE S'MORES PUCK!"),
+        ("at:CAMP:scout", "SCOUT: YOU WON THE GOLDEN PADDLE! NOW YOU CAN PLAY IN THE PADDLE PALS CUP!"),
+        ("continued", "TO BE CONTINUED..."),
+    ],
+    "c10_intro": [
+        ("place:CUP", "THE PADDLE PALS CUP! THE BIGGEST TOURNAMENT IN THE WORLD!"),
+        ("bbq_kids", "{PARENT}, OCTO AND ALL THE KIDS CAME TO CHEER!"),
+        ("visit:champ", "CHAMP: I'VE WON THE CUP 10 TIMES. YOU'RE NEXT ON MY LIST!"),
+    ],
+    "c10_glitch": [
+        ("at:CUP:champ", "CHAMP: NO WAY... YOU BEAT ME! YOU'RE THE NEW CHAMPION!"),
+        ("glitch", "WAIT... WHAT'S HAPPENING TO THE SCREEN?!"),
+        ("visit:glitch", "THE GLITCH: BZZT! I AM THE GLITCH! I WILL DELETE PADDLE PALS FOREVER!"),
+        ("at:GLITCH:octojr", "OCTO JR: {HERO}, YOU'RE THE ONLY ONE WHO CAN STOP IT!"),
+    ],
+    "c10_end": [
+        ("visit:glitch", "THE GLITCH: BZZT... ERROR... I... LOST..."),
+        ("glitch", "POP! THE GLITCH WAS GONE. PADDLE PALS WAS SAVED!"),
+        ("bbq_kids", "EVERYONE CHEERED! {HERO} SAVED THE GAME AND WON THE CUP!"),
+        ("puck:glitch", "{HERO} GOT THE EXCLUSIVE GLITCH PUCK!"),
+        ("the_end", "THE END! THANKS FOR PLAYING PADDLE PALS!"),
+    ],
+})
 BOSS_SCENES = ("stranger", "octo_reveal", "c2_hazel", "c2_reveal", "c3_chicken", "c4_max",
-               "c5_boss")
+               "c5_boss", "c7_boss", "c8_boss", "c9_boss", "c10_glitch")
 STORY_SLOTS = 3
 MENU_STATES = ("menu", "level", "chest", "opening", "pucks", "sound", "code", "tutorial",
                "online_code", "online_wait", "vote", "vote_result", "daily", "skins",
@@ -3645,6 +4424,144 @@ def make_lab():
     return s
 
 
+def _sky(s, top, bottom, h):
+    for y in range(h):
+        k = y / max(1, h - 1)
+        s.fill(tuple(int(a + (b - a) * k) for a, b in zip(top, bottom)), (0, y, LW, 1))
+
+
+def make_candy():
+    rng = random.Random(70)
+    s = pygame.Surface((LW, LH))
+    _sky(s, (255, 190, 230), (255, 235, 245), 110)
+    for x in range(0, LW, 22):                                       # gumdrop hills
+        pygame.draw.circle(s, rng.choice([(255, 120, 170), (150, 220, 140), (180, 140, 255)]),
+                           (x + 8, 110), rng.randint(12, 20))
+    s.fill((255, 245, 210), (0, 106, LW, LH - 106))                 # frosting ground
+    for _ in range(40):                                              # sprinkles
+        c = rng.choice([(255, 90, 140), (90, 180, 255), (255, 220, 70), (120, 220, 120)])
+        x, y = rng.randrange(LW), rng.randrange(112, LH)
+        s.fill(c, (x, y, 3, 1))
+    for x, y in ((24, 150), (156, 260), (30, 290), (150, 140)):     # lollipops
+        s.fill(WHITE, (x - 1, y, 2, 14))
+        pygame.draw.circle(s, (255, 90, 140), (x, y), 7)
+        pygame.draw.circle(s, WHITE, (x, y), 4, 1)
+    return s
+
+
+def make_castle():
+    s = pygame.Surface((LW, LH))
+    _sky(s, (120, 70, 160), (250, 160, 210), 110)
+    for x in (20, 70, 120):                                          # candy towers
+        s.fill((255, 170, 210), (x, 40, 40, 70))
+        for y in range(44, 108, 8):
+            s.fill((255, 120, 180), (x, y, 40, 3))
+        pygame.draw.polygon(s, (190, 90, 220), [(x - 4, 42), (x + 44, 42), (x + 20, 14)])
+    s.fill((120, 60, 50), (84, 80, 12, 30))                         # the door
+    s.fill((200, 140, 110), (0, 106, LW, LH - 106))                 # cookie floor
+    for y in range(110, LH, 24):
+        for x in range(-12 + (y % 48), LW, 48):
+            s.fill((170, 110, 80), (x, y, 24, 12))
+    return s
+
+
+def make_jungle():
+    rng = random.Random(80)
+    s = pygame.Surface((LW, LH))
+    _sky(s, (120, 200, 240), (220, 240, 200), 100)
+    pygame.draw.polygon(s, (110, 90, 80), [(110, 100), (150, 40), (190, 100)])   # a far volcano
+    s.fill((60, 140, 60), (0, 96, LW, LH - 96))
+    for _ in range(70):
+        x, y = rng.randrange(LW), rng.randrange(100, LH)
+        s.fill((40, 110, 45), (x, y, rng.randint(3, 8), 2))
+    for x in (12, 168):                                              # palm trees
+        s.fill((120, 80, 40), (x - 2, 60, 4, 50))
+        for dx in (-14, -7, 7, 14):
+            pygame.draw.line(s, (40, 150, 60), (x, 60), (x + dx, 66 + abs(dx) // 3), 3)
+    return s
+
+
+def make_cave():
+    rng = random.Random(81)
+    s = pygame.Surface((LW, LH))
+    _sky(s, (40, 20, 20), (90, 40, 30), 110)
+    for x in range(0, LW, 16):                                       # pointy rocks
+        pygame.draw.polygon(s, (60, 40, 35), [(x, 0), (x + 16, 0), (x + 8, rng.randint(14, 30))])
+    s.fill((80, 55, 45), (0, 106, LW, LH - 106))
+    for _ in range(14):                                              # glowing lava cracks
+        x, y = rng.randrange(LW), rng.randrange(115, LH)
+        pygame.draw.line(s, (255, 120, 40), (x, y), (x + rng.randint(-10, 10), y + 6), 2)
+    for x, y in ((30, 140), (150, 290)):                             # big bones
+        s.fill((235, 225, 200), (x - 8, y, 16, 3))
+        for ex in (x - 9, x + 8):
+            pygame.draw.circle(s, (235, 225, 200), (ex, y + 1), 3)
+    return s
+
+
+def make_camp():
+    rng = random.Random(90)
+    s = pygame.Surface((LW, LH))
+    _sky(s, (130, 200, 250), (210, 235, 250), 100)
+    for x in range(-10, LW, 18):                                     # pine trees
+        h = rng.randint(30, 50)
+        pygame.draw.polygon(s, (30, 100, 60), [(x, 100), (x + 18, 100), (x + 9, 100 - h)])
+    s.fill((110, 170, 80), (0, 98, LW, LH - 98))
+    s.fill((70, 140, 220), (0, 270, LW, 50))                        # the lake
+    for x in range(0, LW, 20):
+        s.fill((150, 200, 250), (x + (x % 40) // 4, 285, 10, 1))
+    pygame.draw.polygon(s, (230, 120, 50), [(18, 160), (58, 160), (38, 128)])    # a tent
+    pygame.draw.polygon(s, (120, 50, 20), [(34, 160), (42, 160), (38, 146)])
+    return s
+
+
+def make_campfire():
+    rng = random.Random(91)
+    s = pygame.Surface((LW, LH))
+    _sky(s, (10, 10, 40), (40, 30, 70), 110)
+    for _ in range(50):
+        s.fill(WHITE, (rng.randrange(LW), rng.randrange(80), 1, 1))
+    for x in range(-10, LW, 16):
+        pygame.draw.polygon(s, (10, 30, 25), [(x, 108), (x + 16, 108), (x + 8, 108 - rng.randint(28, 46))])
+    s.fill((45, 60, 40), (0, 106, LW, LH - 106))
+    for r, c in ((40, (70, 60, 40)), (24, (100, 70, 40))):           # the warm glow
+        pygame.draw.circle(s, c, (LW // 2, 300), r)
+    for dx in (-10, 0, 10):                                          # logs and fire
+        pygame.draw.polygon(s, (255, 150, 40), [(LW // 2 + dx - 5, 304), (LW // 2 + dx + 5, 304),
+                                                (LW // 2 + dx, 288)])
+    s.fill((110, 60, 30), (LW // 2 - 14, 304, 28, 4))
+    return s
+
+
+def make_cup():
+    rng = random.Random(100)
+    s = pygame.Surface((LW, LH))
+    _sky(s, (20, 20, 60), (60, 40, 110), 110)
+    for row in range(5):                                             # a giant crowd
+        for x in range(0, LW, 6):
+            c = rng.choice([(255, 200, 150), (200, 140, 100), (140, 90, 60), (255, 220, 90),
+                            (120, 200, 255)])
+            s.fill(c, (x + row % 2 * 3, 50 + row * 11, 4, 5))
+    for x in (20, 160):                                              # spotlights
+        pygame.draw.polygon(s, (90, 80, 140), [(x - 3, 0), (x + 3, 0), (LW // 2 + 20, 106),
+                                               (LW // 2 - 20, 106)])
+    s.fill((30, 100, 180), (0, 106, LW, LH - 106))
+    s.fill(YELLOW, (0, 106, LW, 2))
+    draw_trophy(s, LW // 2, 30, 1)
+    return s
+
+
+def make_glitch():
+    rng = random.Random(110)
+    s = pygame.Surface((LW, LH))
+    s.fill((10, 10, 20))
+    for _ in range(140):                                             # broken pixels everywhere
+        c = rng.choice([(60, 220, 220), (220, 60, 220), (40, 255, 120), (255, 255, 255), (30, 30, 60)])
+        s.fill(c, (rng.randrange(LW), rng.randrange(LH), rng.randint(2, 30), rng.randint(1, 4)))
+    for y in range(0, LH, 3):                                        # TV lines
+        s.fill((0, 0, 0), (0, y, LW, 1))
+    return s
+
+
 def background(level):
     if level not in _backgrounds:
         maker = {"EASY": make_meadow, "MEDIUM": make_ocean, "HARD": make_space,
@@ -3652,7 +4569,10 @@ def background(level):
                  "BEACH": make_beach, "VOLCANO": make_volcano, "MOON": make_moon,
                  "FACTORY": make_factory, "LAB": make_lab, "POWER": make_power,
                  "THRONE": make_throne, "BACKYARD": make_backyard, "ARCADE": make_arcade,
-                 "POOL": make_pool, "ROOFTOP": make_rooftop}[level]
+                 "POOL": make_pool, "ROOFTOP": make_rooftop, "CANDY": make_candy,
+                 "CASTLE": make_castle, "JUNGLE": make_jungle, "CAVE": make_cave,
+                 "CAMP": make_camp, "CAMPFIRE": make_campfire, "CUP": make_cup,
+                 "GLITCH": make_glitch}[level]
         _backgrounds[level] = maker()
     return _backgrounds[level]
 
@@ -4231,6 +5151,10 @@ class App:
                                    "done4": bool(slot.get("done4", False)),
                                    "done5": bool(slot.get("done5", False)),
                                    "done6": bool(slot.get("done6", False)),
+                                   "done7": bool(slot.get("done7", False)),
+                                   "done8": bool(slot.get("done8", False)),
+                                   "done9": bool(slot.get("done9", False)),
+                                   "done10": bool(slot.get("done10", False)),
                                    "kid": slot.get("kid") if slot.get("kid") in KIDS else None,
                                    "octo_losses": int(slot.get("octo_losses", 0)),
                                    "paid": [int(c) for c in slot.get("paid", [])]})
@@ -4248,9 +5172,7 @@ class App:
                         idx = steps.index(("match", who))
                         beaten = (slot["chapter"] > ch or
                                   (slot["chapter"] == ch and slot["stage"] > idx) or
-                                  (ch == 1 and slot["done"]) or (ch == 2 and slot["done2"]) or
-                                  (ch == 3 and slot["done3"]) or (ch == 4 and slot["done4"]) or
-                                  (ch == 5 and slot["done5"]) or (ch == 6 and slot["done6"]))
+                                  slot.get("done" if ch == 1 else "done%d" % ch))
                         if beaten and puck not in self.owned:
                             self.owned.append(puck)
         # prizes for chapters finished before they paid coins
@@ -4850,6 +5772,19 @@ class App:
         elif p == "robot":
             self.boost_puck(1.15, paddle)
             fx["slow"] = now + 0.8
+        elif p == "candy":
+            self.boost_puck(1.12, paddle)
+            self.zig_side = "top" if paddle is self.bottom else "bottom"
+            self.zig_until = now + 0.7
+        elif p == "dino":
+            self.boost_puck(1.12, paddle)
+            fx["slow"] = now + 0.7
+        elif p == "smores":
+            fx["ghost"] = now + 0.5
+        elif p == "glitch":
+            self.zig_side = "top" if paddle is self.bottom else "bottom"
+            self.zig_until = now + 1.0
+            fx["ghost"] = now + 0.3
         elif p == "rainbow":                     # a surprise power every hit
             p = random.choice(("bubble", "pizza", "donut", "snowflake", "ghosty"))
             if p == "ghosty":
@@ -5060,6 +5995,7 @@ class App:
             "world": (done("done4"), 1),
             "finale": (done("done5"), 1),
             "nextgen": (done("done6"), 1),
+            "cupwin": (done("done10"), 1),
             "online": (st["online_wins"], 1),
             "daily7": (self.daily_streak, 7),
         }[aid]
@@ -5110,7 +6046,7 @@ class App:
         draw_text(c, "ACHIEVEMENTS", 2, YELLOW, LW // 2, 10)
         draw_text(c, "%d OF %d" % (got, len(ACHIEVEMENTS)), 1, GREY, LW // 2, 22)
         for i, (aid, name, what, coins) in enumerate(ACHIEVEMENTS):
-            r = pygame.Rect(4, 28 + i * 14, LW - 8, 13)
+            r = pygame.Rect(4, 28 + i * 13, LW - 8, 12)
             done = aid in self.achieved
             c.fill((40, 70, 50) if done else (24, 20, 58), r)
             if done:
@@ -5120,11 +6056,11 @@ class App:
             else:
                 pygame.draw.circle(c, (70, 70, 110), (r.x + 7, r.centery), 5, 1)
             c.blit(text_surface(name, 1, YELLOW if done else WHITE), (r.x + 15, r.y + 1))
-            c.blit(text_surface(what, 1, GREY), (r.x + 15, r.y + 8))
+            c.blit(text_surface(what, 1, GREY), (r.x + 15, r.y + 7))
             have, goal = self.achievement_progress(aid)
             right = "+%d" % coins if done or goal == 1 else "%d/%d" % (min(have, goal), goal)
             t = text_surface(right, 1, GREEN if done else ORANGE)
-            c.blit(t, (r.right - t.get_width() - 3, r.y + 4))
+            c.blit(t, (r.right - t.get_width() - 3, r.y + 3))
         self.ach_back.draw(c)
 
     # ---------- the daily gift ----------
@@ -5680,7 +6616,8 @@ class App:
             self.story[self.story_slot] = {"hero": hero, "chapter": 1, "stage": 0,
                                            "done": False, "done2": False, "done3": False,
                                            "done4": False, "done5": False, "done6": False,
-                                           "kid": None, "paid": []}
+                                           "done7": False, "done8": False, "done9": False,
+                                           "done10": False, "kid": None, "paid": []}
         else:
             slot["hero"] = hero
         self.save()
@@ -7052,8 +7989,11 @@ class App:
             c.blit(text_surface("WORLD TOUR CHAMP!", 1, (90, 190, 90)), (72, 82))
         if slot.get("done5"):
             c.blit(text_surface("PADDLE PALS LEGEND!", 1, party_color(self.t)), (72, 89))
-        if slot.get("done6"):
-            c.blit(text_surface("NEXT GENERATION!", 1, (255, 150, 190)), (72, 96))
+        badges = {6: "NEXT GENERATION!", 7: "CANDY CHAMP!", 8: "DINO CHAMP!",
+                  9: "GOLDEN PADDLE!", 10: "CUP WINNER!"}
+        best = max([ch for ch in badges if slot.get("done%d" % ch)] or [0])
+        if best:
+            c.blit(text_surface(badges[best], 1, (255, 150, 190)), (72, 96))
         # the tournament ladder
         who = self.matches(slot)
         row_h = 18 if len(who) <= 5 else 16
@@ -7096,7 +8036,8 @@ class App:
                 draw_text(c, "CHAPTER %d UNLOCKED!" % (chapter + 1), 1, YELLOW, LW // 2, 206)
         elif complete:
             self.story_play.label = "PLAY AGAIN"
-            draw_text(c, "TO BE CONTINUED...", 1, YELLOW, LW // 2, 206)
+            draw_text(c, "THE END!" if slot.get("done%d" % LAST_CHAPTER) else "TO BE CONTINUED...",
+                      1, YELLOW, LW // 2, 206)
         else:
             self.story_play.label = "START" if stage == 0 else "CONTINUE"
         self.story_play.draw(c)
@@ -7272,7 +8213,9 @@ class App:
         return bool(slot.get("done" if ch == 2 else "done%d" % (ch - 1)))
 
     def chapter_rects(self):
-        return [(ch, pygame.Rect(8, 34 + (ch - 1) * 34, LW - 16, 30)) for ch in range(1, LAST_CHAPTER + 1)]
+        half = (LAST_CHAPTER + 1) // 2
+        return [(ch, pygame.Rect(6 + (ch - 1) // half * 86, 32 + (ch - 1) % half * 43, 82, 40))
+                for ch in range(1, LAST_CHAPTER + 1)]
 
     def play_chapter(self, ch):
         slot = self.story[self.story_slot]
@@ -7306,11 +8249,20 @@ class App:
             pygame.draw.rect(c, DARK, r.move(2, 2))
             pygame.draw.rect(c, (40, 70, 50) if done else ((40, 40, 90) if open_ else (30, 30, 40)), r)
             pygame.draw.rect(c, YELLOW if ch == slot.get("chapter") else (90, 90, 140), r, 1)
-            c.blit(text_surface("CHAPTER %d" % ch, 1, YELLOW if open_ else GREY), (r.x + 6, r.y + 5))
-            c.blit(text_surface(CHAPTER_TITLES[ch] if open_ else "LOCKED", 2 if open_ else 1,
-                                WHITE if open_ else GREY), (r.x + 6, r.y + 14))
+            c.blit(text_surface("CHAPTER %d" % ch, 1, YELLOW if open_ else GREY), (r.x + 4, r.y + 4))
+            words = CHAPTER_TITLES[ch].split() if open_ else ["LOCKED"]
+            lines, line = [], ""
+            for w in words:                                  # wrap the title onto 2 lines
+                if line and len(line) + 1 + len(w) > 12:
+                    lines.append(line)
+                    line = w
+                else:
+                    line = (line + " " + w).strip()
+            lines.append(line)
+            for n, ln in enumerate(lines[:3]):
+                c.blit(text_surface(ln, 1, WHITE if open_ else GREY), (r.x + 4, r.y + 14 + n * 8))
             if done:
-                c.blit(text_surface("DONE", 1, GREEN), (r.right - 30, r.y + 5))
+                c.blit(text_surface("DONE", 1, GREEN), (r.right - 26, r.y + 4))
         if slot.get("done5"):
             self.watch_ending.draw(c)
         self.chapters_back.draw(c)
@@ -7601,6 +8553,19 @@ class App:
                     c.fill(WHITE, (fx - 1, fy - 4, 3, 9))
                     c.fill(WHITE, (fx - 4, fy - 1, 9, 3))
             draw_text(c, "SUPERSTAR!", 3, YELLOW, LW // 2, 30)
+        elif scene == "glitch":
+            c.blit(background("GLITCH"), (int(math.sin(t * 40) * 3), 0))
+            draw_hero(c, hero, LW // 2 + int(math.sin(t * 31) * 4), 160 + bob, scale=2)
+            if int(t * 8) % 2:
+                c.fill((60, 220, 220), (0, int(t * 200) % LH, LW, 3))
+        elif scene == "the_end":
+            c.fill((10, 8, 24))
+            draw_text(c, "THE END", 4, party_color(t), LW // 2, 70)
+            draw_trophy(c, LW // 2, 112, 1)
+            draw_hero(c, parent, 30, 190, scale=1)
+            draw_hero(c, "octo", 150, 186, scale=1)
+            draw_hero(c, hero, 70, 196 + bob, scale=2)
+            draw_hero(c, "octojr", 112, 196 - bob, scale=2)
         elif scene == "continued":
             c.fill((10, 8, 24))
             draw_text(c, "TO BE", 4, YELLOW, LW // 2, 90)
