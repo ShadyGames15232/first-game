@@ -239,7 +239,8 @@ MODES = """
   <button data-v="arcade">ARCADE</button><button data-v="3d">3D</button>
 </div>
 <style>
-  #pp-mode { position: fixed; left: 0; right: 0; top: 76vh; z-index: 5; text-align: center;
+  #splash .sp-court { display: none; }
+  #pp-mode { position: fixed; left: 0; right: 0; top: 64vh; z-index: 5; text-align: center;
     pointer-events: auto; font-family: "Courier New", ui-monospace, monospace; }
   #pp-mode .pp-label { color: #b8b8e0; font-weight: bold; margin-bottom: 6px; }
   #pp-mode button { font: bold 1.2rem "Courier New", ui-monospace, monospace; margin: 0 8px;
