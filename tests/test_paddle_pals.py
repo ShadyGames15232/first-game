@@ -2219,6 +2219,65 @@ def test_holiday_present():
     assert "candycane" in got["skins"] and "present" in got["owned"]
 
 
+
+def win_or_lose(app, win):
+    for _ in range(30):
+        app.step(1)
+    app.set_state("play")
+    if win:
+        app.bottom.score = game.STORY_WIN - 1
+        app.point(app.bottom, loser=app.top)
+    else:
+        app.top.score = game.STORY_WIN - 1
+        app.point(app.top, loser=app.bottom)
+    for _ in range(40):
+        app.step(1)
+    app.render()
+    assert app.state == "over"
+
+
+def test_boss_rush():
+    app = new_app()
+    app.coins = 0
+    app.set_state("story_slots")
+    app.render()
+    tap(app, *app.rush_button.rect.center)
+    assert app.state == "rush"
+    app.render()
+    tap(app, *app.rush_go.rect.center)
+    assert app.rush and len(app.rush["list"]) == game.RUSH_SIZE
+    first = app.rush["list"]
+    speeds = [game.OPPONENTS[k]["ai_speed"] for k in first]
+    assert speeds == sorted(speeds) and app.story_opp == first[0]
+    for i in range(game.RUSH_SIZE):
+        win_or_lose(app, True)
+        assert app.rush["beat"] == i + 1
+        tap(app, *app.story_next.rect.center)
+        if i < game.RUSH_SIZE - 1:
+            assert app.story_opp == first[i + 1] and app.rush
+    assert app.state == "story_slots" and app.rush is None
+    assert app.coins == game.RUSH_WIN * game.RUSH_SIZE + game.RUSH_BONUS
+    assert app.rush_best == game.RUSH_SIZE
+    # losing ends it, and octo losses don't touch a story save
+    app.start_rush(["octo", "glitch"])
+    win_or_lose(app, False)
+    assert app.rush["beat"] == 0
+    tap(app, *app.story_next.rect.center)
+    assert app.state == "story_slots" and app.story_opp is None
+    # stop in the middle
+    app.start_rush(["king", "glitch"])
+    win_or_lose(app, True)
+    tap(app, *app.story_quit.rect.center)
+    assert app.state == "story_slots"
+    # quit from pause
+    app.start_rush(["king", "glitch"])
+    app.step(1)
+    app.pause()
+    app.render()
+    tap(app, *app.pause_buttons[1].rect.center)
+    assert app.state == "story_slots" and app.rush is None
+
+
 if __name__ == "__main__":
     failed = 0
     for name, fn in list(globals().items()):

@@ -3043,6 +3043,12 @@ OPPONENTS.update({
     ]),
 })
 STORY_WIN = 3                 # story matches are first to 3
+# Boss Rush: beat 5 story bosses in a row. Lose once and it's over!
+RUSH_BOSSES = ["octo", "todoroki", "chicken", "max", "octobot", "octojr", "king", "megarex",
+               "carl", "glitch"]
+RUSH_SIZE = 5
+RUSH_WIN = 1500               # coins for each boss you beat
+RUSH_BONUS = 15000            # extra coins for beating all 5
 # coins for finishing each chapter (once per story save)
 CHAPTER_PRIZES = {1: 10000, 2: 15000, 3: 20000, 4: 25000, 5: 30000, 6: 35000,
                   7: 40000, 8: 45000, 9: 50000, 10: 100000}
@@ -3717,7 +3723,7 @@ BOSS_SCENES = ("stranger", "octo_reveal", "c2_hazel", "c2_reveal", "c3_chicken",
                "c5_boss", "c7_boss", "c8_boss", "c9_boss", "c10_glitch")
 STORY_SLOTS = 3
 MENU_STATES = ("menu", "level", "chest", "opening", "pucks", "sound", "code", "tutorial",
-               "username", "friends", "invite", "holiday",
+               "username", "friends", "invite", "holiday", "rush",
                "online_code", "online_wait", "vote", "vote_result", "daily", "skins",
                "achievements", "credits", "pick_kid", "savecode", "chapters",
                "story_slots", "story_pick", "story_home", "cutscene", "versus")
@@ -5357,6 +5363,8 @@ class App:
         self.story_slot = 0
         self.confirm_delete = None
         self.story_opp = None        # who you're playing in a story match
+        self.rush = None             # the Boss Rush you're in, if any
+        self.rush_best = 0
         self.taunt = False           # Octo teasing you after 5 losses in a row
         self.versus_opp = "robert"
         self.cut = None              # the cutscene being shown
@@ -5419,6 +5427,9 @@ class App:
         self.friends = [f for f in saved.get("friends", []) if split_username(f)][:MAX_FRIENDS]
         self.name_checked = self.storage.memory       # tests: don't pop up by itself
         self.holiday_got = int(saved.get("holiday_got", 0) or 0)
+        self.rush_best = int(saved.get("rush_best", 0) or 0)
+        self.rush_button = Button("BOSS RUSH", 266, (200, 50, 70), width=120, height=20)
+        self.rush_go = Button("START!", 262, (200, 50, 70), width=120, height=28)
         self.holiday_checked = self.storage.memory
         self.holiday_claim = Button("OPEN IT!", 270, (220, 40, 60), width=130, height=30)
         self.snow = [[random.uniform(0, LW), random.uniform(0, LH), random.uniform(8, 20)]
@@ -5595,6 +5606,8 @@ class App:
         if level is not None:
             self.level = level
         self.story_opp = opp
+        if opp is None:
+            self.rush = None
         self.apply_level()
         self.bottom.score = self.top.score = 0
         self.bottom.move_to(LW / 2)
@@ -5780,6 +5793,8 @@ class App:
                 self.choose_level()
             elif self.state == "level":
                 self.start(1, "MEDIUM")
+            elif self.state == "over" and self.rush and self.t > 0.5:
+                self.rush_continue()
             elif self.state == "over" and self.t > 0.5:
                 self.start(self.mode)
             elif self.state == "paused":
@@ -5851,7 +5866,7 @@ class App:
                            "stats": self.stats, "achieved": self.achieved,
                            "voices": self.voices, "view3d": VIEW["3d"],
                            "username": self.username, "friends": self.friends,
-                           "holiday_got": self.holiday_got})
+                           "holiday_got": self.holiday_got, "rush_best": self.rush_best})
 
     def open_chest(self, rng=random):
         if self.coins < CHEST_COST:
@@ -6286,6 +6301,45 @@ class App:
         yesterday = str(day - datetime.timedelta(days=1))
         return self.daily_streak + 1 if self.daily_last == yesterday else 1
 
+    # ---------- boss rush ----------
+    def start_rush(self, bosses=None):
+        if bosses is None:
+            bosses = random.sample(RUSH_BOSSES, RUSH_SIZE)
+            bosses.sort(key=lambda k: OPPONENTS[k]["ai_speed"])     # easiest first
+        self.start(1, opp=bosses[0])
+        self.rush = {"list": list(bosses), "beat": 0, "coins": 0}
+        self.sounds.play("click")
+
+    def rush_continue(self, quit=False):
+        r = self.rush
+        if r and self.winner == "bottom" and r["beat"] < len(r["list"]) and not quit:
+            nxt = r["list"][r["beat"]]
+            self.start(1, opp=nxt)
+            self.rush = r                                       # start() doesn't end the rush
+            return
+        self.rush = None
+        self.story_opp = None
+        self.set_state("story_slots")
+        self.sounds.play("click")
+
+    def draw_rush(self, c):
+        draw_text(c, "BOSS", 4, (230, 60, 80), LW // 2, 26)
+        draw_text(c, "RUSH!", 4, YELLOW, LW // 2, 56)
+        for n, line in enumerate(wrap_text("BEAT %d BOSSES IN A ROW. LOSE ONCE AND IT'S OVER!"
+                                           % RUSH_SIZE, 28)):
+            draw_text(c, line, 1, WHITE, LW // 2, 84 + n * 10)
+        for i in range(RUSH_SIZE):                            # mystery bosses
+            x = 22 + i * 34
+            bob = int(math.sin(self.t * 4 + i) * 2)
+            pygame.draw.rect(c, (40, 30, 70), (x - 14, 116 + bob, 28, 34))
+            pygame.draw.rect(c, (200, 50, 70), (x - 14, 116 + bob, 28, 34), 1)
+            draw_text(c, "?", 3, (200, 50, 70), x, 133 + bob)
+        draw_text(c, "+%d COINS FOR EACH BOSS" % RUSH_WIN, 1, YELLOW, LW // 2, 172)
+        draw_text(c, "+%d MORE FOR ALL %d!" % (RUSH_BONUS, RUSH_SIZE), 1, YELLOW, LW // 2, 184)
+        draw_text(c, "YOUR BEST: %d OF %d" % (self.rush_best, RUSH_SIZE), 2, GREEN, LW // 2, 214)
+        self.rush_go.draw(c)
+        self.story_back.draw(c)
+
     def holiday_ready(self, day=None):
         year = holiday_season(day)
         return bool(year) and self.holiday_got != year
@@ -6582,7 +6636,17 @@ class App:
             self.set_state("sound")
             self.sounds.play("click")
         elif self.state == "story_slots":
+            if self.confirm_delete is None and self.rush_button.hit(x, y):
+                self.set_state("rush")
+                self.sounds.play("click")
+                return
             self.story_slots_tap(x, y)
+        elif self.state == "rush":
+            if self.rush_go.hit(x, y):
+                self.start_rush()
+            elif self.story_back.hit(x, y):
+                self.set_state("story_slots")
+                self.sounds.play("click")
         elif self.state == "story_pick":
             for hero, b in self.pick_buttons.items():
                 big = pygame.Rect(0, 0, 76, 150)
@@ -6708,6 +6772,9 @@ class App:
                     self.start(1, b.label)
             if self.back_button.hit(x, y):
                 self.go_menu()
+        elif self.state == "over" and self.rush:
+            if self.t >= 0.5 and (self.story_next.hit(x, y) or self.story_quit.hit(x, y)):
+                self.rush_continue(quit=self.story_quit.hit(x, y))
         elif self.state == "over" and self.story_opp:
             if self.t < 0.5:
                 return
@@ -6728,7 +6795,11 @@ class App:
             if self.pause_buttons[0].hit(x, y):
                 self.resume()
             elif self.pause_buttons[1].hit(x, y):
-                if self.story_opp:
+                if self.rush:
+                    self.rush = None
+                    self.story_opp = None
+                    self.set_state("story_slots")
+                elif self.story_opp:
                     self.enter_story_home()
                 else:
                     self.go_menu()
@@ -7434,7 +7505,18 @@ class App:
                 elif self.mode == 3:
                     self.stat("online_wins")
             self.taunt = False
-            if self.story_opp == "octo":
+            if self.rush and self.winner == "bottom":
+                self.rush["beat"] += 1
+                self.rush["coins"] += RUSH_WIN
+                self.coins += RUSH_WIN
+                if self.rush["beat"] >= len(self.rush["list"]):
+                    self.rush["coins"] += RUSH_BONUS
+                    self.coins += RUSH_BONUS
+                    for _ in range(4):
+                        self.confetti()
+                self.rush_best = max(self.rush_best, self.rush["beat"])
+                self.save()
+            if self.story_opp == "octo" and not self.rush:
                 slot = self.story[self.story_slot]
                 if self.winner == "top":
                     slot["octo_losses"] = slot.get("octo_losses", 0) + 1
@@ -7570,6 +7652,8 @@ class App:
             self.draw_username(c)
         elif self.state == "holiday":
             self.draw_holiday(c)
+        elif self.state == "rush":
+            self.draw_rush(c)
         elif self.state == "friends":
             self.draw_friends(c)
         elif self.state == "invite":
@@ -7765,7 +7849,31 @@ class App:
             bounce = int(abs(math.sin(self.t * 5)) * 4)
             word = "AMAZING!" if self.mode != 2 else "WHAT A GAME!"
             draw_text(c, word, 3 if len(word) < 10 else 2, party_color(self.t), LW // 2, 108 - bounce)
+        if self.rush:
+            beat, total = self.rush["beat"], len(self.rush["list"])
+            if self.winner == "bottom" and beat >= total:
+                draw_text(c, "BOSS RUSH", 3, party_color(self.t), LW // 2, LH - 92)
+                draw_text(c, "COMPLETE!", 3, GREEN, LW // 2, LH - 70)
+                draw_text(c, "+%d COINS!" % self.rush["coins"], 2, YELLOW, LW // 2, LH - 48)
+            elif self.winner == "bottom":
+                draw_text(c, "BOSS %d OF %d BEATEN!" % (beat, total), 2, GREEN, LW // 2, LH - 84)
+                draw_text(c, "+%d COINS" % RUSH_WIN, 2, YELLOW, LW // 2, LH - 62)
+            else:
+                draw_text(c, "RUSH OVER!", 3, ORANGE, LW // 2, LH - 92)
+                draw_text(c, "YOU BEAT %d BOSS%s" % (beat, "" if beat == 1 else "ES"), 2, WHITE,
+                          LW // 2, LH - 70)
+                draw_text(c, "+%d COINS" % self.rush["coins"], 2, YELLOW, LW // 2, LH - 48)
+            if self.t >= 0.5:
+                more = self.winner == "bottom" and beat < total
+                self.story_next.label = "NEXT BOSS" if more else "DONE"
+                self.story_next.draw(c)
+                if more:
+                    self.story_quit.label = "STOP"
+                    self.story_quit.draw(c)
+            return
         if self.story_opp:
+            self.story_next.label = "NEXT"
+            self.story_quit.label = "STORY"
             opp = OPPONENTS[self.story_opp]
             if self.winner == "bottom":
                 draw_text(c, "YOU BEAT", 3, party_color(self.t), LW // 2, LH - 84)
@@ -8277,6 +8385,7 @@ class App:
                 pygame.draw.rect(c, WHITE, d, 1)
                 draw_text(c, "X", 1, WHITE, d.centerx, d.centery)
         self.story_back.draw(c)
+        self.rush_button.draw(c)
         if self.confirm_delete is not None:
             shade = pygame.Surface((LW, LH), pygame.SRCALPHA)
             shade.fill((0, 0, 0, 170))
