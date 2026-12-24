@@ -47,7 +47,9 @@ swap('platform.document.body.style.background = "#7f7f7f"',
      'platform.document.body.style.background = "#120c26"', "game background")
 # Hide the title screen once the player taps
 swap("    # start async top level machinery",
-     "    platform.window.splash.style.display = \"none\"\n\n    # start async top level machinery",
+     "    platform.window.splash.style.display = \"none\"\n"
+     "    platform.document.getElementById(\"pp-mode\").style.display = \"none\"\n\n"
+     "    # start async top level machinery",
      "hiding the title screen")
 
 STYLE = """
@@ -230,9 +232,45 @@ document.addEventListener("pointerdown", function wake() {
 </script>
 """
 
+# Pick how to play on the start page: ARCADE (flat) or 3D. The game reads it.
+MODES = """
+<div id="pp-mode">
+  <div class="pp-label">PICK A MODE</div>
+  <button data-v="arcade">ARCADE</button><button data-v="3d">3D</button>
+</div>
+<style>
+  #pp-mode { position: fixed; left: 0; right: 0; top: 76vh; z-index: 5; text-align: center;
+    pointer-events: auto; font-family: "Courier New", ui-monospace, monospace; }
+  #pp-mode .pp-label { color: #b8b8e0; font-weight: bold; margin-bottom: 6px; }
+  #pp-mode button { font: bold 1.2rem "Courier New", ui-monospace, monospace; margin: 0 8px;
+    padding: 10px 18px; border: 3px solid #fff; box-shadow: 4px 4px 0 #000; cursor: pointer;
+    background: #3a3a6a; color: #fff; }
+  #pp-mode button.on { background: #40c8c8; color: #120c26; }
+</style>
+<script>
+(function () {
+  var box = document.getElementById("pp-mode");
+  var pick = "arcade";
+  try { pick = localStorage.getItem("paddle-pals-view") || "arcade"; } catch (e) {}
+  function show() {
+    box.querySelectorAll("button").forEach(function (b) {
+      b.classList.toggle("on", b.getAttribute("data-v") === pick); });
+  }
+  box.querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("pointerdown", function () {
+      pick = b.getAttribute("data-v");
+      try { localStorage.setItem("paddle-pals-view", pick); } catch (e) {}
+      show();
+    }, true);
+  });
+  show();
+})();
+</script>
+"""
+
 if "</head>" not in html or "<body>" not in html:
     sys.exit("style_start_screen: page has no <head>/<body>, cannot style it")
 html = html.replace("</head>", STYLE + ONLINE + VOICE + "</head>", 1)
-html = html.replace("<body>", "<body>" + SPLASH, 1)
+html = html.replace("<body>", "<body>" + SPLASH + MODES, 1)
 open(path, "w", encoding="utf-8").write(html)
 print("style_start_screen: styled", path)

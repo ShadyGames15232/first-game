@@ -1958,6 +1958,46 @@ def test_voices_switch_and_chapter_select():
     assert app.state == "credits"
 
 
+def test_3d_mode():
+    # the 3D table: a spot on the table and back again
+    for x, y in ((10, 20), (90, 160), (170, 300), (50, 250)):
+        sx, sy, s = game.project(x, y)
+        bx, by = game.unproject(sx, sy)
+        assert abs(bx - x) < 0.5 and abs(by - y) < 0.5
+    assert game.project(90, 0)[2] < game.project(90, game.LH)[2]      # far away looks smaller
+    st = game.Storage(memory=True)
+    app = new_app(st)
+    app.set_state("sound")
+    app.render()
+    tap(app, *app.view_button.rect.center)
+    assert game.VIEW["3d"] and st.mem["view3d"]
+    try:
+        app.start(1, "EASY")
+        for _ in range(30):
+            app.step(1)
+        app.render()
+        app.set_state("play")
+        app.particles.append([80, 200, 0, 0, 10, (255, 255, 255)])
+        app.render()
+        # dragging on the tilted table moves the paddle to the matching spot
+        sx, sy, _ = game.project(40, 260)
+        app.step(1, [finger(pygame.FINGERDOWN, sx, sy)])
+        for _ in range(60):
+            app.step(1, [finger(pygame.FINGERMOTION, sx, sy)])
+        assert abs(app.bottom.cx - 40) < 4
+        # characters look like 3D blocks
+        app.story = [{"hero": "emily", "chapter": 1, "stage": 0, "done": False,
+                      "octo_losses": 0, "paid": []}, None, None]
+        app.story_slot = 0
+        app.cut = {"id": "c5_intro", "page": 0}
+        app.set_state("cutscene")
+        app.render()
+        app.set_state("over")
+        app.render()
+    finally:
+        game.VIEW["3d"] = False
+
+
 def test_old_saves_get_story_pucks():
     st = game.Storage(memory=True)
     st.save({"coins": 0, "story": [{"hero": "rod", "chapter": 2, "stage": 7, "done": True}]})
