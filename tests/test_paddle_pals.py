@@ -2278,6 +2278,20 @@ def test_boss_rush():
     assert app.state == "story_slots" and app.rush is None
 
 
+
+def test_airplane_puck():
+    p = game.PUCK_BY_ID["airplane"]
+    assert p["rarity"] == "EPIC" and p["chance"] > 0
+    assert abs(sum(x["chance"] for x in game.PUCKS) - 1.0) < 1e-9
+    app = new_app()
+    app.owned.append("airplane")
+    app.puck = "airplane"
+    app.start(1, "EASY")
+    app.render()
+    got = game.read_save_code(game.make_save_code(app))
+    assert "airplane" in got["owned"]
+
+
 if __name__ == "__main__":
     failed = 0
     for name, fn in list(globals().items()):

@@ -586,6 +586,20 @@ PUCKS = [
               ".rooooor.",
               "..rrrrr..",
          ]),
+    dict(id="airplane", name="AIRPLANE", rarity="EPIC", chance=0.03, odds="EPIC - 1 IN 33",
+         desc=("TAKE OFF! YOUR HITS ZOOM", "AND IT FLIES OUT OF SIGHT"),
+         trail=[(120, 190, 255), WHITE, (230, 60, 60)],
+         art=[
+              "..bbbbb..",
+              ".bbbwbbb.",
+              "bbbbwwbbb",
+              "bwwwwwwwb",
+              "bbbbwwbbb",
+              "bbbbwbbbb",
+              "bbbwwwrbb",
+              ".bbbbbbb.",
+              "..bbbbb..",
+         ]),
     dict(id="lightning", name="LIGHTNING", rarity="EPIC", chance=0.025, odds="EPIC - 1 IN 40",
          desc=("YOUR HITS ZOOM", "SUPER FAST!"),
          trail=[(255, 220, 90), WHITE, (50, 70, 140)],
@@ -3382,7 +3396,7 @@ CUTSCENES.update({
 SAVE_PUCK_IDS = ["classic", "ice", "zoom", "ghost", "zigzag", "magnet", "cat", "bubble", "pizza",
                  "donut", "snowflake", "soccer", "slime", "rainbow", "lightning", "alien", "dragon",
                  "diamond", "fireice", "octo", "pals", "friends", "robot", "globe", "roast",
-                 "candy", "dino", "smores", "glitch", "present"]
+                 "candy", "dino", "smores", "glitch", "present", "airplane"]
 SAVE_SKIN_IDS = ["classic", "fire", "ice", "melon", "smiley", "rainbow", "galaxy", "chicken", "cat",
                  "gold", "candycane"]
 SAVE_ACH_IDS = ["first_win", "win10", "win50", "hard", "goals100", "pow", "trick", "chest1",
@@ -6031,6 +6045,9 @@ class App:
             self.zig_until = now + 0.8
         elif p == "lightning":
             self.boost_puck(1.25, paddle)
+        elif p == "airplane":
+            self.boost_puck(1.18, paddle)                    # take off...
+            fx["ghost"] = now + 0.35                         # ...and fly up into the clouds
         elif p == "alien":
             fx["ghost"] = now + 1.0
         elif p == "dragon":
