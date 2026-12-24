@@ -8561,11 +8561,11 @@ class App:
         elif scene == "the_end":
             c.fill((10, 8, 24))
             draw_text(c, "THE END", 4, party_color(t), LW // 2, 70)
-            draw_trophy(c, LW // 2, 112, 1)
-            draw_hero(c, parent, 30, 190, scale=1)
-            draw_hero(c, "octo", 150, 186, scale=1)
-            draw_hero(c, hero, 70, 196 + bob, scale=2)
-            draw_hero(c, "octojr", 112, 196 - bob, scale=2)
+            draw_trophy(c, LW // 2, 104, 2)
+            draw_hero(c, parent, 28, 160, scale=1)
+            draw_hero(c, "octo", 152, 156, scale=1)
+            draw_hero(c, hero, 70, 170 + bob, scale=2)
+            draw_hero(c, "octojr", 112, 170 - bob, scale=2)
         elif scene == "continued":
             c.fill((10, 8, 24))
             draw_text(c, "TO BE", 4, YELLOW, LW // 2, 90)
