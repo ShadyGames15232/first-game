@@ -240,7 +240,7 @@ MODES = """
 </div>
 <style>
   #splash .sp-court { display: none; }
-  #pp-mode { position: fixed; left: 0; right: 0; top: 64vh; z-index: 5; text-align: center;
+  #pp-mode { position: fixed; left: 0; right: 0; top: 64vh; z-index: 2147483647; text-align: center;
     pointer-events: auto; font-family: "Courier New", ui-monospace, monospace; }
   #pp-mode .pp-label { color: #b8b8e0; font-weight: bold; margin-bottom: 6px; }
   #pp-mode button { font: bold 1.2rem "Courier New", ui-monospace, monospace; margin: 0 8px;
