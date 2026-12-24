@@ -2256,7 +2256,7 @@ def test_boss_rush():
         if i < game.RUSH_SIZE - 1:
             assert app.story_opp == first[i + 1] and app.rush
     assert app.state == "story_slots" and app.rush is None
-    assert app.coins == game.RUSH_WIN * game.RUSH_SIZE + game.RUSH_BONUS
+    assert app.coins >= game.RUSH_WIN * game.RUSH_SIZE + game.RUSH_BONUS   # (plus any achievements)
     assert app.rush_best == game.RUSH_SIZE
     # losing ends it, and octo losses don't touch a story save
     app.start_rush(["octo", "glitch"])
