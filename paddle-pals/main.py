@@ -2902,11 +2902,156 @@ def person_art(key):
     return HEROES[key]["art"] if key in HEROES else OPPONENTS[key]["art"]
 
 
+VIEW = {"3d": False}             # 3D mode on or off (the start page or settings pick it)
+_blocky = {}
+
+
+def blocky_art(hero, scale):
+    """A character with real thickness, like it's made of 3D blocks."""
+    key = (hero, scale)
+    if key not in _blocky:
+        art = pixel_art(person_art(hero), scale)
+        side = art.copy()
+        side.fill((95, 95, 125, 255), special_flags=pygame.BLEND_RGBA_MULT)   # the darker sides
+        depth = max(2, scale * 2)
+        out = pygame.Surface((art.get_width() + depth, art.get_height() + depth), pygame.SRCALPHA)
+        for k in range(depth, 0, -1):
+            out.blit(side, (k, depth - k))
+        out.blit(art, (0, depth))
+        _blocky[key] = (out, depth)
+    return _blocky[key]
+
+
 def draw_hero(surf, hero, cx, cy, scale=3):
+    if VIEW["3d"]:
+        img, depth = blocky_art(hero, scale)
+        r = img.get_rect(center=(int(cx) + depth // 2, int(cy) - depth // 2))
+        shadow = pygame.Surface((r.w + 6, max(4, 4 * scale)), pygame.SRCALPHA)
+        pygame.draw.ellipse(shadow, (0, 0, 0, 90), shadow.get_rect())
+        surf.blit(shadow, shadow.get_rect(center=(int(cx) + depth, r.bottom - scale)))
+        surf.blit(img, r)
+        return
     art = pixel_art(person_art(hero), scale)
     r = art.get_rect(center=(int(cx), int(cy)))
     surf.fill(DARK, (r.x + 2 * scale, r.bottom - 2 * scale, r.w - 4 * scale, scale))   # shadow
     surf.blit(art, r)
+
+
+# ---------- 3D table: a tilted table seen from your end ----------
+T3_TOP, T3_BOT, T3_A = 52.0, 312.0, 0.9          # far edge, near edge, how much smaller far away is
+T3_HC = (T3_BOT - T3_TOP) * (1 + T3_A) / T3_A
+T3_HORIZON = T3_BOT - T3_HC
+T3_ROWS = []
+for _ys in range(int(T3_TOP), int(T3_BOT) + 1):
+    _d = T3_HC / (_ys - T3_HORIZON)
+    _v = 1 - (_d - 1) / T3_A
+    T3_ROWS.append((_ys, max(0, min(LH - 1, int(_v * LH))), max(1, int(round(LW / _d)))))
+
+
+def project(x, y):
+    """Where a spot on the table shows on the screen in 3D, and how big things are there."""
+    d = 1 + T3_A * (1 - y / LH)
+    return LW / 2 + (x - LW / 2) / d, T3_HORIZON + T3_HC / d, 1 / d
+
+
+def unproject(sx, sy):
+    """The spot on the table under a tap on the 3D screen."""
+    sy = max(T3_TOP, min(T3_BOT, sy))
+    d = T3_HC / (sy - T3_HORIZON)
+    y = (1 - (d - 1) / T3_A) * LH
+    x = LW / 2 + (sx - LW / 2) * d
+    return max(0.0, min(LW - 1.0, x)), max(0.0, min(LH - 1.0, y))
+
+
+_room = []
+
+
+def room_surface():
+    """The room around the table (a dark arcade with a glowing floor)."""
+    if not _room:
+        r = pygame.Surface((LW, LH))
+        for y in range(LH):
+            f = y / LH
+            r.fill((int(14 + 20 * f), int(10 + 12 * f), int(34 + 30 * f)), (0, y, LW, 1))
+        for x in range(-LW, 2 * LW, 24):                      # floor lines going into the distance
+            pygame.draw.line(r, (40, 34, 80), (LW // 2 + (x - LW // 2) // 3, int(T3_TOP)), (x, LH), 1)
+        _room.append(r)
+    return _room[0]
+
+
+def warp_table(src, dst):
+    """Draw the flat game picture as a tilted 3D table."""
+    dst.blit(room_surface(), (0, 0))
+    cx = LW // 2
+    for ys, sy, w in T3_ROWS:
+        row = pygame.transform.scale(src.subsurface((0, sy, LW, 1)), (w, 1))
+        dst.blit(row, (cx - w // 2, ys))
+    # the table's sides and front edge, so it looks solid
+    far_w = T3_ROWS[0][2]
+    tl, tr = (cx - far_w // 2, int(T3_TOP)), (cx + far_w // 2, int(T3_TOP))
+    bl, br = (0, int(T3_BOT)), (LW - 1, int(T3_BOT))
+    pygame.draw.polygon(dst, (60, 50, 110), [bl, br, (br[0], br[1] + 7), (bl[0], bl[1] + 7)])
+    pygame.draw.line(dst, (140, 130, 220), tl, bl, 2)
+    pygame.draw.line(dst, (140, 130, 220), tr, br, 2)
+    pygame.draw.line(dst, (140, 130, 220), tl, tr, 2)
+
+
+_pieces = {}
+
+
+def _piece_top(kind, key, color, r):
+    """The top of a 3D puck or paddle, squashed to look tilted."""
+    ck = (kind, key, color, r)
+    if ck not in _pieces:
+        size = 2 * r + 4
+        flat = pygame.Surface((size, size), pygame.SRCALPHA)
+        if kind == "puck":
+            draw_puck(flat, size / 2, size / 2, key, shadow=False)
+        else:
+            draw_skin(flat, size / 2, size / 2, key, color, r)
+        _pieces[ck] = flat
+    return _pieces[ck]
+
+
+def draw_3d_paddle(c, p):
+    sx, sy, s = project(p.cx, p.cy)
+    w = max(6, int(2 * p.r * s * 1.45))
+    h = max(4, int(w * 0.6))
+    lift = max(2, int(5 * s))
+    shadow = pygame.Surface((w + 6, h + 4), pygame.SRCALPHA)
+    pygame.draw.ellipse(shadow, (0, 0, 0, 100), shadow.get_rect())
+    c.blit(shadow, shadow.get_rect(center=(int(sx) + 3, int(sy) + 2)))
+    side = tuple(max(0, int(v * 0.55)) for v in p.color)
+    pygame.draw.ellipse(c, side, (int(sx - w / 2), int(sy - h / 2), w, h))           # the sides
+    pygame.draw.rect(c, side, (int(sx - w / 2), int(sy - lift), w, lift))
+    top = pygame.transform.scale(_piece_top("paddle", p.skin, p.color, p.r), (w, h))
+    c.blit(top, (int(sx - w / 2), int(sy - h / 2 - lift)))                          # the top
+    # the handle you hold
+    kw = max(3, int(w * 0.42))
+    kh = max(2, int(kw * 0.6))
+    stem = max(3, int(9 * s))
+    hx, hy = int(sx), int(sy - lift - stem)
+    pygame.draw.rect(c, side, (hx - kw // 4, hy, max(2, kw // 2), stem))
+    pygame.draw.ellipse(c, side, (hx - kw // 2, hy - kh // 2 + 2, kw, kh))
+    light = tuple(min(255, int(v * 1.15) + 20) for v in p.color)
+    pygame.draw.ellipse(c, light, (hx - kw // 2, hy - kh // 2, kw, kh))
+
+
+def draw_3d_puck(c, x, y, pid, alpha=255):
+    sx, sy, s = project(x, y)
+    w = max(6, int(BALL * s * 1.55))
+    h = max(4, int(w * 0.6))
+    lift = max(1, int(3 * s))
+    if alpha == 255:
+        shadow = pygame.Surface((w + 4, h + 2), pygame.SRCALPHA)
+        pygame.draw.ellipse(shadow, (0, 0, 0, 110), shadow.get_rect())
+        c.blit(shadow, shadow.get_rect(center=(int(sx) + 2, int(sy) + 2)))
+        pygame.draw.ellipse(c, (30, 25, 40), (int(sx - w / 2), int(sy - h / 2), w, h))
+        pygame.draw.rect(c, (30, 25, 40), (int(sx - w / 2), int(sy - lift), w, lift))
+    top = pygame.transform.scale(_piece_top("puck", pid, None, BALL // 2 + 1), (w, h))
+    if alpha != 255:
+        top.set_alpha(alpha)
+    c.blit(top, (int(sx - w / 2), int(sy - h / 2 - lift)))
 
 
 def draw_portrait(surf, key, rect, name, color):
@@ -4152,7 +4297,8 @@ class App:
         self.sliders = {"music": pygame.Rect(22, 112, LW - 44, 8),
                         "sfx": pygame.Rect(22, 196, LW - 44, 8)}
         self.sound_back = Button("BACK", 296, GREY, width=80, height=22)
-        self.voices_button = Button("VOICES: ON", 230, GREEN, width=130, height=24)
+        self.voices_button = Button("VOICES: ON", 230, GREEN, width=80, height=24, cx=47)
+        self.view_button = Button("3D: OFF", 230, GREY, width=80, height=24, cx=133)
         self.savecode_button = Button("SAVE CODE", 262, (60, 200, 200), width=130, height=24)
         self.code_copy = Button("SHOW MY CODE", 170, GREEN, width=150, height=26)
         self.code_enter = Button("ENTER A CODE", 206, ORANGE, width=150, height=26)
@@ -4179,6 +4325,10 @@ class App:
         self.daily_claim = Button("CLAIM!", 262, GREEN, width=130, height=32)
         self.said = None                 # the last thing a voice said (so it isn't repeated)
         self.voices = bool(saved.get("voices", True))
+        VIEW["3d"] = bool(saved.get("view3d", False))
+        picked = self.web_get("paddle-pals-view")          # picked on the start page
+        if picked in ("3d", "arcade"):
+            VIEW["3d"] = picked == "3d"
         self.code_msg = ("", WHITE)
         self.code_pending = None         # a save code waiting for YES / NO
         self.spoken = []
@@ -4372,10 +4522,10 @@ class App:
             self.running = False
         elif e.type == pygame.FINGERDOWN:
             self.last_finger = self.clock_s
-            self.pointer_down(("f", e.touch_id, e.finger_id), e.x * LW, e.y * LH, True)
+            self.pointer_down(("f", e.touch_id, e.finger_id), *self.table_xy(e.x * LW, e.y * LH), True)
         elif e.type == pygame.FINGERMOTION:
             self.last_finger = self.clock_s
-            self.pointer_move(("f", e.touch_id, e.finger_id), e.x * LW, e.y * LH, True)
+            self.pointer_move(("f", e.touch_id, e.finger_id), *self.table_xy(e.x * LW, e.y * LH), True)
         elif e.type == pygame.FINGERUP:
             self.last_finger = self.clock_s
             self.pointers.pop(("f", e.touch_id, e.finger_id), None)
@@ -4571,7 +4721,7 @@ class App:
                            "tutorial_seen": self.tutorial_seen,
                            "daily_last": self.daily_last, "daily_streak": self.daily_streak,
                            "stats": self.stats, "achieved": self.achieved,
-                           "voices": self.voices})
+                           "voices": self.voices, "view3d": VIEW["3d"]})
 
     def open_chest(self, rng=random):
         if self.coins < CHEST_COST:
@@ -5278,6 +5428,9 @@ class App:
                 self.voices = not self.voices
                 self.save()
                 self.sounds.play("click")
+            elif self.view_button.hit(x, y):
+                self.set_view(not VIEW["3d"])
+                self.sounds.play("click")
             elif self.savecode_button.hit(x, y):
                 self.code_msg = ("", WHITE)
                 self.code_pending = None
@@ -5559,9 +5712,15 @@ class App:
         top = LH / 2 if self.mode == 1 else 0
         return top, LH - 1
 
+    def table_xy(self, x, y):
+        """In 3D, a tap on the tilted table means a spot on the flat table."""
+        if VIEW["3d"] and self.state in ("serve", "play"):
+            return unproject(x, y)
+        return x, y
+
     def mouse_xy(self, e):
         """Where the mouse is, in game pixels (kept inside the playing area)."""
-        x, y = e.pos[0] / SCALE, e.pos[1] / SCALE
+        x, y = self.table_xy(e.pos[0] / SCALE, e.pos[1] / SCALE)
         if self.state in ("serve", "play"):
             top, bottom = self.mouse_area()
             x, y = clamp(x, 0, LW - 1), clamp(y, top, bottom)
@@ -6199,7 +6358,12 @@ class App:
         elif self.state == "versus":
             self.draw_versus(c)
         else:
-            self.draw_field(c)
+            if VIEW["3d"]:
+                self.draw_field(c, pieces=False)
+                warp_table(c.copy(), c)
+                self.draw_3d_pieces(c)
+            else:
+                self.draw_field(c)
             if self.state == "serve":
                 self.draw_serve(c)
             elif self.state == "over":
@@ -6207,11 +6371,31 @@ class App:
             elif self.state == "paused":
                 self.draw_paused(c)
 
+        on_table = VIEW["3d"] and self.state in ("serve", "play", "over", "paused")
         for p in self.particles:
-            c.fill(p[5], (int(p[0]), int(p[1]), 2, 2))
+            if on_table:
+                sx, sy, _ = project(p[0], p[1])
+                c.fill(p[5], (int(sx), int(sy), 2, 2))
+            else:
+                c.fill(p[5], (int(p[0]), int(p[1]), 2, 2))
         self.draw_toast(c)
 
-    def draw_field(self, c):
+    def draw_3d_pieces(self, c):
+        """The paddles and puck, as 3D pieces on the tilted table (far ones first)."""
+        pieces = [(self.top.cy, lambda: draw_3d_paddle(c, self.top)),
+                  (self.bottom.cy, lambda: draw_3d_paddle(c, self.bottom))]
+        if self.state in ("play", "paused", "serve"):
+            alpha = 255
+            if self.clock_s < self.fx["bottom"]["ghost"]:
+                alpha = 25
+            elif self.clock_s < self.ghost_until:
+                alpha = 190
+            pieces.append((self.by + BALL / 2,
+                           lambda: draw_3d_puck(c, self.bx + BALL / 2, self.by + BALL / 2, self.puck, alpha)))
+        for _, draw in sorted(pieces, key=lambda item: item[0]):
+            draw()
+
+    def draw_field(self, c, pieces=True):
         half = LH // 2
         for x in range(4, LW, 10):
             c.fill(NET, (x, half - 1, 6, 2))
@@ -6233,9 +6417,10 @@ class App:
             pygame.draw.rect(c, GREY, r)
             c.fill(DARK, (r.x + 5, r.y + 4, 3, 10))
             c.fill(DARK, (r.x + 10, r.y + 4, 3, 10))
-        self.top.draw(c)
-        self.bottom.draw(c)
-        if self.state in ("play", "paused", "serve"):
+        if pieces:
+            self.top.draw(c)
+            self.bottom.draw(c)
+        if pieces and self.state in ("play", "paused", "serve"):
             alpha = 255
             if self.clock_s < self.fx["bottom"]["ghost"]:
                 alpha = 25                      # your friend's ghost puck: you can hardly see it!
@@ -6921,6 +7106,26 @@ class App:
 
     # ---------- cutscenes ----------
     # ---------- THE END ----------
+    def web_get(self, key):
+        if sys.platform != "emscripten":
+            return None
+        try:
+            import platform as web
+            value = web.window.localStorage.getItem(key)
+            return None if value is None else str(value)
+        except Exception:
+            return None
+
+    def set_view(self, three_d):
+        VIEW["3d"] = bool(three_d)
+        if sys.platform == "emscripten":
+            try:
+                import platform as web
+                web.window.localStorage.setItem("paddle-pals-view", "3d" if three_d else "arcade")
+            except Exception:
+                pass
+        self.save()
+
     # ---------- save codes ----------
     def ask_browser(self, message, default=""):
         """A browser box to show or type text (web only)."""
@@ -7729,9 +7934,12 @@ class App:
         draw_text(c, "SOUND", 4, YELLOW, LW // 2, 40)
         self.draw_slider(c, "music", "MUSIC", self.music_vol, PINK)
         self.draw_slider(c, "sfx", "BEEPS", self.sfx_vol, BLUE)
-        self.voices_button.label = "VOICES: ON" if self.voices else "VOICES: OFF"
+        self.voices_button.label = "VOICES" if self.voices else "NO VOICES"
         self.voices_button.color = GREEN if self.voices else GREY
         self.voices_button.draw(c)
+        self.view_button.label = "3D: ON" if VIEW["3d"] else "3D: OFF"
+        self.view_button.color = (60, 200, 200) if VIEW["3d"] else GREY
+        self.view_button.draw(c)
         self.savecode_button.draw(c)
         self.sound_back.draw(c)
 
