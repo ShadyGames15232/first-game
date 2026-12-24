@@ -1883,7 +1883,7 @@ def test_chapter_six_next_generation():
     assert app.player_key() == "jeffey"
     assert app.story_text("{HERO} AND {PARENT}") == "JEFFEY AND EMILY"
     app.render()
-    assert app.story_play.label == "PLAY AGAIN"
+    assert app.story_play.label == "PLAY CHAPTER 7"
     for where in ("BACKYARD", "ARCADE", "POOL", "ROOFTOP"):
         game.background(where)
     assert game.speaker_key("OCTO JR") == "octojr"
