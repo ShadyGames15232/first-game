@@ -1889,6 +1889,75 @@ def test_chapter_six_next_generation():
     assert game.speaker_key("OCTO JR") == "octojr"
 
 
+def test_save_codes():
+    st = game.Storage(memory=True)
+    app = new_app(st)
+    app.coins = 123456
+    app.owned = ["classic", "cat", "diamond", "robot"]
+    app.puck = "diamond"
+    app.skins = ["classic", "gold"]
+    app.skin = "gold"
+    app.achieved = ["first_win", "diamond"]
+    app.daily_streak = 4
+    app.story = [{"hero": "rod", "kid": "olive", "chapter": 6, "stage": 3, "done": True,
+                  "done2": True, "done3": True, "done4": True, "done5": True, "done6": False,
+                  "octo_losses": 0, "paid": [1, 2, 3, 4, 5]}, None,
+                 {"hero": "emily", "kid": None, "chapter": 2, "stage": 1, "done": True,
+                  "done2": False, "done3": False, "done4": False, "done5": False, "done6": False,
+                  "octo_losses": 0, "paid": [1]}]
+    code = game.make_save_code(app)
+    assert len(code.replace("-", "")) <= 64
+    got = game.read_save_code(code.lower().replace("-", " "))      # typing it messily works too
+    assert got["coins"] == 123456 and "diamond" in got["owned"] and got["skin"] == "gold"
+    assert got["story"][0]["kid"] == "olive" and got["story"][0]["done5"] and got["story"][1] is None
+    assert game.read_save_code("HELLO") is None
+    assert game.read_save_code(code[:-3] + "AAA") is None                # a wrong letter is caught
+    # load it on another "device"
+    other = new_app()
+    other.set_state("savecode")
+    other.render()
+    other.enter_code(code)
+    assert other.code_pending
+    other.render()
+    tap(other, *other.code_yes.rect.center)
+    assert other.coins == 123456 and other.puck == "diamond" and other.skin == "gold"
+    assert other.story[0]["chapter"] == 6 and other.story[2]["hero"] == "emily"
+    other.enter_code("NOPE")
+    assert "DIDN'T" in other.code_msg[0]
+
+
+def test_voices_switch_and_chapter_select():
+    app = new_app()
+    app.set_state("sound")
+    app.render()
+    tap(app, *app.voices_button.rect.center)
+    assert not app.voices
+    app.say("HELLO")
+    assert not app.spoken                                 # silent
+    tap(app, *app.savecode_button.rect.center)
+    assert app.state == "savecode"
+    # choose a chapter
+    app.story = [{"hero": "emily", "kid": None, "chapter": 3, "stage": 0, "done": True,
+                  "done2": True, "done3": False, "done4": False, "done5": True, "done6": False,
+                  "octo_losses": 0, "paid": []}, None, None]
+    app.story_slot = 0
+    app.enter_story_home()
+    app.render()
+    tap(app, *app.chapters_button.rect.center)
+    assert app.state == "chapters"
+    app.render()
+    rects = dict(app.chapter_rects())
+    assert app.chapter_unlocked(app.story[0], 3) and not app.chapter_unlocked(app.story[0], 4)
+    tap(app, *rects[4].center)                            # locked
+    assert app.state == "chapters"
+    tap(app, *rects[1].center)                            # play chapter 1 again
+    assert app.story[0]["chapter"] == 1 and app.state == "cutscene"
+    # watch the ending (chapter 5 is done)
+    app.set_state("chapters")
+    tap(app, *app.watch_ending.rect.center)
+    assert app.state == "credits"
+
+
 def test_old_saves_get_story_pucks():
     st = game.Storage(memory=True)
     st.save({"coins": 0, "story": [{"hero": "rod", "chapter": 2, "stage": 7, "done": True}]})
