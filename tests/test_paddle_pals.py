@@ -39,6 +39,7 @@ def new_app(storage=None):
     app = game.App(screen, storage=storage or game.Storage(memory=True))
     app.tutorial_seen = True               # skip the first-time tutorial in tests
     app.daily_checked = True               # and the daily gift pop-up
+    app.name_checked = True                # and making a username
     return app
 
 
