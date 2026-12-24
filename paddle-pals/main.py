@@ -364,7 +364,7 @@ LEVEL_ANIMALS = {
     "THRONE": [],
     "BACKYARD": [], "ARCADE": [], "POOL": [], "ROOFTOP": [],
     "CANDY": [], "CASTLE": [], "JUNGLE": [("butterfly", 120, 0.3)], "CAVE": [],
-    "CAMP": [("bunny", 150, 0.15)], "CAMPFIRE": [], "CUP": [], "GLITCH": [],
+    "CAMP": [("bunny", 150, 0.15)], "CAMPFIRE": [], "CUP": [], "GLITCH": [], "LEAGUE": [], "HALL": [],
     "EASY": [("bunny", 52, 0.22), ("butterfly", 118, -0.35), ("ladybug", 200, 0.15),
              ("snail", 236, -0.08), ("bunny", 274, -0.18)],
     "MEDIUM": [("fish", 50, 0.3), ("turtle", 110, -0.15), ("octopus", 205, 0.12),
@@ -698,6 +698,33 @@ PUCKS = [
               "yyyyyyyyy",
               "yrkyyykry",
               ".yykkkyy.",
+              "..yyyyy.."]),
+    # Story pucks from Chapters 11 and 12 - never in chests.
+    dict(id="crown", name="CROWN", rarity="EXCLUSIVE", chance=0.0,
+         odds="BEAT MAX STARR IN THE LEGENDS LEAGUE",
+         desc=("ROYAL POWER: FAST HITS", "THAT WIGGLE ON THEIR SIDE"),
+         trail=[(255, 220, 90), (170, 110, 230), WHITE],
+         art=["..uuuuu..",
+              ".uuuuuuu.",
+              "uyuuyuuyu",
+              "uyyuyuyyu",
+              "uyyyyyyyu",
+              "uyryyyryu",
+              "uyyyyyyyu",
+              ".uuuuuuu.",
+              "..uuuuu.."]),
+    dict(id="legacy", name="LEGACY", rarity="EXCLUSIVE", chance=0.0,
+         odds="BEAT YOUR PARENT IN CHAPTER 12",
+         desc=("THE BEST POWER: SUPER FAST", "AND IT BLINKS AWAY"),
+         trail=[(255, 220, 90), WHITE, (255, 150, 60)],
+         art=["..yyyyy..",
+              ".yOOyOOy.",
+              "yOOOyOOOy",
+              "yyyyWyyyy",
+              "yOOWWWOOy",
+              "yyyyWyyyy",
+              "yOOOyOOOy",
+              ".yOOyOOy.",
               "..yyyyy.."]),
     # The New Year's gift - never in chests.
     dict(id="firework", name="FIREWORK", rarity="EXCLUSIVE", chance=0.0,
@@ -3070,6 +3097,30 @@ OPPONENTS.update({
         "....KKKKK..KKKKK....",
     ]),
 })
+def _legend(key, **extra):
+    """An old boss, back and stronger for the Legends League."""
+    o = dict(OPPONENTS[key])
+    o.update(tag="A LEGEND IS BACK!", ai_speed=o["ai_speed"] + 0.7, aim=max(8.5, o["aim"] - 3),
+             tricky=min(0.7, o["tricky"] + 0.15), max=max(o["max"], 7.4),
+             speed_up=max(o["speed_up"], 1.092))
+    o.update(extra)
+    return o
+
+
+OPPONENTS.update({
+    "todoroki_l": _legend("todoroki", scene="LEAGUE"),
+    "chicken_l": _legend("chicken", scene="LEAGUE"),
+    "king_l": _legend("king", scene="LEAGUE"),
+    "max_l": _legend("max", scene="LEAGUE", tag="THE BEST... 50 YEARS AGO", ai_speed=4.3, aim=9),
+    "octojr_l": _legend("octojr", scene="HALL", tag="YOUR BEST FRIEND", ai_speed=4.3, aim=9),
+    "octo_l": _legend("octo", name="OCTO", scene="HALL", tag="AN OLD LEGEND", ai_speed=4.4, aim=8.5),
+})
+for _k in ("emily", "rod"):
+    OPPONENTS["boss_" + _k] = dict(name=HEROES[_k]["name"], tag="THE BEST PLAYER EVER",
+                                   color=HEROES[_k]["color"], scene="HALL", ai_speed=4.5, aim=8,
+                                   predict=True, tricky=0.72, max=7.7, speed_up=1.095,
+                                   art=HEROES[_k]["art"])
+
 STORY_WIN = 3                 # story matches are first to 3
 # Boss Rush: beat 5 story bosses in a row. Lose once and it's over!
 RUSH_BOSSES = ["octo", "todoroki", "chicken", "max", "octobot", "octojr", "king", "megarex",
@@ -3079,7 +3130,7 @@ RUSH_WIN = 1500               # coins for each boss you beat
 RUSH_BONUS = 15000            # extra coins for beating all 5
 # coins for finishing each chapter (once per story save)
 CHAPTER_PRIZES = {1: 10000, 2: 15000, 3: 20000, 4: 25000, 5: 30000, 6: 35000,
-                  7: 40000, 8: 45000, 9: 50000, 10: 100000}
+                  7: 40000, 8: 45000, 9: 50000, 10: 100000, 11: 125000, 12: 250000}
 CREDITS_CHAPTER = 5           # the big ending movie plays after this chapter
 CHAPTER_PRIZE = CHAPTER_PRIZES[1]
 # Chapter 1, step by step. A save slot remembers which step it is on.
@@ -3119,10 +3170,17 @@ CHAPTERS[9] = [("scene", "c9_intro"), ("match", "scout"), ("scene", "c9_froggy")
                ("scene", "c9_end")]
 CHAPTERS[10] = [("scene", "c10_intro"), ("match", "champ"), ("scene", "c10_glitch"), ("match", "glitch"),
                 ("scene", "c10_end")]
+CHAPTERS[11] = [("scene", "c11_intro"), ("match", "todoroki_l"), ("scene", "c11_chicken"),
+                ("match", "chicken_l"), ("scene", "c11_king"), ("match", "king_l"),
+                ("scene", "c11_boss"), ("match", "max_l"), ("scene", "c11_end")]
+# "parent" turns into your own mom or dad: Emily or Rod
+CHAPTERS[12] = [("scene", "c12_intro"), ("match", "octojr_l"), ("scene", "c12_octo"),
+                ("match", "octo_l"), ("scene", "c12_boss"), ("match", "parent"), ("scene", "c12_end")]
 LAST_CHAPTER = max(CHAPTERS)
 CHAPTER_TITLES = {1: "THE TOURNAMENT", 2: "FAMOUS!", 3: "THE STADIUM", 4: "WORLD TOUR",
                   5: "OCTO'S REVENGE", 6: "THE NEXT GENERATION", 7: "CANDY KINGDOM",
-                  8: "DINO ISLAND", 9: "CAMP PADDLE", 10: "THE PADDLE PALS CUP"}
+                  8: "DINO ISLAND", 9: "CAMP PADDLE", 10: "THE PADDLE PALS CUP",
+                  11: "THE LEGENDS LEAGUE", 12: "THE LEGACY"}
 # the secret code that unlocks the PALS puck (spaces don't matter)
 SECRET_CODE = "PADDLEPALS"
 GIFT_CODES = {"SKYPILOT": "airplane"}     # secret gift codes for one special player
@@ -3234,7 +3292,8 @@ FLASH_TIME = 1.2
 # exclusive pucks you win by beating someone in story mode
 STORY_PUCKS = {"octo": "octo", "todoroki": "fireice", "chicken": "roast", "max": "globe",
                "octobot": "robot", "octojr": "friends", "king": "candy", "megarex": "dino",
-               "carl": "smores", "glitch": "glitch"}
+               "carl": "smores", "glitch": "glitch", "max_l": "crown", "boss_emily": "legacy",
+               "boss_rod": "legacy"}
 STORY_MATCHES = [k for kind, k in STORY_STEPS if kind == "match"]
 CUTSCENES = {
     "intro": [
@@ -3376,6 +3435,7 @@ CUTSCENES.update({
 PLACE_NAMES = {"CANDY": "CANDY KINGDOM", "CASTLE": "CANDY CASTLE", "JUNGLE": "DINO ISLAND",
                "CAVE": "MEGA REX'S CAVE", "CAMP": "CAMP PADDLE", "CAMPFIRE": "THE CAMPFIRE",
                "CUP": "THE PADDLE PALS CUP", "GLITCH": "GLITCH WORLD",
+               "LEAGUE": "THE LEGENDS LEAGUE", "HALL": "THE HALL OF FAME",
                "BACKYARD": "OCTO'S BACKYARD", "ARCADE": "THE ARCADE", "POOL": "POOL PARTY",
                "ROOFTOP": "THE ROOFTOP",
                "FACTORY": "ROBOT FACTORY", "LAB": "SECRET LAB", "POWER": "POWER ROOM",
@@ -3422,7 +3482,8 @@ CUTSCENES.update({
 SAVE_PUCK_IDS = ["classic", "ice", "zoom", "ghost", "zigzag", "magnet", "cat", "bubble", "pizza",
                  "donut", "snowflake", "soccer", "slime", "rainbow", "lightning", "alien", "dragon",
                  "diamond", "fireice", "octo", "pals", "friends", "robot", "globe", "roast",
-                 "candy", "dino", "smores", "glitch", "present", "airplane", "firework"]
+                 "candy", "dino", "smores", "glitch", "present", "airplane", "firework",
+                 "crown", "legacy"]
 SAVE_SKIN_IDS = ["classic", "fire", "ice", "melon", "smiley", "rainbow", "galaxy", "chicken", "cat",
                  "gold", "candycane"]
 SAVE_ACH_IDS = ["first_win", "win10", "win50", "hard", "goals100", "pow", "trick", "chest1",
@@ -3503,7 +3564,9 @@ def make_save_code(app):
         b = 0
         if slot:
             b = (int(bool(slot.get("done9"))) | int(bool(slot.get("done10"))) << 1 |
-                 int(9 in slot.get("paid", [])) << 2 | int(10 in slot.get("paid", [])) << 3)
+                 int(9 in slot.get("paid", [])) << 2 | int(10 in slot.get("paid", [])) << 3 |
+                 int(bool(slot.get("done11"))) << 4 | int(bool(slot.get("done12"))) << 5 |
+                 int(11 in slot.get("paid", [])) << 6 | int(12 in slot.get("paid", [])) << 7)
         out.append(b)
     parts = split_username(getattr(app, "username", "") or "")
     if parts:
@@ -3553,7 +3616,8 @@ def read_save_code(code):
             slot["done%d" % ch] = bool(b[3] >> (ch - 1) & 1)
         extra = data[35 + n] if size >= 40 else 0
         slot["done9"], slot["done10"] = bool(extra & 1), bool(extra & 2)
-        slot["paid"] += [ch for ch, bit in ((9, 4), (10, 8)) if extra & bit]
+        slot["done11"], slot["done12"] = bool(extra & 16), bool(extra & 32)
+        slot["paid"] += [ch for ch, bit in ((9, 4), (10, 8), (11, 64), (12, 128)) if extra & bit]
         got["story"].append(slot)
     got["username"] = ""
     if size == 43:
@@ -3756,11 +3820,53 @@ CUTSCENES.update({
         ("glitch", "POP! THE GLITCH WAS GONE. PADDLE PALS WAS SAVED!"),
         ("bbq_kids", "EVERYONE CHEERED! {HERO} SAVED THE GAME AND WON THE CUP!"),
         ("puck:glitch", "{HERO} GOT THE EXCLUSIVE GLITCH PUCK!"),
-        ("the_end", "THE END! THANKS FOR PLAYING PADDLE PALS!"),
+        ("continued", "TO BE CONTINUED..."),
+    ],
+    "c11_intro": [
+        ("bbq_kids", "A FEW YEARS LATER, A GOLDEN LETTER CAME IN THE MAIL..."),
+        ("place:LEAGUE", "IT SAID: YOU ARE INVITED TO THE LEGENDS LEAGUE!"),
+        ("at:LEAGUE:octojr", "OCTO JR: ONLY THE BEST PLAYERS EVER GET IN HERE. YOU GOT THIS, {HERO}!"),
+        ("visit:todoroki_l", "TODOROKI: I'M OLDER NOW... BUT I'M STILL COOL AS ICE!"),
+    ],
+    "c11_chicken": [("visit:chicken_l", "FRICKIN CHICKEN: BAWK! I'VE BEEN TRAINING FOR YEARS! BAWK BAWK!")],
+    "c11_king": [("visit:king_l", "KING SUGARPLUM: I CAME ALL THE WAY FROM THE CANDY KINGDOM FOR THIS!")],
+    "c11_boss": [
+        ("place:LEAGUE", "THE LAST LEGEND STEPPED ONTO THE TABLE..."),
+        ("visit:max_l", "MAX STARR: I WAS THE BEST... BEFORE YOUR PARENTS CAME ALONG!"),
+    ],
+    "c11_end": [
+        ("visit:max_l", "MAX STARR: AMAZING! YOU REALLY ARE A LEGEND, KID. TAKE MY CROWN!"),
+        ("puck:crown", "{HERO} GOT THE EXCLUSIVE CROWN PUCK!"),
+        ("visit:max_l", "MAX STARR: BUT THERE'S ONE PLAYER EVEN BETTER THAN ME..."),
+        ("at:LEAGUE:octojr", "OCTO JR: WHO?! WHO COULD BE BETTER THAN MAX STARR?!"),
+        ("continued", "TO BE CONTINUED..."),
+    ],
+    "c12_intro": [
+        ("place:HALL", "THE PADDLE PALS HALL OF FAME. THE BEST PLAYERS EVER ARE UP ON THE WALL."),
+        ("bbq_kids", "AND RIGHT IN THE MIDDLE... WAS {PARENT}!"),
+        ("at:HALL:octojr", "OCTO JR: THE BEST PLAYER EVER IS YOUR PARENT?! WOW!"),
+        ("at:HALL:octojr", "OCTO JR: BUT BEFORE YOU PLAY THEM... YOU HAVE TO BEAT YOUR BEST FRIEND!"),
+    ],
+    "c12_octo": [
+        ("at:HALL:octojr", "OCTO JR: GOOD GAME, BEST FRIEND. GO SHOW THEM WHAT YOU'VE GOT!"),
+        ("visit:octo_l", "OCTO: I LOST TO YOUR PARENT 30 YEARS AGO. LET'S SEE IF YOU'RE JUST AS GOOD!"),
+    ],
+    "c12_boss": [
+        ("visit:octo_l", "OCTO: HA! YOU'RE EVEN BETTER THAN THEY WERE!"),
+        ("visit:parent", "{PARENT}: I WAS THE BEST FOR A LONG, LONG TIME."),
+        ("visit:parent", "{PARENT}: SOMEDAY SOMEONE HAD TO TAKE MY PLACE. I ALWAYS HOPED IT WOULD BE YOU."),
+        ("visit:parent", "{PARENT}: DON'T GO EASY ON ME, {HERO}. SHOW ME YOU'RE THE BEST!"),
+    ],
+    "c12_end": [
+        ("visit:parent", "{PARENT}: YOU DID IT... I'M SO PROUD OF YOU!"),
+        ("puck:legacy", "{HERO} GOT THE EXCLUSIVE LEGACY PUCK!"),
+        ("bbq_kids", "EVERYONE CHEERED! {HERO} IS THE NEW BEST PADDLE PALS PLAYER EVER!"),
+        ("at:HALL:octojr", "OCTO JR: NOW YOUR PICTURE GOES RIGHT NEXT TO {PARENT}'S ON THE WALL!"),
+        ("the_end_real", "THE END."),
     ],
 })
 BOSS_SCENES = ("stranger", "octo_reveal", "c2_hazel", "c2_reveal", "c3_chicken", "c4_max",
-               "c5_boss", "c7_boss", "c8_boss", "c9_boss", "c10_glitch")
+               "c5_boss", "c7_boss", "c8_boss", "c9_boss", "c10_glitch", "c11_boss", "c12_boss")
 STORY_SLOTS = 3
 MENU_STATES = ("menu", "level", "chest", "opening", "pucks", "sound", "code", "tutorial",
                "username", "friends", "invite", "holiday", "rush", "newyear",
@@ -4765,6 +4871,44 @@ def make_glitch():
     return s
 
 
+def make_league():
+    rng = random.Random(120)
+    s = pygame.Surface((LW, LH))
+    _sky(s, (40, 20, 60), (90, 50, 110), 110)
+    for i, x in enumerate(range(8, LW, 34)):                         # hanging banners
+        col = [(200, 50, 70), (60, 120, 220), (255, 200, 60), (90, 180, 90), (170, 90, 220)][i % 5]
+        s.fill(col, (x, 0, 20, 50))
+        pygame.draw.polygon(s, col, [(x, 50), (x + 20, 50), (x + 10, 60)])
+        draw_trophy(s, x + 10, 24, 1)
+    for row in range(3):                                             # the crowd
+        for x in range(0, LW, 6):
+            s.fill(rng.choice([(255, 200, 150), (200, 140, 100), (140, 90, 60), (255, 220, 90)]),
+                   (x + row % 2 * 3, 72 + row * 10, 4, 5))
+    s.fill((110, 40, 60), (0, 106, LW, LH - 106))                    # a red carpet floor
+    for x in range(0, LW, 30):
+        s.fill((130, 55, 75), (x, 106, 2, LH - 106))
+    s.fill((255, 200, 60), (0, 106, LW, 2))
+    return s
+
+
+def make_hall():
+    s = pygame.Surface((LW, LH))
+    _sky(s, (60, 45, 20), (140, 105, 50), 110)
+    for x in range(10, LW, 40):                                      # golden pillars
+        s.fill((230, 190, 90), (x, 10, 12, 96))
+        s.fill((255, 230, 140), (x + 2, 10, 3, 96))
+        s.fill((200, 160, 70), (x - 3, 6, 18, 5))
+    for x in (32, 72, 112, 152):                                     # famous paddles on the wall
+        pygame.draw.circle(s, (120, 80, 40), (x, 52), 9)
+        pygame.draw.circle(s, (255, 220, 90), (x, 52), 7)
+    draw_trophy(s, LW // 2, 80, 2)
+    s.fill((170, 130, 60), (0, 106, LW, LH - 106))                   # shiny gold floor
+    for y in range(110, LH, 16):
+        for x in range((y // 16) % 2 * 16, LW, 32):
+            s.fill((190, 150, 75), (x, y, 16, 16))
+    return s
+
+
 def background(level):
     if level not in _backgrounds:
         maker = {"EASY": make_meadow, "MEDIUM": make_ocean, "HARD": make_space,
@@ -4775,7 +4919,7 @@ def background(level):
                  "POOL": make_pool, "ROOFTOP": make_rooftop, "CANDY": make_candy,
                  "CASTLE": make_castle, "JUNGLE": make_jungle, "CAVE": make_cave,
                  "CAMP": make_camp, "CAMPFIRE": make_campfire, "CUP": make_cup,
-                 "GLITCH": make_glitch}[level]
+                 "GLITCH": make_glitch, "LEAGUE": make_league, "HALL": make_hall}[level]
         _backgrounds[level] = maker()
     return _backgrounds[level]
 
@@ -5369,6 +5513,8 @@ class App:
                                    "done8": bool(slot.get("done8", False)),
                                    "done9": bool(slot.get("done9", False)),
                                    "done10": bool(slot.get("done10", False)),
+                                   "done11": bool(slot.get("done11", False)),
+                                   "done12": bool(slot.get("done12", False)),
                                    "kid": slot.get("kid") if slot.get("kid") in KIDS else None,
                                    "octo_losses": int(slot.get("octo_losses", 0)),
                                    "paid": [int(c) for c in slot.get("paid", [])]})
@@ -6054,6 +6200,13 @@ class App:
             fx["slow"] = now + 0.7
         elif p == "smores":
             fx["ghost"] = now + 0.5
+        elif p == "crown":
+            self.boost_puck(1.15, paddle)
+            self.zig_side = "top" if paddle is self.bottom else "bottom"
+            self.zig_until = now + 0.8
+        elif p == "legacy":
+            self.boost_puck(1.2, paddle)
+            fx["ghost"] = now + 0.4
         elif p == "firework":
             self.boost_puck(1.15, paddle)
             fx["flash"] = now + 0.15                         # a quick BOOM flash
@@ -7022,7 +7175,8 @@ class App:
 
     def steps(self, slot=None):
         slot = slot or self.story[self.story_slot]
-        return CHAPTERS[slot.get("chapter", 1)]
+        boss = "boss_" + (slot.get("hero") if slot.get("hero") in ("emily", "rod") else "emily")
+        return [(kind, boss if k == "parent" else k) for kind, k in CHAPTERS[slot.get("chapter", 1)]]
 
     def matches(self, slot=None):
         return [k for kind, k in self.steps(slot) if kind == "match"]
@@ -7076,7 +7230,11 @@ class App:
     def next_page(self):
         if self.cut is None:
             return
+        here = CUTSCENES[self.cut["id"]][self.cut["page"]][0]
+        if here == "the_end_real" and self.t - self.cut.get("since", 0.0) < 5.5:
+            return                                # wait for "NO, LIKE FOR REAL THIS TIME!"
         self.cut["page"] += 1
+        self.cut["since"] = self.t
         self.sounds.play("click")
         self.particles.clear()
         if self.cut["page"] >= len(CUTSCENES[self.cut["id"]]):
@@ -7115,7 +7273,8 @@ class App:
                                            "done": False, "done2": False, "done3": False,
                                            "done4": False, "done5": False, "done6": False,
                                            "done7": False, "done8": False, "done9": False,
-                                           "done10": False, "kid": None, "paid": []}
+                                           "done10": False, "done11": False, "done12": False,
+                                           "kid": None, "paid": []}
         else:
             slot["hero"] = hero
         self.save()
@@ -8597,7 +8756,8 @@ class App:
         if slot.get("done5"):
             c.blit(text_surface("PADDLE PALS LEGEND!", 1, party_color(self.t)), (72, 89))
         badges = {6: "NEXT GENERATION!", 7: "CANDY CHAMP!", 8: "DINO CHAMP!",
-                  9: "GOLDEN PADDLE!", 10: "CUP WINNER!"}
+                  9: "GOLDEN PADDLE!", 10: "CUP WINNER!", 11: "A TRUE LEGEND!",
+                  12: "THE BEST EVER!"}
         best = max([ch for ch in badges if slot.get("done%d" % ch)] or [0])
         if best:
             c.blit(text_surface(badges[best], 1, (255, 150, 190)), (72, 96))
@@ -9038,8 +9198,7 @@ class App:
         return bool(slot.get("done" if ch == 2 else "done%d" % (ch - 1)))
 
     def chapter_rects(self):
-        half = (LAST_CHAPTER + 1) // 2
-        return [(ch, pygame.Rect(6 + (ch - 1) // half * 86, 32 + (ch - 1) % half * 43, 82, 40))
+        return [(ch, pygame.Rect(5 + (ch - 1) % 3 * 58, 30 + (ch - 1) // 3 * 54, 54, 50))
                 for ch in range(1, LAST_CHAPTER + 1)]
 
     def play_chapter(self, ch):
@@ -9074,20 +9233,20 @@ class App:
             pygame.draw.rect(c, DARK, r.move(2, 2))
             pygame.draw.rect(c, (40, 70, 50) if done else ((40, 40, 90) if open_ else (30, 30, 40)), r)
             pygame.draw.rect(c, YELLOW if ch == slot.get("chapter") else (90, 90, 140), r, 1)
-            c.blit(text_surface("CHAPTER %d" % ch, 1, YELLOW if open_ else GREY), (r.x + 4, r.y + 4))
+            c.blit(text_surface("CH %d" % ch, 1, YELLOW if open_ else GREY), (r.x + 4, r.y + 4))
             words = CHAPTER_TITLES[ch].split() if open_ else ["LOCKED"]
             lines, line = [], ""
             for w in words:                                  # wrap the title onto 2 lines
-                if line and len(line) + 1 + len(w) > 12:
+                if line and len(line) + 1 + len(w) > 11:
                     lines.append(line)
                     line = w
                 else:
                     line = (line + " " + w).strip()
             lines.append(line)
-            for n, ln in enumerate(lines[:3]):
+            for n, ln in enumerate(lines[:4]):
                 c.blit(text_surface(ln, 1, WHITE if open_ else GREY), (r.x + 4, r.y + 14 + n * 8))
             if done:
-                c.blit(text_surface("DONE", 1, GREEN), (r.right - 26, r.y + 4))
+                c.blit(text_surface("DONE", 1, GREEN), (r.right - 20, r.y + 4))
         if slot.get("done5"):
             self.watch_ending.draw(c)
         self.chapters_back.draw(c)
@@ -9228,7 +9387,10 @@ class App:
         scene, text = CUTSCENES[self.cut["id"]][self.cut["page"]]
         hero = self.player_key()
         parent = self.story[self.story_slot]["hero"]
+        if scene == "visit:parent":
+            scene = "visit:boss_" + parent
         t = self.t
+        page_t = t - self.cut.get("since", 0.0)
         bob = int(math.sin(t * 4) * 2)
         if scene == "walk":
             c.blit(background("PARK"), (0, 0))
@@ -9383,6 +9545,21 @@ class App:
             draw_hero(c, hero, LW // 2 + int(math.sin(t * 31) * 4), 160 + bob, scale=2)
             if int(t * 8) % 2:
                 c.fill((60, 220, 220), (0, int(t * 200) % LH, LW, 3))
+        elif scene == "the_end_real":
+            c.fill((10, 8, 24))
+            if page_t < 5:
+                draw_text(c, "THE END", 4, party_color(t), LW // 2, 90)
+                draw_trophy(c, LW // 2, 130, 2)
+                draw_hero(c, parent, 50, 196, scale=2)
+                draw_hero(c, hero, 128, 196 + bob, scale=2)
+            else:                                 # 5 seconds later...
+                shake = int(math.sin(t * 30) * 2) if page_t < 5.6 else 0
+                draw_text(c, "NO, LIKE", 3, YELLOW, LW // 2 + shake, 60)
+                draw_text(c, "FOR REAL", 3, YELLOW, LW // 2 - shake, 86)
+                draw_text(c, "THIS TIME!", 3, party_color(t), LW // 2 + shake, 112)
+                draw_hero(c, "octojr", 40, 196 - bob, scale=2)
+                draw_hero(c, hero, 90, 196 + bob, scale=2)
+                draw_hero(c, parent, 140, 196 - bob, scale=2)
         elif scene == "the_end":
             c.fill((10, 8, 24))
             draw_text(c, "THE END", 4, party_color(t), LW // 2, 70)
