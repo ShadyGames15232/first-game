@@ -699,6 +699,20 @@ PUCKS = [
               "yrkyyykry",
               ".yykkkyy.",
               "..yyyyy.."]),
+    # The New Year's gift - never in chests.
+    dict(id="firework", name="FIREWORK", rarity="EXCLUSIVE", chance=0.0,
+         odds="A NEW YEAR'S GIFT",
+         desc=("BOOM POWER: FASTER HITS", "WITH A BIG FLASH!"),
+         trail=[(255, 220, 90), (255, 90, 160), (90, 200, 255)],
+         art=["..kkykk..",
+              ".kPkykbk.",
+              "kkkPybkkk",
+              "yyyyWyyyy",
+              "kkkbyPkkk",
+              ".kbkykPk.",
+              "..kkykk..",
+              "...kkk...",
+              "........."]),
     # The holiday gift - only from the holiday present, never in chests.
     dict(id="present", name="PRESENT", rarity="EXCLUSIVE", chance=0.0,
          odds="A HOLIDAY GIFT",
@@ -3169,6 +3183,17 @@ def holiday_season(day=None):
 
 
 HOLIDAY_COINS = 5000
+NEWYEAR_COINS = 10000
+
+
+def new_year(day=None):
+    """New Year's: Dec 31 to Jan 2. Returns the new year (like 2027), or None."""
+    day = day or today()
+    if day.month == 12 and day.day == 31:
+        return day.year + 1
+    if day.month == 1 and day.day <= 2:
+        return day.year
+    return None
 
 
 # maps you can vote for in 2 player and online games: (background, name)
@@ -3397,7 +3422,7 @@ CUTSCENES.update({
 SAVE_PUCK_IDS = ["classic", "ice", "zoom", "ghost", "zigzag", "magnet", "cat", "bubble", "pizza",
                  "donut", "snowflake", "soccer", "slime", "rainbow", "lightning", "alien", "dragon",
                  "diamond", "fireice", "octo", "pals", "friends", "robot", "globe", "roast",
-                 "candy", "dino", "smores", "glitch", "present", "airplane"]
+                 "candy", "dino", "smores", "glitch", "present", "airplane", "firework"]
 SAVE_SKIN_IDS = ["classic", "fire", "ice", "melon", "smiley", "rainbow", "galaxy", "chicken", "cat",
                  "gold", "candycane"]
 SAVE_ACH_IDS = ["first_win", "win10", "win50", "hard", "goals100", "pow", "trick", "chest1",
@@ -3738,7 +3763,7 @@ BOSS_SCENES = ("stranger", "octo_reveal", "c2_hazel", "c2_reveal", "c3_chicken",
                "c5_boss", "c7_boss", "c8_boss", "c9_boss", "c10_glitch")
 STORY_SLOTS = 3
 MENU_STATES = ("menu", "level", "chest", "opening", "pucks", "sound", "code", "tutorial",
-               "username", "friends", "invite", "holiday", "rush",
+               "username", "friends", "invite", "holiday", "rush", "newyear",
                "online_code", "online_wait", "vote", "vote_result", "daily", "skins",
                "achievements", "credits", "pick_kid", "savecode", "chapters",
                "story_slots", "story_pick", "story_home", "cutscene", "versus")
@@ -5446,6 +5471,9 @@ class App:
         self.rush_button = Button("BOSS RUSH", 266, (200, 50, 70), width=120, height=20)
         self.rush_go = Button("START!", 262, (200, 50, 70), width=120, height=28)
         self.holiday_checked = self.storage.memory
+        self.newyear_got = int(saved.get("newyear_got", 0) or 0)
+        self.newyear_checked = self.storage.memory
+        self.newyear_claim = Button("CELEBRATE!", 270, (255, 90, 160), width=130, height=30)
         self.holiday_claim = Button("OPEN IT!", 270, (220, 40, 60), width=130, height=30)
         self.snow = [[random.uniform(0, LW), random.uniform(0, LH), random.uniform(8, 20)]
                      for _ in range(40)]
@@ -5717,6 +5745,13 @@ class App:
             if key in (pygame.K_ESCAPE, pygame.K_RETURN, pygame.K_SPACE):
                 self.go_menu()
             return
+        if self.state == "newyear":
+            if key in (pygame.K_RETURN, pygame.K_SPACE):
+                if self.newyear_ready():
+                    self.claim_newyear()
+                else:
+                    self.go_menu()
+            return
         if self.state == "holiday":
             if key in (pygame.K_RETURN, pygame.K_SPACE):
                 if self.holiday_ready():
@@ -5881,7 +5916,7 @@ class App:
                            "stats": self.stats, "achieved": self.achieved,
                            "voices": self.voices, "view3d": VIEW["3d"],
                            "username": self.username, "friends": self.friends,
-                           "holiday_got": self.holiday_got, "rush_best": self.rush_best})
+                           "holiday_got": self.holiday_got, "newyear_got": self.newyear_got, "rush_best": self.rush_best})
 
     def open_chest(self, rng=random):
         if self.coins < CHEST_COST:
@@ -6019,6 +6054,9 @@ class App:
             fx["slow"] = now + 0.7
         elif p == "smores":
             fx["ghost"] = now + 0.5
+        elif p == "firework":
+            self.boost_puck(1.15, paddle)
+            fx["flash"] = now + 0.15                         # a quick BOOM flash
         elif p == "present":
             self.boost_puck(1.1, paddle)
             if random.random() < 0.35:
@@ -6370,6 +6408,67 @@ class App:
         self.rush_go.draw(c)
         self.story_back.draw(c)
 
+    # ---------- new year's ----------
+    def newyear_ready(self, day=None):
+        year = new_year(day)
+        return bool(year) and self.newyear_got != year
+
+    def claim_newyear(self, day=None):
+        year = new_year(day)
+        if not year or self.newyear_got == year:
+            return False
+        self.newyear_got = year
+        self.coins += NEWYEAR_COINS
+        if "firework" not in self.owned:
+            self.owned.append("firework")
+        self.save()
+        self.sounds.play("fanfare")
+        for _ in range(5):
+            self.confetti()
+        return True
+
+    def draw_fireworks(self, c, top=0, bottom=150):
+        """Fireworks popping in the sky."""
+        for i in range(4):
+            period = 1.6 + i * 0.3
+            k = (self.clock_s + i * 0.7) % period / period
+            rng = random.Random(int((self.clock_s + i * 0.7) / period) * 7 + i)
+            cx, cy = rng.randint(20, LW - 20), rng.randint(top + 20, bottom - 20)
+            col = rng.choice([(255, 220, 90), (255, 90, 160), (90, 200, 255), (120, 240, 120)])
+            if k < 0.3:                               # the rocket going up
+                c.fill(WHITE, (cx, int(bottom - (bottom - cy) * k / 0.3), 1, 3))
+            else:                                     # BOOM!
+                r = int((k - 0.3) / 0.7 * 26)
+                fade = 1 - (k - 0.3) / 0.7
+                shade = tuple(int(v * (0.5 + 0.5 * fade)) for v in col)
+                for a in range(16):
+                    ang = a * math.pi / 8
+                    for rr, size in ((r, 3), (r * 0.6, 2)):
+                        c.fill(shade, (cx + int(math.cos(ang) * rr), cy + int(math.sin(ang) * rr), size, size))
+                if k < 0.4:
+                    pygame.draw.circle(c, WHITE, (cx, cy), 4)
+
+    def draw_newyear(self, c):
+        self.draw_fireworks(c, 0, 120)
+        year = new_year() or (today().year + 1)
+        draw_text(c, "HAPPY", 3, party_color(self.t), LW // 2, 40)
+        draw_text(c, "NEW YEAR!", 3, YELLOW, LW // 2, 64)
+        bounce = int(abs(math.sin(self.t * 4)) * 5)
+        draw_text(c, str(year), 5, party_color(self.t + 0.5), LW // 2, 110 - bounce)
+        if self.newyear_ready():
+            draw_text(c, "A GIFT FOR THE NEW YEAR!", 1, WHITE, LW // 2, 160)
+            draw_text(c, "TAP TO CELEBRATE!", 1, GREY, LW // 2, 176)
+            self.newyear_claim.label = "CELEBRATE!"
+        else:
+            draw_text(c, "YOU GOT:", 2, WHITE, LW // 2, 150)
+            draw_coin(c, 46, 180, 2)
+            draw_text(c, "+%d COINS" % NEWYEAR_COINS, 2, YELLOW, 108, 180)
+            draw_puck(c, 46, 212, "firework")
+            draw_text(c, "FIREWORK PUCK", 1, WHITE, 108, 212)
+            draw_text(c, "PICK IT IN PUCKS!", 1, GREY, LW // 2, 240)
+            self.newyear_claim.label = "YAY!"
+        self.newyear_claim.draw(c)
+
     def holiday_ready(self, day=None):
         year = holiday_season(day)
         return bool(year) and self.holiday_got != year
@@ -6597,6 +6696,13 @@ class App:
             elif self.skins_back.hit(x, y):
                 self.set_state("pucks")
                 self.sounds.play("click")
+            return
+        if self.state == "newyear":
+            if self.newyear_claim.hit(x, y):
+                if self.newyear_ready():
+                    self.claim_newyear()
+                else:
+                    self.go_menu()
             return
         if self.state == "holiday":
             if self.holiday_claim.hit(x, y):
@@ -7117,6 +7223,10 @@ class App:
             self.daily_checked = True
             if self.daily_ready():
                 self.set_state("daily")              # today's gift is waiting!
+        elif not self.newyear_checked and self.state == "menu":
+            self.newyear_checked = True
+            if self.newyear_ready():
+                self.set_state("newyear")            # happy new year!
         elif not self.holiday_checked and self.state == "menu":
             self.holiday_checked = True
             if self.holiday_ready():
@@ -7686,6 +7796,8 @@ class App:
             self.draw_username(c)
         elif self.state == "holiday":
             self.draw_holiday(c)
+        elif self.state == "newyear":
+            self.draw_newyear(c)
         elif self.state == "rush":
             self.draw_rush(c)
         elif self.state == "friends":
@@ -8044,7 +8156,11 @@ class App:
         shine = int(self.t * 60) % 260 - 40               # a shine sweeps across the title
         for k in range(4):
             c.fill(WHITE, (shine + k, 52 + bob, 1, 2))
-        if self.username:
+        if new_year():
+            self.draw_fireworks(c, 24, 140)
+            hi = "HAPPY NEW YEAR %d!" % new_year()
+            draw_text(c, hi, fit_size(hi, LW - 10, (1,)), party_color(self.t), LW // 2, 128)
+        elif self.username:
             hi = "HI, %s!" % self.username
             draw_text(c, hi, fit_size(hi, LW - 10, (1,)), party_color(self.t), LW // 2, 128)
         else:

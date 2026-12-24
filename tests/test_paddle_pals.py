@@ -41,6 +41,7 @@ def new_app(storage=None):
     app.daily_checked = True               # and the daily gift pop-up
     app.name_checked = True                # and making a username
     app.holiday_checked = True             # and the holiday present
+    app.newyear_checked = True             # and the New Year gift
     return app
 
 
@@ -2297,6 +2298,39 @@ def test_airplane_puck():
         app2.code_type(ch)
     app2.check_code()
     assert "airplane" in app2.owned and app2.puck == "airplane"
+
+
+
+def test_new_year():
+    import datetime as dt
+    assert game.new_year(dt.date(2026, 12, 31)) == 2027
+    assert game.new_year(dt.date(2027, 1, 2)) == 2027
+    assert game.new_year(dt.date(2026, 12, 30)) is None
+    app = new_app()
+    app.coins = 0
+    eve = dt.date(2026, 12, 31)
+    assert app.newyear_ready(eve) and not app.newyear_ready(dt.date(2026, 12, 24))
+    app.set_state("newyear")
+    app.render()
+    assert app.claim_newyear(eve)
+    assert app.coins == game.NEWYEAR_COINS and "firework" in app.owned
+    assert not app.claim_newyear(dt.date(2027, 1, 1))
+    app.render()
+    old = game.today
+    game.today = lambda: eve
+    try:
+        app.go_menu()
+        app.render()
+        app2 = new_app()
+        app2.newyear_checked = False
+        app2.holiday_checked = True
+        app2.step(1)
+        assert app2.state == "newyear"
+    finally:
+        game.today = old
+    app.puck = "firework"
+    app.start(1, "EASY")
+    app.render()
 
 
 if __name__ == "__main__":
