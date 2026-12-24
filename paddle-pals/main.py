@@ -4042,56 +4042,49 @@ def draw_3d_paddle(c, p):
     pygame.draw.ellipse(c, light, (hx - kw // 2, hy - kh // 2, kw, kh))
 
 
-def draw_3d_puck(c, x, y, pid, alpha=255, spin=0.0):
-    """A thick 3D puck: a shadow, a colored side that spins, and the puck's face on top."""
-    sx, sy, s = project(x, y)
-    w = max(7, int(BALL * s * 1.7))
-    h = max(4, int(w * 0.55))
-    lift = max(3, int(6 * s))
+def _puck_face(pid, w, h):
+    """The puck's own picture, kept sharp and squashed a little to lie on the table."""
+    key = ("face", pid, w, h)
+    if key not in _pieces:
+        face = pixel_art(PUCK_BY_ID[pid]["art"], 1, 255)
+        _pieces[key] = pygame.transform.scale(face, (w, h))
+    return _pieces[key]
+
+
+def _puck_body(c, cx, cy, pid, w, h, lift, alpha=255):
+    """A thick puck: shadow, a dark outline, a colored side and the picture on top."""
     edge = PUCK_BY_ID[pid]["trail"][0] if pid in PUCK_BY_ID else (200, 200, 200)
-    dark = tuple(max(0, v - 110) for v in edge)
-    mid = tuple(max(0, v - 50) for v in edge)
-    x0, y0 = int(sx - w / 2), int(sy - h / 2)
+    side = tuple(max(0, int(v * 0.55)) for v in edge)
+    x0, top = int(cx - w / 2), int(cy - h / 2 - lift)
     if alpha == 255:
-        shadow = pygame.Surface((w + 6, h + 4), pygame.SRCALPHA)
-        pygame.draw.ellipse(shadow, (0, 0, 0, 120), shadow.get_rect())
-        c.blit(shadow, shadow.get_rect(center=(int(sx) + 3, int(sy) + 3)))
-        side = pygame.Surface((w, h + lift), pygame.SRCALPHA)
-        pygame.draw.ellipse(side, dark, (0, lift, w, h))                # the bottom
-        side.fill(dark, (0, h // 2, w, lift))
-        for k in range(6):                                              # spinning stripes
-            px = int((math.sin(spin + k * math.pi / 3) * 0.5 + 0.5) * (w - 2))
-            if math.cos(spin + k * math.pi / 3) > 0:
-                side.fill(mid, (px, h // 2, 2, lift))
-        pygame.draw.ellipse(side, edge, (0, 0, w, h))                   # the rim
-        c.blit(side, (x0, y0 - lift))
-    top = pygame.transform.scale(_piece_top("puck", pid, None, BALL // 2 + 1), (w - 2, h - 2))
+        shadow = pygame.Surface((w + 4, h + 2), pygame.SRCALPHA)
+        pygame.draw.ellipse(shadow, (0, 0, 0, 110), shadow.get_rect())
+        c.blit(shadow, shadow.get_rect(center=(int(cx) + 2, int(cy) + 2)))
+        pygame.draw.ellipse(c, DARK, (x0 - 1, top + lift - 1, w + 2, h + 2))        # outline
+        c.fill(DARK, (x0 - 1, top + h // 2, w + 2, lift))
+        pygame.draw.ellipse(c, DARK, (x0 - 1, top - 1, w + 2, h + 2))
+        pygame.draw.ellipse(c, side, (x0, top + lift, w, h))                        # the side
+        c.fill(side, (x0, top + h // 2, w, lift))
+        pygame.draw.ellipse(c, edge, (x0, top, w, h))
+    face = _puck_face(pid, w, h)
     if alpha != 255:
-        top.set_alpha(alpha)
-    c.blit(top, (x0 + 1, y0 - lift + 1))
-    if alpha == 255:                                                    # a shiny spot
-        c.fill(WHITE, (x0 + w // 4, y0 - lift + h // 4, max(1, w // 6), 1))
+        face = face.copy()
+        face.set_alpha(alpha)
+    c.blit(face, (x0, top))
 
 
-def draw_tilted_puck(c, x, y, pid, spin=0.0, size=14):
-    """A thick, tilted 3D puck anywhere on the screen (menus, shop)."""
-    w, h, lift = size, max(4, int(size * 0.55)), max(3, size // 3)
-    edge = PUCK_BY_ID[pid]["trail"][0] if pid in PUCK_BY_ID else (200, 200, 200)
-    dark = tuple(max(0, v - 110) for v in edge)
-    mid = tuple(max(0, v - 50) for v in edge)
-    x0, y0 = int(x - w / 2), int(y - h / 2)
-    shadow = pygame.Surface((w + 6, h + 4), pygame.SRCALPHA)
-    pygame.draw.ellipse(shadow, (0, 0, 0, 120), shadow.get_rect())
-    c.blit(shadow, shadow.get_rect(center=(int(x) + 3, int(y) + 3)))
-    pygame.draw.ellipse(c, dark, (x0, y0, w, h))
-    c.fill(dark, (x0, y0 + h // 2 - lift, w, lift))
-    for k in range(6):
-        a = spin + k * math.pi / 3
-        if math.cos(a) > 0:
-            c.fill(mid, (x0 + int((math.sin(a) * 0.5 + 0.5) * (w - 2)), y0 + h // 2 - lift, 2, lift))
-    pygame.draw.ellipse(c, edge, (x0, y0 - lift, w, h))
-    top = pygame.transform.scale(_piece_top("puck", pid, None, BALL // 2 + 1), (w - 2, h - 2))
-    c.blit(top, (x0 + 1, y0 - lift + 1))
+def draw_3d_puck(c, x, y, pid, alpha=255, spin=0.0):
+    """The puck in 3D mode: bigger, sharp and easy to see."""
+    sx, sy, s = project(x, y)
+    w = max(10, int(BALL * s * 1.9))
+    h = max(8, int(w * 0.74))
+    lift = max(2, int(4 * s))
+    _puck_body(c, sx, sy, pid, w, h, lift, alpha)
+
+
+def draw_tilted_puck(c, x, y, pid, spin=0.0, size=18):
+    """A tilted 3D puck anywhere on the screen (menus)."""
+    _puck_body(c, x, y, pid, size, int(size * 0.74), 3)
 
 
 def draw_portrait(surf, key, rect, name, color):
