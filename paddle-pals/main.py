@@ -2653,6 +2653,95 @@ CUTSCENES.update({
         ("puck:robot", "{HERO} GOT THE EXCLUSIVE ROBOT PUCK!"),
     ],
 })
+# ---------- save codes: move your progress to another device ----------
+# These lists must only ever grow at the END, so old codes keep working.
+SAVE_PUCK_IDS = ["classic", "ice", "zoom", "ghost", "zigzag", "magnet", "cat", "bubble", "pizza",
+                 "donut", "snowflake", "soccer", "slime", "rainbow", "lightning", "alien", "dragon",
+                 "diamond", "fireice", "octo", "pals", "friends", "robot", "globe", "roast"]
+SAVE_SKIN_IDS = ["classic", "fire", "ice", "melon", "smiley", "rainbow", "galaxy", "chicken", "cat",
+                 "gold"]
+SAVE_ACH_IDS = ["first_win", "win10", "win50", "hard", "goals100", "pow", "trick", "chest1",
+                "chest20", "pucks10", "legend", "diamond", "skin", "octo", "world", "finale",
+                "nextgen", "online", "daily7"]
+CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"     # no I, O, 0 or 1 (easy to mix up)
+
+
+def _mask(items, order):
+    return sum(1 << i for i, k in enumerate(order) if k in items)
+
+
+def _unmask(value, order):
+    return [k for i, k in enumerate(order) if value >> i & 1]
+
+
+def make_save_code(app):
+    """All your progress packed into a short code of letters and numbers."""
+    import zlib
+    out = bytearray([1])                                   # code version
+    out += min(app.coins, 2 ** 32 - 1).to_bytes(4, "big")
+    out += _mask(app.owned, SAVE_PUCK_IDS).to_bytes(6, "big")
+    out.append(SAVE_PUCK_IDS.index(app.puck) if app.puck in SAVE_PUCK_IDS else 0)
+    out += _mask(app.skins, SAVE_SKIN_IDS).to_bytes(2, "big")
+    out.append(SAVE_SKIN_IDS.index(app.skin) if app.skin in SAVE_SKIN_IDS else 0)
+    out += _mask(app.achieved, SAVE_ACH_IDS).to_bytes(4, "big")
+    out.append(min(app.daily_streak, 255))
+    for slot in (list(app.story) + [None, None, None])[:3]:
+        if not slot:
+            out += bytes(5)
+            continue
+        kid = {"olive": 1, "jeffey": 2}.get(slot.get("kid"), 0)
+        out.append(1 | (2 if slot["hero"] == "rod" else 0) | kid << 2)
+        out.append(min(int(slot.get("chapter", 1)), 255))
+        out.append(min(int(slot.get("stage", 0)), 255))
+        done = 1 if slot.get("done") else 0
+        for ch in range(2, 9):
+            if slot.get("done%d" % ch):
+                done |= 1 << (ch - 1)
+        out.append(done)
+        out.append(_mask(slot.get("paid", []), range(1, 9)) & 255)
+    out += (zlib.crc32(bytes(out)) & 0xFFFF).to_bytes(2, "big")
+    bits = "".join("{:08b}".format(b) for b in out)
+    bits += "0" * (-len(bits) % 5)
+    code = "".join(CODE_LETTERS[int(bits[i:i + 5], 2)] for i in range(0, len(bits), 5))
+    return "-".join(code[i:i + 4] for i in range(0, len(code), 4))
+
+
+def read_save_code(code):
+    """Unpack a save code. Returns the saved things, or None if the code is wrong."""
+    import zlib
+    letters = [ch for ch in str(code).upper() if ch.isalnum()]
+    if not letters or any(ch not in CODE_LETTERS for ch in letters):
+        return None
+    bits = "".join("{:05b}".format(CODE_LETTERS.index(ch)) for ch in letters)
+    data = bytes(int(bits[i:i + 8], 2) for i in range(0, len(bits) - 7, 8))
+    if len(data) < 37 or data[0] != 1:
+        return None
+    data = data[:37]
+    if (zlib.crc32(data[:35]) & 0xFFFF) != int.from_bytes(data[35:37], "big"):
+        return None
+    got = {"coins": int.from_bytes(data[1:5], "big"),
+           "owned": _unmask(int.from_bytes(data[5:11], "big"), SAVE_PUCK_IDS) or ["classic"],
+           "puck": SAVE_PUCK_IDS[data[11]] if data[11] < len(SAVE_PUCK_IDS) else "classic",
+           "skins": _unmask(int.from_bytes(data[12:14], "big"), SAVE_SKIN_IDS) or ["classic"],
+           "skin": SAVE_SKIN_IDS[data[14]] if data[14] < len(SAVE_SKIN_IDS) else "classic",
+           "achieved": _unmask(int.from_bytes(data[15:19], "big"), SAVE_ACH_IDS),
+           "daily_streak": data[19], "story": []}
+    for n in range(3):
+        b = data[20 + n * 5: 25 + n * 5]
+        if not b[0] & 1:
+            got["story"].append(None)
+            continue
+        slot = {"hero": "rod" if b[0] & 2 else "emily",
+                "kid": {1: "olive", 2: "jeffey"}.get(b[0] >> 2 & 3),
+                "chapter": max(1, min(b[1], LAST_CHAPTER)), "stage": b[2],
+                "done": bool(b[3] & 1), "octo_losses": 0,
+                "paid": [ch for ch in range(1, 9) if b[4] >> (ch - 1) & 1]}
+        for ch in range(2, 9):
+            slot["done%d" % ch] = bool(b[3] >> (ch - 1) & 1)
+        got["story"].append(slot)
+    return got
+
+
 # ---------- voices: each character talks with the device's voice ----------
 # who -> (pitch 0..2, speed, "m" or "f" voice)
 VOICES = {
@@ -2778,7 +2867,7 @@ BOSS_SCENES = ("stranger", "octo_reveal", "c2_hazel", "c2_reveal", "c3_chicken",
 STORY_SLOTS = 3
 MENU_STATES = ("menu", "level", "chest", "opening", "pucks", "sound", "code", "tutorial",
                "online_code", "online_wait", "vote", "vote_result", "daily", "skins",
-               "achievements", "credits", "pick_kid",
+               "achievements", "credits", "pick_kid", "savecode", "chapters",
                "story_slots", "story_pick", "story_home", "cutscene", "versus")
 
 
@@ -4062,7 +4151,14 @@ class App:
         self.version = game_version()
         self.sliders = {"music": pygame.Rect(22, 112, LW - 44, 8),
                         "sfx": pygame.Rect(22, 196, LW - 44, 8)}
-        self.sound_back = Button("BACK", 282, GREY, width=80, height=26)
+        self.sound_back = Button("BACK", 296, GREY, width=80, height=22)
+        self.voices_button = Button("VOICES: ON", 230, GREEN, width=130, height=24)
+        self.savecode_button = Button("SAVE CODE", 262, (60, 200, 200), width=130, height=24)
+        self.code_copy = Button("SHOW MY CODE", 170, GREEN, width=150, height=26)
+        self.code_enter = Button("ENTER A CODE", 206, ORANGE, width=150, height=26)
+        self.code_yes = Button("YES, LOAD IT", 206, GREEN, width=72, height=26, cx=48)
+        self.code_no = Button("NO", 206, GREY, width=72, height=26, cx=132)
+        self.code_back = Button("BACK", 296, GREY, width=80, height=22)
         self.last_preview = 0.0
         self.reward = 0
         self.charge = {"bottom": 0.0, "top": 0.0}
@@ -4082,6 +4178,9 @@ class App:
         self.daily_checked = self.storage.memory      # tests: don't pop up by itself
         self.daily_claim = Button("CLAIM!", 262, GREEN, width=130, height=32)
         self.said = None                 # the last thing a voice said (so it isn't repeated)
+        self.voices = bool(saved.get("voices", True))
+        self.code_msg = ("", WHITE)
+        self.code_pending = None         # a save code waiting for YES / NO
         self.spoken = []
         self.tut_page = 0
         self.tut_next = Button("NEXT", 280, GREEN, width=96, height=30, cx=118)
@@ -4147,7 +4246,10 @@ class App:
         self.story_back = Button("BACK", 294, GREY, width=80, height=24)
         self.pick_buttons = {"emily": Button("EMILY", 222, PINK, width=72, height=30, cx=46),
                              "rod": Button("ROD", 222, BLUE, width=72, height=30, cx=134)}
-        self.change_hero = Button("CHANGE HERO", 258, ORANGE, width=136, height=24)
+        self.change_hero = Button("HERO", 258, ORANGE, width=72, height=24, cx=50)
+        self.chapters_button = Button("CHAPTERS", 258, (60, 200, 200), width=80, height=24, cx=128)
+        self.watch_ending = Button("WATCH THE ENDING", 262, PINK, width=150, height=24)
+        self.chapters_back = Button("BACK", 296, GREY, width=80, height=22)
         self.kid_buttons = {"olive": Button("OLIVE", 222, (90, 190, 90), width=72, height=30, cx=46),
                             "jeffey": Button("JEFFEY", 222, ORANGE, width=72, height=30, cx=134)}
         self.story_play = Button("PLAY", 224, GREEN, width=136, height=30)
@@ -4468,7 +4570,8 @@ class App:
                            "sfx_vol": round(self.sfx_vol, 2),
                            "tutorial_seen": self.tutorial_seen,
                            "daily_last": self.daily_last, "daily_streak": self.daily_streak,
-                           "stats": self.stats, "achieved": self.achieved})
+                           "stats": self.stats, "achieved": self.achieved,
+                           "voices": self.voices})
 
     def open_chest(self, rng=random):
         if self.coins < CHEST_COST:
@@ -5015,6 +5118,24 @@ class App:
             self.sounds.play(name)
 
     def pointer_down(self, pid, x, y, finger=False):
+        if self.state == "savecode":
+            if self.code_pending:
+                if self.code_yes.hit(x, y):
+                    self.load_code()
+                elif self.code_no.hit(x, y):
+                    self.code_pending = None
+            elif self.code_copy.hit(x, y):
+                self.show_code()
+            elif self.code_enter.hit(x, y):
+                self.enter_code()
+            if self.code_back.hit(x, y):
+                self.code_pending = None
+                self.set_state("sound")
+                self.sounds.play("click")
+            return
+        if self.state == "chapters":
+            self.chapters_tap(x, y)
+            return
         if self.state == "pick_kid":
             for kid, b in self.kid_buttons.items():
                 big = pygame.Rect(0, 0, 76, 150)
@@ -5129,6 +5250,9 @@ class App:
             elif self.change_hero.hit(x, y):
                 self.set_state("story_pick")
                 self.sounds.play("click")
+            elif self.chapters_button.hit(x, y):
+                self.set_state("chapters")
+                self.sounds.play("click")
             elif self.story_back.hit(x, y):
                 self.set_state("story_slots")
                 self.sounds.play("click")
@@ -5150,6 +5274,15 @@ class App:
             if self.sound_back.hit(x, y):
                 self.save()
                 self.go_menu()
+            elif self.voices_button.hit(x, y):
+                self.voices = not self.voices
+                self.save()
+                self.sounds.play("click")
+            elif self.savecode_button.hit(x, y):
+                self.code_msg = ("", WHITE)
+                self.code_pending = None
+                self.set_state("savecode")
+                self.sounds.play("click")
         elif self.state == "menu":
             if self.menu_buttons[0].hit(x, y):
                 self.choose_level()
@@ -6031,6 +6164,10 @@ class App:
             self.draw_achievements(c)
         elif self.state == "credits":
             self.draw_credits(c)
+        elif self.state == "savecode":
+            self.draw_savecode(c)
+        elif self.state == "chapters":
+            self.draw_chapters(c)
         elif self.state == "pick_kid":
             draw_text(c, "WHO DO YOU", 3, YELLOW, LW // 2, 24)
             draw_text(c, "WANT TO BE?", 3, YELLOW, LW // 2, 46)
@@ -6779,13 +6916,90 @@ class App:
             self.story_play.label = "START" if stage == 0 else "CONTINUE"
         self.story_play.draw(c)
         self.change_hero.draw(c)
+        self.chapters_button.draw(c)
         self.story_back.draw(c)
 
     # ---------- cutscenes ----------
     # ---------- THE END ----------
+    # ---------- save codes ----------
+    def ask_browser(self, message, default=""):
+        """A browser box to show or type text (web only)."""
+        if sys.platform != "emscripten":
+            return None
+        try:
+            import platform as web
+            answer = web.window.prompt(message, default)
+            return None if answer is None else str(answer)
+        except Exception:
+            return None
+
+    def show_code(self):
+        code = make_save_code(self)
+        self.ask_browser("Your Paddle Pals save code. Copy it and keep it safe!", code)
+        self.code_msg = ("COPY IT OR WRITE IT DOWN!", YELLOW)
+
+    def enter_code(self, code=None):
+        if code is None:
+            code = self.ask_browser("Type or paste your Paddle Pals save code:")
+        if not code:
+            return
+        got = read_save_code(code)
+        if got is None:
+            self.code_msg = ("THAT CODE DIDN'T WORK", (230, 50, 50))
+            self.sounds.play("wall")
+        else:
+            self.code_pending = got
+            self.code_msg = ("", WHITE)
+
+    def load_code(self):
+        got, self.code_pending = self.code_pending, None
+        if not got:
+            return
+        self.coins = got["coins"]
+        self.owned = [k for k in got["owned"] if k in PUCK_BY_ID] or ["classic"]
+        self.puck = got["puck"] if got["puck"] in self.owned else "classic"
+        self.skins = [k for k in got["skins"] if k in SKINS] or ["classic"]
+        self.skin = got["skin"] if got["skin"] in self.skins else "classic"
+        self.achieved = list(got["achieved"])
+        self.daily_streak = got["daily_streak"]
+        self.story = got["story"]
+        self.tutorial_seen = True
+        self.save()
+        self.code_msg = ("SAVE LOADED! WELCOME BACK!", GREEN)
+        self.sounds.play("chest")
+        self.confetti()
+
+    def draw_savecode(self, c):
+        draw_text(c, "SAVE CODE", 3, (60, 200, 200), LW // 2, 22)
+        if self.code_pending:
+            got = self.code_pending
+            draw_text(c, "LOAD THIS SAVE?", 2, YELLOW, LW // 2, 70)
+            draw_text(c, "%d COINS, %d PUCKS" % (got["coins"], len(got["owned"])), 1, WHITE, LW // 2, 96)
+            stories = sum(1 for s in got["story"] if s)
+            draw_text(c, "%d STORY SAVE%s" % (stories, "" if stories == 1 else "S"), 1, WHITE, LW // 2, 108)
+            draw_text(c, "IT REPLACES THE PROGRESS", 1, ORANGE, LW // 2, 140)
+            draw_text(c, "ON THIS DEVICE", 1, ORANGE, LW // 2, 150)
+            self.code_yes.draw(c)
+            self.code_no.draw(c)
+        else:
+            for n, line in enumerate(("YOUR COINS, PUCKS, SKINS AND", "STORY ARE SAVED IN THIS", "BROWSER. USE A SAVE CODE TO",
+                                      "MOVE THEM TO ANOTHER DEVICE", "OR KEEP THEM SAFE.")):
+                draw_text(c, line, 1, WHITE, LW // 2, 50 + n * 11)
+            self.code_copy.draw(c)
+            self.code_enter.draw(c)
+            code = make_save_code(self)
+            for n in range(0, len(code), 25):            # the code itself, in small letters
+                draw_text(c, code[n:n + 25], 1, GREY, LW // 2, 236 + n // 25 * 10)
+        text, color = self.code_msg
+        if text:
+            draw_text(c, text, 1, color, LW // 2, 128 if not self.code_pending else 182)
+        self.code_back.draw(c)
+
     # ---------- voices ----------
     def say(self, text, who="narrator"):
         """A character says something out loud (in the web browser)."""
+        if not self.voices:
+            return
         self.spoken.append((who, text))
         del self.spoken[:-20]
         if self.sfx_vol <= 0 or sys.platform != "emscripten":
@@ -6845,6 +7059,56 @@ class App:
             self.hush()
         if said is not None or self.state not in ("credits",):
             self.said = said
+
+    # ---------- choose a chapter ----------
+    def chapter_unlocked(self, slot, ch):
+        if ch == 1 or slot.get("chapter", 1) >= ch:
+            return True
+        return bool(slot.get("done" if ch == 2 else "done%d" % (ch - 1)))
+
+    def chapter_rects(self):
+        return [(ch, pygame.Rect(8, 34 + (ch - 1) * 34, LW - 16, 30)) for ch in range(1, LAST_CHAPTER + 1)]
+
+    def play_chapter(self, ch):
+        slot = self.story[self.story_slot]
+        slot["chapter"] = ch
+        slot["stage"] = 0
+        self.save()
+        self.run_story_step()
+
+    def chapters_tap(self, x, y):
+        slot = self.story[self.story_slot]
+        for ch, r in self.chapter_rects():
+            if r.collidepoint(x, y):
+                if self.chapter_unlocked(slot, ch):
+                    self.sounds.play("click")
+                    self.play_chapter(ch)
+                else:
+                    self.sounds.play("wall")
+                return
+        if slot.get("done5") and self.watch_ending.hit(x, y):
+            self.start_credits()
+        elif self.chapters_back.hit(x, y):
+            self.set_state("story_home")
+            self.sounds.play("click")
+
+    def draw_chapters(self, c):
+        slot = self.story[self.story_slot]
+        draw_text(c, "CHAPTERS", 3, YELLOW, LW // 2, 16)
+        for ch, r in self.chapter_rects():
+            open_ = self.chapter_unlocked(slot, ch)
+            done = slot.get("done" if ch == 1 else "done%d" % ch)
+            pygame.draw.rect(c, DARK, r.move(2, 2))
+            pygame.draw.rect(c, (40, 70, 50) if done else ((40, 40, 90) if open_ else (30, 30, 40)), r)
+            pygame.draw.rect(c, YELLOW if ch == slot.get("chapter") else (90, 90, 140), r, 1)
+            c.blit(text_surface("CHAPTER %d" % ch, 1, YELLOW if open_ else GREY), (r.x + 6, r.y + 5))
+            c.blit(text_surface(CHAPTER_TITLES[ch] if open_ else "LOCKED", 2 if open_ else 1,
+                                WHITE if open_ else GREY), (r.x + 6, r.y + 14))
+            if done:
+                c.blit(text_surface("DONE", 1, GREEN), (r.right - 30, r.y + 5))
+        if slot.get("done5"):
+            self.watch_ending.draw(c)
+        self.chapters_back.draw(c)
 
     def start_credits(self):
         self.particles.clear()
@@ -7465,7 +7729,10 @@ class App:
         draw_text(c, "SOUND", 4, YELLOW, LW // 2, 40)
         self.draw_slider(c, "music", "MUSIC", self.music_vol, PINK)
         self.draw_slider(c, "sfx", "BEEPS", self.sfx_vol, BLUE)
-        draw_text(c, "DRAG THE SLIDERS", 1, GREY, LW // 2, 250)
+        self.voices_button.label = "VOICES: ON" if self.voices else "VOICES: OFF"
+        self.voices_button.color = GREEN if self.voices else GREY
+        self.voices_button.draw(c)
+        self.savecode_button.draw(c)
         self.sound_back.draw(c)
 
     def draw_coins_bar(self, c, y):
