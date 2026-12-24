@@ -3015,8 +3015,8 @@ def _piece_top(kind, key, color, r):
 
 def draw_3d_paddle(c, p):
     sx, sy, s = project(p.cx, p.cy)
-    w = max(4, int(2 * p.r * s * 1.1))
-    h = max(3, int(w * 0.55))
+    w = max(6, int(2 * p.r * s * 1.45))
+    h = max(4, int(w * 0.6))
     lift = max(2, int(5 * s))
     shadow = pygame.Surface((w + 6, h + 4), pygame.SRCALPHA)
     pygame.draw.ellipse(shadow, (0, 0, 0, 100), shadow.get_rect())
@@ -3039,8 +3039,8 @@ def draw_3d_paddle(c, p):
 
 def draw_3d_puck(c, x, y, pid, alpha=255):
     sx, sy, s = project(x, y)
-    w = max(4, int(BALL * 1.15 * s * 1.1))
-    h = max(3, int(w * 0.55))
+    w = max(6, int(BALL * s * 1.55))
+    h = max(4, int(w * 0.6))
     lift = max(1, int(3 * s))
     if alpha == 255:
         shadow = pygame.Surface((w + 4, h + 2), pygame.SRCALPHA)
