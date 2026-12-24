@@ -39,6 +39,7 @@ def new_app(storage=None):
     app = game.App(screen, storage=storage or game.Storage(memory=True))
     app.tutorial_seen = True               # skip the first-time tutorial in tests
     app.daily_checked = True               # and the daily gift pop-up
+    app.name_checked = True                # and making a username
     return app
 
 
@@ -1906,7 +1907,7 @@ def test_save_codes():
                   "done2": False, "done3": False, "done4": False, "done5": False, "done6": False,
                   "octo_losses": 0, "paid": [1]}]
     code = game.make_save_code(app)
-    assert len(code.replace("-", "")) <= 64
+    assert len(code.replace("-", "")) <= 70
     got = game.read_save_code(code.lower().replace("-", " "))      # typing it messily works too
     assert got["coins"] == 123456 and "diamond" in got["owned"] and got["skin"] == "gold"
     assert got["story"][0]["kid"] == "olive" and got["story"][0]["done5"] and got["story"][1] is None
@@ -2091,6 +2092,106 @@ def test_chapters_seven_to_ten():
     app.set_state("achievements")
     app.render()
     assert "cupwin" in app.achieved or app.achievement_progress("cupwin")[0] >= 1
+
+
+
+class FakeFriends:
+    def __init__(self):
+        self.started, self.checked, self.invited, self.inbox, self.on = [], [], [], [], []
+
+    def start(self, name):
+        self.started.append(name)
+
+    def check(self, names):
+        self.checked.append(list(names))
+
+    def online(self):
+        return list(self.on)
+
+    def invite(self, name):
+        self.invited.append(name)
+
+    def poll(self):
+        out, self.inbox = self.inbox, []
+        return out
+
+
+def test_username_and_friends():
+    assert game.split_username("speedy panda 123") == (0, 0, 123)
+    assert game.split_username("EMMA") is None and game.split_username("SPEEDYPANDA12") is None
+    assert game.friend_code("SPEEDYPANDA123", "TURBOTACO456") == game.friend_code("TURBOTACO456", "SPEEDYPANDA123")
+    fake = FakeFriends()
+    app = new_app()
+    app.friends_factory = lambda: fake
+    app.name_checked = False
+    app.username = ""
+    app.step(1)
+    assert app.state == "username"
+    app.render()
+    tap(app, *app.name_go.rect.center)                 # nothing picked yet: no
+    assert app.state == "username" and not app.name_sure
+    tap(app, *app.name_chip(0, 6).center)              # TURBO
+    tap(app, *app.name_chip(1, 7).center)              # TACO
+    app.name_number = 456
+    tap(app, *app.name_go.rect.center)
+    assert app.name_sure
+    app.render()
+    tap(app, *app.name_yes.rect.center)
+    assert app.username == "TURBOTACO456" and app.state == "menu"
+    assert fake.started == ["TURBOTACO456"]
+    assert not app.set_username("SILLYSHARK222") and app.username == "TURBOTACO456"   # can't change
+    # friends
+    tap(app, *app.friends_button.rect.center)
+    assert app.state == "friends"
+    assert not app.add_friend("BOB") and not app.add_friend("TURBOTACO456")
+    assert app.add_friend("speedy panda 123") and app.friends == ["SPEEDYPANDA123"]
+    assert not app.add_friend("SPEEDYPANDA123")
+    fake.on = ["SPEEDYPANDA123"]
+    app.step(1)
+    assert fake.checked and app.friends_online == ["SPEEDYPANDA123"]
+    app.render()
+    app.net_factory = lambda: None
+    name, row = app.friend_rows()[0]
+    tap(app, row.right - 40, row.centery)              # PLAY, but no online here
+    assert app.state == "friends"
+    hub = FakeHub()
+    app.net_factory = lambda: FakeNet(hub)
+    tap(app, row.right - 40, row.centery)              # PLAY: invite them and wait
+    assert app.state == "online_wait" and fake.invited == ["SPEEDYPANDA123"]
+    assert app.online_text == game.friend_code("TURBOTACO456", "SPEEDYPANDA123")
+    app.render()
+    app.leave_online()
+    # an invite from a friend pops up; from a stranger it doesn't
+    app.go_menu()
+    fake.inbox = ["NOTAFRIEND"]
+    app.step(1)
+    assert app.state == "menu"
+    fake.inbox = ["SPEEDYPANDA123"]
+    app.step(1)
+    assert app.state == "invite" and app.invite_from == "SPEEDYPANDA123"
+    app.render()
+    tap(app, *app.invite_no.rect.center)
+    assert app.state == "menu"
+    fake.inbox = ["SPEEDYPANDA123"]                    # just said no: no new pop-up yet
+    app.step(1)
+    assert app.state == "menu"
+    # save codes keep the username
+    got = game.read_save_code(game.make_save_code(app))
+    assert got["username"] == "TURBOTACO456"
+    # remove a friend with the X
+    app.open_friends()
+    app.render()
+    name, row = app.friend_rows()[0]
+    tap(app, row.right - 6, row.centery)
+    assert app.friends == []
+    app.save()
+    app.render()
+    # the menu, the 3D puck and the username screen all draw
+    game.VIEW["3d"] = True
+    app.go_menu()
+    app.render()
+    game.draw_3d_puck(app.canvas, 90, 160, "glitch", spin=1.0)
+    game.VIEW["3d"] = False
 
 
 if __name__ == "__main__":

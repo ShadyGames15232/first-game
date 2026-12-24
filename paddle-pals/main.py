@@ -3356,6 +3356,41 @@ SAVE_ACH_IDS = ["first_win", "win10", "win50", "hard", "goals100", "pow", "trick
                 "chest20", "pucks10", "legend", "diamond", "skin", "octo", "world", "finale",
                 "nextgen", "online", "daily7", "cupwin"]
 CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"     # no I, O, 0 or 1 (easy to mix up)
+# usernames are made from 2 fun words and a number, so nobody can type a real name
+NAME_WORDS_A = ["SPEEDY", "SILLY", "MIGHTY", "SNEAKY", "HAPPY", "COSMIC", "TURBO", "FUZZY",
+                "SUPER", "LUCKY", "ZIPPY", "GIANT"]
+NAME_WORDS_B = ["PANDA", "TIGER", "ROBOT", "DRAGON", "PENGUIN", "ROCKET", "NINJA", "TACO",
+                "SHARK", "WIZARD", "MONKEY", "COMET"]
+MAX_FRIENDS = 8
+
+
+def make_username(a, b, number):
+    return "%s%s%d" % (NAME_WORDS_A[a], NAME_WORDS_B[b], number)
+
+
+def split_username(name):
+    """'SPEEDYPANDA123' -> (0, 0, 123), or None if it isn't a real Paddle Pals username."""
+    name = "".join(ch for ch in str(name).upper() if ch.isalnum())
+    for a, wa in enumerate(NAME_WORDS_A):
+        if name.startswith(wa):
+            rest = name[len(wa):]
+            for b, wb in enumerate(NAME_WORDS_B):
+                num = rest[len(wb):]
+                if rest.startswith(wb) and len(num) == 3 and num.isdigit() and num[0] != "0":
+                    return a, b, int(num)
+    return None
+
+
+def friend_code(me, friend):
+    """The same secret match code on both devices, made from the two usernames."""
+    import zlib
+    pair = "|".join(sorted([me, friend]))
+    n = zlib.crc32(pair.encode()) & 0xFFFFFFFF
+    out = "F"
+    for _ in range(7):
+        out += CODE_LETTERS[n % 32]
+        n //= 32
+    return out
 
 
 def _mask(items, order):
@@ -3397,7 +3432,12 @@ def make_save_code(app):
             b = (int(bool(slot.get("done9"))) | int(bool(slot.get("done10"))) << 1 |
                  int(9 in slot.get("paid", [])) << 2 | int(10 in slot.get("paid", [])) << 3)
         out.append(b)
-    out[0] = 2
+    parts = split_username(getattr(app, "username", "") or "")
+    if parts:
+        out += bytes([parts[0] << 4 | parts[1], parts[2] >> 8, parts[2] & 255])
+    else:
+        out += bytes([255, 0, 0])
+    out[0] = 3
     out += (zlib.crc32(bytes(out)) & 0xFFFF).to_bytes(2, "big")
     bits = "".join("{:08b}".format(b) for b in out)
     bits += "0" * (-len(bits) % 5)
@@ -3413,7 +3453,7 @@ def read_save_code(code):
         return None
     bits = "".join("{:05b}".format(CODE_LETTERS.index(ch)) for ch in letters)
     data = bytes(int(bits[i:i + 8], 2) for i in range(0, len(bits) - 7, 8))
-    size = {1: 37, 2: 40}.get(data[0] if data else 0)
+    size = {1: 37, 2: 40, 3: 43}.get(data[0] if data else 0)
     if not size or len(data) < size:
         return None
     data = data[:size]
@@ -3438,10 +3478,15 @@ def read_save_code(code):
                 "paid": [ch for ch in range(1, 9) if b[4] >> (ch - 1) & 1]}
         for ch in range(2, 9):
             slot["done%d" % ch] = bool(b[3] >> (ch - 1) & 1)
-        extra = data[35 + n] if size == 40 else 0
+        extra = data[35 + n] if size >= 40 else 0
         slot["done9"], slot["done10"] = bool(extra & 1), bool(extra & 2)
         slot["paid"] += [ch for ch, bit in ((9, 4), (10, 8)) if extra & bit]
         got["story"].append(slot)
+    got["username"] = ""
+    if size == 43:
+        a, b, number = data[38] >> 4, data[38] & 15, data[39] << 8 | data[40]
+        if a < len(NAME_WORDS_A) and b < len(NAME_WORDS_B) and 100 <= number <= 999:
+            got["username"] = make_username(a, b, number)
     return got
 
 
@@ -3645,6 +3690,7 @@ BOSS_SCENES = ("stranger", "octo_reveal", "c2_hazel", "c2_reveal", "c3_chicken",
                "c5_boss", "c7_boss", "c8_boss", "c9_boss", "c10_glitch")
 STORY_SLOTS = 3
 MENU_STATES = ("menu", "level", "chest", "opening", "pucks", "sound", "code", "tutorial",
+               "username", "friends", "invite",
                "online_code", "online_wait", "vote", "vote_result", "daily", "skins",
                "achievements", "credits", "pick_kid", "savecode", "chapters",
                "story_slots", "story_pick", "story_home", "cutscene", "versus")
@@ -3816,21 +3862,56 @@ def draw_3d_paddle(c, p):
     pygame.draw.ellipse(c, light, (hx - kw // 2, hy - kh // 2, kw, kh))
 
 
-def draw_3d_puck(c, x, y, pid, alpha=255):
+def draw_3d_puck(c, x, y, pid, alpha=255, spin=0.0):
+    """A thick 3D puck: a shadow, a colored side that spins, and the puck's face on top."""
     sx, sy, s = project(x, y)
-    w = max(6, int(BALL * s * 1.55))
-    h = max(4, int(w * 0.6))
-    lift = max(1, int(3 * s))
+    w = max(7, int(BALL * s * 1.7))
+    h = max(4, int(w * 0.55))
+    lift = max(3, int(6 * s))
+    edge = PUCK_BY_ID[pid]["trail"][0] if pid in PUCK_BY_ID else (200, 200, 200)
+    dark = tuple(max(0, v - 110) for v in edge)
+    mid = tuple(max(0, v - 50) for v in edge)
+    x0, y0 = int(sx - w / 2), int(sy - h / 2)
     if alpha == 255:
-        shadow = pygame.Surface((w + 4, h + 2), pygame.SRCALPHA)
-        pygame.draw.ellipse(shadow, (0, 0, 0, 110), shadow.get_rect())
-        c.blit(shadow, shadow.get_rect(center=(int(sx) + 2, int(sy) + 2)))
-        pygame.draw.ellipse(c, (30, 25, 40), (int(sx - w / 2), int(sy - h / 2), w, h))
-        pygame.draw.rect(c, (30, 25, 40), (int(sx - w / 2), int(sy - lift), w, lift))
-    top = pygame.transform.scale(_piece_top("puck", pid, None, BALL // 2 + 1), (w, h))
+        shadow = pygame.Surface((w + 6, h + 4), pygame.SRCALPHA)
+        pygame.draw.ellipse(shadow, (0, 0, 0, 120), shadow.get_rect())
+        c.blit(shadow, shadow.get_rect(center=(int(sx) + 3, int(sy) + 3)))
+        side = pygame.Surface((w, h + lift), pygame.SRCALPHA)
+        pygame.draw.ellipse(side, dark, (0, lift, w, h))                # the bottom
+        side.fill(dark, (0, h // 2, w, lift))
+        for k in range(6):                                              # spinning stripes
+            px = int((math.sin(spin + k * math.pi / 3) * 0.5 + 0.5) * (w - 2))
+            if math.cos(spin + k * math.pi / 3) > 0:
+                side.fill(mid, (px, h // 2, 2, lift))
+        pygame.draw.ellipse(side, edge, (0, 0, w, h))                   # the rim
+        c.blit(side, (x0, y0 - lift))
+    top = pygame.transform.scale(_piece_top("puck", pid, None, BALL // 2 + 1), (w - 2, h - 2))
     if alpha != 255:
         top.set_alpha(alpha)
-    c.blit(top, (int(sx - w / 2), int(sy - h / 2 - lift)))
+    c.blit(top, (x0 + 1, y0 - lift + 1))
+    if alpha == 255:                                                    # a shiny spot
+        c.fill(WHITE, (x0 + w // 4, y0 - lift + h // 4, max(1, w // 6), 1))
+
+
+def draw_tilted_puck(c, x, y, pid, spin=0.0, size=14):
+    """A thick, tilted 3D puck anywhere on the screen (menus, shop)."""
+    w, h, lift = size, max(4, int(size * 0.55)), max(3, size // 3)
+    edge = PUCK_BY_ID[pid]["trail"][0] if pid in PUCK_BY_ID else (200, 200, 200)
+    dark = tuple(max(0, v - 110) for v in edge)
+    mid = tuple(max(0, v - 50) for v in edge)
+    x0, y0 = int(x - w / 2), int(y - h / 2)
+    shadow = pygame.Surface((w + 6, h + 4), pygame.SRCALPHA)
+    pygame.draw.ellipse(shadow, (0, 0, 0, 120), shadow.get_rect())
+    c.blit(shadow, shadow.get_rect(center=(int(x) + 3, int(y) + 3)))
+    pygame.draw.ellipse(c, dark, (x0, y0, w, h))
+    c.fill(dark, (x0, y0 + h // 2 - lift, w, lift))
+    for k in range(6):
+        a = spin + k * math.pi / 3
+        if math.cos(a) > 0:
+            c.fill(mid, (x0 + int((math.sin(a) * 0.5 + 0.5) * (w - 2)), y0 + h // 2 - lift, 2, lift))
+    pygame.draw.ellipse(c, edge, (x0, y0 - lift, w, h))
+    top = pygame.transform.scale(_piece_top("puck", pid, None, BALL // 2 + 1), (w - 2, h - 2))
+    c.blit(top, (x0 + 1, y0 - lift + 1))
 
 
 def draw_portrait(surf, key, rect, name, color):
@@ -3971,6 +4052,55 @@ class WebNet:
             self.js.stop()
         except Exception:
             pass
+
+
+class WebFriends:
+    """Friends in the web browser: shows who is online and sends game invites.
+    Uses the page's little PPFRIEND helper (PeerJS). Nothing is stored online."""
+
+    def __init__(self):
+        import platform as web
+        self.js = web.window.PPFRIEND
+
+    def start(self, name):
+        try:
+            self.js.start(name)
+        except Exception:
+            pass
+
+    def check(self, names):
+        try:
+            self.js.check(json.dumps(names))
+        except Exception:
+            pass
+
+    def online(self):
+        try:
+            return list(json.loads(str(self.js.online())))
+        except Exception:
+            return []
+
+    def invite(self, name):
+        try:
+            self.js.invite(name)
+        except Exception:
+            pass
+
+    def poll(self):
+        try:
+            return list(json.loads(str(self.js.poll())))
+        except Exception:
+            return []
+
+
+def make_friends_net():
+    if sys.platform != "emscripten":
+        return None
+    try:
+        return WebFriends()
+    except Exception as err:
+        print("No friends helper:", err)
+        return None
 
 
 def make_net():
@@ -4930,7 +5060,7 @@ class Button:
         pygame.draw.rect(surf, light, (r.x, r.y, r.w, 2))
         pygame.draw.rect(surf, dark, (r.x, r.bottom - 3, r.w, 3))
         pygame.draw.rect(surf, WHITE, r, 1)
-        draw_text(surf, self.label, 2, WHITE, r.centerx, r.centery)
+        draw_text(surf, self.label, fit_size(self.label, r.w - 2, (2, 1)), WHITE, r.centerx, r.centery)
 
 
 def draw_mallet(surf, x, y, color, r=MALLET_R):
@@ -5245,6 +5375,30 @@ class App:
         self.daily_streak = int(saved.get("daily_streak", 0))
         self.daily_checked = self.storage.memory      # tests: don't pop up by itself
         self.daily_claim = Button("CLAIM!", 262, GREEN, width=130, height=32)
+        # your username (can't be changed once made) and your friends
+        name = str(saved.get("username", ""))
+        self.username = name if split_username(name) else ""
+        self.friends = [f for f in saved.get("friends", []) if split_username(f)][:MAX_FRIENDS]
+        self.name_checked = self.storage.memory       # tests: don't pop up by itself
+        self.name_pick = [None, None]
+        self.name_number = random.randint(100, 999)
+        self.name_sure = False
+        self.name_go = Button("THIS IS ME!", 262, GREEN, width=130, height=28)
+        self.name_yes = Button("YES!", 286, GREEN, width=70, height=26, cx=48)
+        self.name_no = Button("NO", 286, GREY, width=70, height=26, cx=132)
+        self.name_dice = pygame.Rect(LW - 46, 194, 40, 18)
+        self.friends_factory = make_friends_net
+        self.friends_net = None
+        self.friends_online = []
+        self.friends_check_at = 0.0
+        self.friend_msg = ("", WHITE)
+        self.friend_add = Button("ADD FRIEND", 262, GREEN, width=120, height=26)
+        self.friends_back = Button("BACK", 294, GREY, width=80, height=22)
+        self.invite_from = None
+        self.invite_said_no = (None, 0.0)
+        self.invite_yes = Button("PLAY!", 220, GREEN, width=70, height=30, cx=48)
+        self.invite_no = Button("NO", 220, GREY, width=70, height=30, cx=132)
+        self.online_friend = None
         self.said = None                 # the last thing a voice said (so it isn't repeated)
         self.voices = bool(saved.get("voices", True))
         VIEW["3d"] = bool(saved.get("view3d", False))
@@ -5285,13 +5439,15 @@ class App:
         self.vx, self.vy = 1.0, 2.0
 
         self.menu_buttons = [
-            Button("1 PLAYER", 158, BLUE, height=32),
-            Button("2 PLAYERS", 198, PINK, height=32),
+            Button("1 PLAYER", 160, BLUE, width=140, height=32),
+            Button("2 PLAYERS", 200, PINK, width=140, height=32),
         ]
-        self.chest_menu_button = Button("CHEST", 250, ORANGE, width=78, height=26, cx=48)
-        self.pucks_menu_button = Button("PUCKS", 250, EPIC, width=78, height=26, cx=132)
-        self.story_button = Button("STORY", 283, GREEN, width=78, height=28, cx=48)
-        self.online_button = Button("ONLINE", 283, (60, 200, 200), width=78, height=28, cx=132)
+        self.story_button = Button("STORY", 248, GREEN, width=56, height=26, cx=30)
+        self.online_button = Button("ONLINE", 248, (60, 200, 200), width=56, height=26, cx=90)
+        self.friends_button = Button("FRIENDS", 248, (255, 150, 60), width=56, height=26, cx=150)
+        self.chest_menu_button = Button("CHEST", 282, ORANGE, width=56, height=26, cx=30)
+        self.pucks_menu_button = Button("PUCKS", 282, EPIC, width=56, height=26, cx=90)
+        self.skins_menu_button = Button("SKINS", 282, (230, 80, 120), width=56, height=26, cx=150)
         # online play
         self.net_factory = make_net
         self.net = None
@@ -5643,7 +5799,8 @@ class App:
                            "tutorial_seen": self.tutorial_seen,
                            "daily_last": self.daily_last, "daily_streak": self.daily_streak,
                            "stats": self.stats, "achieved": self.achieved,
-                           "voices": self.voices, "view3d": VIEW["3d"]})
+                           "voices": self.voices, "view3d": VIEW["3d"],
+                           "username": self.username, "friends": self.friends})
 
     def open_chest(self, rng=random):
         if self.coins < CHEST_COST:
@@ -5874,6 +6031,7 @@ class App:
 
     # ---------- online ----------
     def open_online(self, msg=None):
+        self.online_friend = None
         self.online_text = ""
         self.online_msg = msg or ("PICK A SECRET CODE", GREY)
         self.set_state("online_code")
@@ -6389,6 +6547,24 @@ class App:
             elif self.pucks_menu_button.hit(x, y):
                 self.set_state("pucks")
                 self.sounds.play("click")
+            elif self.friends_button.hit(x, y):
+                self.open_friends()
+            elif self.skins_menu_button.hit(x, y):
+                self.skin_sel = None
+                self.set_state("skins")
+                self.sounds.play("click")
+        elif self.state == "username":
+            self.username_tap(x, y)
+        elif self.state == "friends":
+            self.friends_tap(x, y)
+        elif self.state == "invite":
+            if self.invite_yes.hit(x, y):
+                who, self.invite_from = self.invite_from, None
+                self.play_friend(who, invite=False)
+            elif self.invite_no.hit(x, y):
+                self.invite_said_no = (self.invite_from, self.clock_s)
+                self.invite_from = None
+                self.go_menu()
         elif self.state == "chest":
             if self.open_button.hit(x, y):
                 if not self.open_chest():
@@ -6716,13 +6892,17 @@ class App:
             self.sounds.stop_music()
         for e in events:
             self.handle_event(e)
-        if not self.tutorial_seen and self.state == "menu":
+        if not self.username and not self.name_checked and self.state == "menu":
+            self.name_checked = True
+            self.open_username()                     # first, make a username
+        elif not self.tutorial_seen and self.state == "menu":
             self.open_tutorial()                     # first time playing: show how!
         elif not self.daily_checked and self.state == "menu":
             self.daily_checked = True
             if self.daily_ready():
                 self.set_state("daily")              # today's gift is waiting!
         self.update_net(dt)
+        self.update_friends()
         self.update_votes()
         self.update_toasts(secs)
         self.update_voices()
@@ -7262,6 +7442,12 @@ class App:
             self.draw_credits(c)
         elif self.state == "savecode":
             self.draw_savecode(c)
+        elif self.state == "username":
+            self.draw_username(c)
+        elif self.state == "friends":
+            self.draw_friends(c)
+        elif self.state == "invite":
+            self.draw_invite(c)
         elif self.state == "chapters":
             self.draw_chapters(c)
         elif self.state == "pick_kid":
@@ -7328,7 +7514,8 @@ class App:
             elif self.clock_s < self.ghost_until:
                 alpha = 190
             pieces.append((self.by + BALL / 2,
-                           lambda: draw_3d_puck(c, self.bx + BALL / 2, self.by + BALL / 2, self.puck, alpha)))
+                           lambda: draw_3d_puck(c, self.bx + BALL / 2, self.by + BALL / 2, self.puck, alpha,
+                                                spin=self.clock_s * 3 + self.bx * 0.15)))
         for _, draw in sorted(pieces, key=lambda item: item[0]):
             draw()
 
@@ -7547,7 +7734,10 @@ class App:
     def draw_menu(self, c):
         self.demo_bottom.skin = self.skin
         # demo puck
-        draw_puck(c, self.bx + BALL / 2, self.by + BALL / 2, self.puck)
+        if VIEW["3d"]:
+            draw_tilted_puck(c, self.bx + BALL / 2, self.by + BALL / 2, self.puck, self.clock_s * 3)
+        else:
+            draw_puck(c, self.bx + BALL / 2, self.by + BALL / 2, self.puck)
         # decorative paddles
         self.demo_top.draw(c)
         self.demo_bottom.draw(c)
@@ -7567,10 +7757,24 @@ class App:
         r = self.secret_rect
         pygame.draw.rect(c, (60, 60, 110), r)
         draw_text(c, "?", 1, (140, 140, 190), r.centerx + 1, r.centery)
+        for i in range(14):                          # twinkly stars behind the title
+            sx = (i * 47 + 13) % (LW - 8) + 4
+            sy = 30 + (i * 29) % 110
+            if int(self.t * 2 + i) % 4:
+                c.fill((90, 90, 150) if i % 3 else (255, 220, 90), (sx, sy, 1 + i % 2, 1 + i % 2))
         bob = int(math.sin(self.t * 3) * 3)
+        draw_text(c, "PADDLE", 5, (120, 60, 20), LW // 2 + 2, 68 + bob)     # a chunky shadow
+        draw_text(c, "PALS", 5, (110, 30, 70), LW // 2 + 2, 100 + bob)
         draw_text(c, "PADDLE", 5, YELLOW, LW // 2, 66 + bob)
         draw_text(c, "PALS", 5, PINK, LW // 2, 98 + bob)
-        draw_text(c, "FIRST TO 5 WINS!", 1, WHITE, LW // 2, 128)
+        shine = int(self.t * 60) % 260 - 40               # a shine sweeps across the title
+        for k in range(4):
+            c.fill(WHITE, (shine + k, 52 + bob, 1, 2))
+        if self.username:
+            hi = "HI, %s!" % self.username
+            draw_text(c, hi, fit_size(hi, LW - 10, (1,)), party_color(self.t), LW // 2, 128)
+        else:
+            draw_text(c, "FIRST TO 5 WINS!", 1, WHITE, LW // 2, 128)
         if self.back_pay and self.clock_s < 15:
             # coins for chapters you finished before chapters paid prizes
             box = pygame.Rect(8, 112, LW - 16, 30)
@@ -7582,10 +7786,17 @@ class App:
         for b in self.menu_buttons:
             b.draw(c)
         draw_text(c, "2 PLAYERS: ONE AT EACH END", 1, GREY, LW // 2, 224)
-        self.story_button.draw(c)
-        self.online_button.draw(c)
-        self.chest_menu_button.draw(c)
-        self.pucks_menu_button.draw(c)
+        for b in (self.story_button, self.online_button, self.friends_button,
+                  self.chest_menu_button, self.pucks_menu_button, self.skins_menu_button):
+            b.draw(c)
+        for b, icon in ((self.menu_buttons[0], "one"), (self.menu_buttons[1], "two")):
+            r = b.rect                                    # little paddles on the big buttons
+            draw_mallet(c, r.x + 12, r.centery + 1, YELLOW if icon == "one" else WHITE, 6)
+            if icon == "two":
+                draw_mallet(c, r.right - 12, r.centery + 1, YELLOW, 6)
+        if self.invite_from is None and self.friends_online:
+            r = self.friends_button.rect                  # a friend is online!
+            pygame.draw.circle(c, GREEN, (r.right - 2, r.top + 1), 4)
         if self.version:
             c.blit(text_surface(self.version, 1, (90, 90, 130)), (3, LH - 8))
         if self.coins >= CHEST_COST and int(self.t * 3) % 2 == 0:
@@ -7770,8 +7981,12 @@ class App:
 
     def draw_online_wait(self, c):
         draw_text(c, "ONLINE", 3, (60, 200, 200), LW // 2, 24)
-        draw_text(c, "YOUR CODE:", 1, GREY, LW // 2, 60)
-        draw_text(c, self.online_text, fit_size(self.online_text, LW - 10), YELLOW, LW // 2, 80)
+        if self.online_friend:
+            draw_text(c, "PLAYING WITH", 1, GREY, LW // 2, 60)
+            draw_text(c, self.online_friend, fit_size(self.online_friend, LW - 10), YELLOW, LW // 2, 80)
+        else:
+            draw_text(c, "YOUR CODE:", 1, GREY, LW // 2, 60)
+            draw_text(c, self.online_text, fit_size(self.online_text, LW - 10), YELLOW, LW // 2, 80)
         dots = "." * (1 + int(self.t * 2) % 3)
         joining = self.net and self.net.status() == "joining"
         draw_text(c, ("CONNECTING" if joining else "WAITING FOR YOUR FRIEND") + dots, 1, WHITE,
@@ -7781,8 +7996,9 @@ class App:
         draw_mallet(c, LW // 2, 150, PINK)
         draw_mallet(c, LW // 2, 230, BLUE)
         draw_puck(c, LW // 2 + int(math.sin(self.t * 5) * 20), 190 + int(k * 26), self.puck)
-        for n, line in enumerate(wrap_text("YOUR FRIEND OPENS PADDLE PALS, TAPS ONLINE "
-                                           "AND TYPES THE SAME CODE.", (LW - 16) // 6)):
+        tip = ("YOUR FRIEND GETS AN INVITE. THEY TAP PLAY!" if self.online_friend else
+               "YOUR FRIEND OPENS PADDLE PALS, TAPS ONLINE AND TYPES THE SAME CODE.")
+        for n, line in enumerate(wrap_text(tip, (LW - 16) // 6)):
             draw_text(c, line, 1, GREY, LW // 2, 250 + n * 9)
         self.online_cancel.draw(c)
 
@@ -8067,6 +8283,221 @@ class App:
                 pass
         self.save()
 
+    # ---------- username ----------
+    def open_username(self):
+        self.name_pick = [None, None]
+        self.name_sure = False
+        self.set_state("username")
+
+    def name_chip(self, row, i):
+        y0 = 46 if row == 0 else 122
+        return pygame.Rect(6 + (i % 3) * 57, y0 + (i // 3) * 17, 54, 15)
+
+    def username_tap(self, x, y):
+        if self.name_sure:
+            if self.name_yes.hit(x, y):
+                self.set_username(make_username(self.name_pick[0], self.name_pick[1], self.name_number))
+            elif self.name_no.hit(x, y):
+                self.name_sure = False
+                self.sounds.play("click")
+            return
+        for row in (0, 1):
+            for i in range(12):
+                if self.name_chip(row, i).collidepoint(x, y):
+                    self.name_pick[row] = i
+                    self.sounds.play("beep")
+                    return
+        if self.name_dice.inflate(6, 6).collidepoint(x, y):
+            self.name_number = random.randint(100, 999)
+            self.sounds.play("beep")
+        elif self.name_go.hit(x, y):
+            if None in self.name_pick:
+                self.sounds.play("wall")
+            else:
+                self.name_sure = True
+                self.sounds.play("click")
+
+    def set_username(self, name):
+        if self.username or not split_username(name):
+            return False                         # a username can never be changed
+        self.username = name
+        self.save()
+        self.start_friends()
+        self.sounds.play("chest")
+        self.confetti()
+        self.go_menu()
+        return True
+
+    def draw_username(self, c):
+        draw_text(c, "MAKE YOUR USERNAME!", 2, YELLOW, LW // 2, 16)
+        for row, words, label in ((0, NAME_WORDS_A, "PICK WORD 1"), (1, NAME_WORDS_B, "PICK WORD 2")):
+            draw_text(c, label, 1, GREY, LW // 2, 38 if row == 0 else 114)
+            for i, w in enumerate(words):
+                r = self.name_chip(row, i)
+                on = self.name_pick[row] == i
+                c.fill((40, 170, 80) if on else (40, 40, 90), r)
+                pygame.draw.rect(c, YELLOW if on else (90, 90, 140), r, 1)
+                draw_text(c, w, 1, WHITE, r.centerx, r.centery)
+        a = NAME_WORDS_A[self.name_pick[0]] if self.name_pick[0] is not None else "???"
+        b = NAME_WORDS_B[self.name_pick[1]] if self.name_pick[1] is not None else "???"
+        name = "%s%s%d" % (a, b, self.name_number)
+        draw_text(c, "YOUR NUMBER:", 1, GREY, 60, 203)
+        r = self.name_dice
+        c.fill((60, 60, 120), r)
+        pygame.draw.rect(c, WHITE, r, 1)
+        draw_text(c, "NEW #", 1, WHITE, r.centerx, r.centery)
+        draw_text(c, name, fit_size(name, LW - 8), party_color(self.t), LW // 2, 226)
+        if self.name_sure:
+            draw_text(c, "ARE YOU SURE? YOU CAN'T", 1, ORANGE, LW // 2, 252)
+            draw_text(c, "EVER CHANGE IT!", 1, ORANGE, LW // 2, 262)
+            self.name_yes.draw(c)
+            self.name_no.draw(c)
+        else:
+            draw_text(c, "YOU CAN'T CHANGE IT LATER!", 1, ORANGE, LW // 2, 244)
+            self.name_go.color = GREEN if None not in self.name_pick else GREY
+            self.name_go.draw(c)
+            draw_text(c, "NO REAL NAMES - JUST FUN WORDS", 1, GREY, LW // 2, 292)
+
+    # ---------- friends ----------
+    def start_friends(self, restart=False):
+        if not self.username:
+            return
+        if self.friends_net is None:
+            self.friends_net = self.friends_factory()
+        if self.friends_net is not None:
+            self.friends_net.start(self.username)
+            self.friends_check_at = 0.0
+
+    def update_friends(self):
+        if self.friends_net is None:
+            if self.username and self.clock_s > 2:
+                self.start_friends()
+            if self.friends_net is None:
+                return
+        if self.friends and self.clock_s >= self.friends_check_at:
+            self.friends_check_at = self.clock_s + (6 if self.state == "friends" else 20)
+            self.friends_net.check(self.friends)
+        self.friends_online = [f for f in self.friends_net.online() if f in self.friends]
+        for who in self.friends_net.poll():
+            who = str(who).upper()
+            # only friends can invite you, and only when you're on a menu
+            said_no = self.invite_said_no[0] == who and self.clock_s - self.invite_said_no[1] < 20
+            if who in self.friends and not said_no and self.state in (
+                    "menu", "friends", "pucks", "chest", "skins", "achievements", "level"):
+                self.invite_from = who
+                self.set_state("invite")
+                self.sounds.play("chest")
+
+    def open_friends(self):
+        if not self.username:
+            self.open_username()
+            return
+        self.friend_msg = ("", WHITE)
+        self.friends_check_at = 0.0
+        self.set_state("friends")
+        self.sounds.play("click")
+
+    def friend_rows(self):
+        return [(f, pygame.Rect(6, 52 + i * 24, LW - 12, 21)) for i, f in enumerate(self.friends)]
+
+    def add_friend(self, name=None):
+        if name is None:
+            name = self.ask_browser("Type your friend's Paddle Pals username:")
+        if name is None:
+            return False
+        parts = split_username(name)
+        if not parts:
+            self.friend_msg = ("THAT ISN'T A USERNAME", (230, 50, 50))
+        else:
+            name = make_username(*parts)
+            if name == self.username:
+                self.friend_msg = ("THAT'S YOU, SILLY!", ORANGE)
+            elif name in self.friends:
+                self.friend_msg = ("ALREADY YOUR FRIEND", ORANGE)
+            elif len(self.friends) >= MAX_FRIENDS:
+                self.friend_msg = ("YOU HAVE %d FRIENDS ALREADY" % MAX_FRIENDS, ORANGE)
+            else:
+                self.friends.append(name)
+                self.save()
+                self.friend_msg = ("NEW FRIEND!", GREEN)
+                self.friends_check_at = 0.0
+                self.sounds.play("coin")
+                return True
+        self.sounds.play("wall")
+        return False
+
+    def play_friend(self, who, invite=True):
+        """Start an online match with a friend: the same code on both devices."""
+        net = self.net_factory()
+        if net is None:
+            self.friend_msg = ("ONLINE ONLY WORKS IN A WEB BROWSER", ORANGE)
+            if self.state != "friends":
+                self.set_state("friends")
+            return
+        if invite and self.friends_net is not None:
+            self.friends_net.invite(who)
+        self.online_friend = who
+        self.online_text = friend_code(self.username, who)
+        self.net = net
+        self.net.start(self.online_text)
+        self.set_state("online_wait")
+        self.sounds.play("click")
+
+    def friends_tap(self, x, y):
+        for f, r in self.friend_rows():
+            if pygame.Rect(r.right - 16, r.y, 16, r.h).collidepoint(x, y):
+                self.friends.remove(f)              # the little X
+                self.save()
+                self.friend_msg = ("REMOVED %s" % f, GREY)
+                self.sounds.play("click")
+                return
+            if pygame.Rect(r.right - 60, r.y, 42, r.h).collidepoint(x, y):
+                self.play_friend(f)
+                return
+        if self.friend_add.hit(x, y):
+            self.add_friend()
+        elif self.friends_back.hit(x, y):
+            self.go_menu()
+            self.sounds.play("click")
+
+    def draw_friends(self, c):
+        draw_text(c, "FRIENDS", 3, (255, 150, 60), LW // 2, 14)
+        draw_text(c, "YOUR USERNAME:", 1, GREY, LW // 2, 30)
+        draw_text(c, self.username, fit_size(self.username, LW - 8), YELLOW, LW // 2, 41)
+        if not self.friends:
+            for n, line in enumerate(wrap_text("NO FRIENDS YET! TELL A FRIEND YOUR USERNAME, "
+                                               "THEN TAP ADD FRIEND AND TYPE THEIRS.", 28)):
+                draw_text(c, line, 1, WHITE, LW // 2, 100 + n * 10)
+        for f, r in self.friend_rows():
+            on = f in self.friends_online
+            c.fill((24, 20, 58), r)
+            pygame.draw.rect(c, (70, 70, 120), r, 1)
+            pygame.draw.circle(c, GREEN if on else (90, 90, 110), (r.x + 7, r.centery), 3)
+            c.blit(text_surface(f, 1, WHITE), (r.x + 13, r.y + 4))
+            c.blit(text_surface("ONLINE" if on else "OFFLINE", 1, GREEN if on else GREY),
+                   (r.x + 13, r.y + 12))
+            play = pygame.Rect(r.right - 60, r.y + 2, 42, r.h - 4)
+            c.fill(GREEN if on else (60, 100, 70), play)
+            draw_text(c, "PLAY", 1, WHITE, play.centerx, play.centery)
+            draw_text(c, "X", 1, (230, 90, 90), r.right - 8, r.centery)
+        msg, col = self.friend_msg
+        if msg:
+            draw_text(c, msg, 1, col, LW // 2, 246)
+        self.friend_add.draw(c)
+        self.friends_back.draw(c)
+
+    def draw_invite(self, c):
+        draw_text(c, "GAME INVITE!", 3, YELLOW, LW // 2, 60)
+        who = self.invite_from or ""
+        draw_text(c, who, fit_size(who, LW - 8), (255, 150, 60), LW // 2, 110)
+        draw_text(c, "WANTS TO PLAY!", 2, WHITE, LW // 2, 134)
+        k = math.sin(self.t * 4)
+        draw_mallet(c, 50, 175, PINK)
+        draw_mallet(c, 130, 175, BLUE)
+        draw_puck(c, LW // 2 + int(k * 30), 175, self.puck)
+        self.invite_yes.draw(c)
+        self.invite_no.draw(c)
+
     # ---------- save codes ----------
     def ask_browser(self, message, default=""):
         """A browser box to show or type text (web only)."""
@@ -8110,6 +8541,9 @@ class App:
         self.daily_streak = got["daily_streak"]
         self.story = got["story"]
         self.tutorial_seen = True
+        if got.get("username"):
+            self.username = got["username"]        # your username comes back too
+            self.start_friends(restart=True)
         self.save()
         self.code_msg = ("SAVE LOADED! WELCOME BACK!", GREEN)
         self.sounds.play("chest")

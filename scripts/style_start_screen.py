@@ -192,6 +192,62 @@ window.PPNET = (function () {
 </script>
 """
 
+# Friends: shows which friends have the game open and sends "let's play!" invites.
+# Each player listens under their username. Only an invite is ever sent: no chat.
+FRIENDS = """
+<script>
+window.PPFRIEND = (function () {
+  var me = null, name = "", online = {}, invites = [], ready = false;
+  function pid(n) { return "paddlepals-user-" + String(n).toLowerCase(); }
+  function listen(n) {
+    try { if (me) me.destroy(); } catch (e) {}
+    ready = false; name = n;
+    try { me = new Peer(pid(n)); } catch (e) { me = null; return; }
+    me.on("open", function () { ready = true; });
+    me.on("connection", function (c) {
+      c.on("data", function (d) {
+        if (typeof d === "string" && d.indexOf("invite:") === 0 && invites.length < 5) invites.push(d.slice(7, 30));
+      });
+      setTimeout(function () { try { c.close(); } catch (e) {} }, 5000);
+    });
+    me.on("disconnected", function () { try { me.reconnect(); } catch (e) {} });
+    me.on("error", function (err) {
+      if (err && err.type === "unavailable-id") {
+        try { me.destroy(); } catch (e) {}
+        me = new Peer(); me.on("open", function () { ready = true; });
+      }
+    });
+  }
+  function reach(n, msg) {
+    if (!me || !ready) return;
+    var c, done = false;
+    try { c = me.connect(pid(n)); } catch (e) { return; }
+    c.on("open", function () {
+      done = true; online[n] = Date.now();
+      if (msg) { try { c.send(msg); } catch (e) {} }
+      setTimeout(function () { try { c.close(); } catch (e) {} }, 1500);
+    });
+    setTimeout(function () { if (!done) { delete online[n]; try { c.close(); } catch (e) {} } }, 6000);
+  }
+  return {
+    start: function (n) { if (typeof Peer === "undefined") return; if (n !== name || !me) listen(n); },
+    check: function (list) { try { JSON.parse(list).forEach(function (n) { reach(n, null); }); } catch (e) {} },
+    online: function () {
+      var out = [], now = Date.now();
+      for (var k in online) if (now - online[k] < 30000) out.push(k);
+      return JSON.stringify(out);
+    },
+    invite: function (n) {
+      if (!me || !ready) return;
+      var tries = 0;
+      (function go() { reach(n, "invite:" + name); if (++tries < 3) setTimeout(go, 4000); })();
+    },
+    poll: function () { var out = JSON.stringify(invites); invites = []; return out; }
+  };
+})();
+</script>
+"""
+
 # Voices: the game asks the device's built-in voice to say the story out loud,
 # with a different pitch, speed and voice for each character.
 VOICE = """
@@ -271,7 +327,7 @@ MODES = """
 
 if "</head>" not in html or "<body>" not in html:
     sys.exit("style_start_screen: page has no <head>/<body>, cannot style it")
-html = html.replace("</head>", STYLE + ONLINE + VOICE + "</head>", 1)
+html = html.replace("</head>", STYLE + ONLINE + FRIENDS + VOICE + "</head>", 1)
 html = html.replace("<body>", "<body>" + SPLASH + MODES, 1)
 open(path, "w", encoding="utf-8").write(html)
 print("style_start_screen: styled", path)
